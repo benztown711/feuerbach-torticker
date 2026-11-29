@@ -234,7 +234,7 @@ test('025 US1-S7 "Nicht live senden" und "Live aufs Dashboard" aus: kleine Kennz
   await expect(page.locator('[data-testid^="goal-row-"] .goal-mark')).toHaveCount(0);
   await forward(page, 2 * MIN);
   await page.getByTestId('btn-goal-opp').click();
-  await expect(page.getByTestId('undo-bar')).toContainText('Tor TSV Musterstadt, 1:1.');
+  await expect(page.getByTestId('undo-bar')).toContainText('Tor FV Zuffenhausen, 1:1.');
   await expect(page.getByTestId('undo-bar')).not.toContainText('Nur auf diesem Handy');
   // "Live senden" nimmt es zurück: Kennzeichnung weg
   await page.getByTestId('btn-menu').click();
@@ -398,5 +398,5 @@ test('025 US1-S15 Lesereihenfolge: Band vor dem Spielstand, "nur hier" wird als 
   expect(before).toBe(true);
   // zugänglicher Name der Torzeile enthält "nur auf diesem Handy", das sichtbare Wort ist für Screenreader verborgen
   await expect(page.getByRole('button', { name: /nur auf diesem Handy/ }).first()).toBeVisible();
-  await expect(page.locator('.goal-mark [aria-hidden="true"]')).toHaveText('nur hier');
+  await expect(page.locator('.goal-mark > span[aria-hidden="true"]')).toHaveText('nur hier');
 });
