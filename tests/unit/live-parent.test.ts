@@ -12,6 +12,7 @@ import {
   parseParentKit,
   tickerLine,
   tickerSpieltag,
+  tickerWho,
 } from '../../src/domain/live-parent';
 import { parseLiveSpieltag } from '../../src/domain/live-spieltag';
 import { createGame } from '../../src/domain/game';
@@ -184,6 +185,22 @@ describe('024 FR-E06 Zeile "… tickert bereits"', () => {
 
   it('ältere Handys ohne Namen und ohne Trainer-Kennzeichen: keine Zeile', () => {
     expect(tickerLine({ name: null, trainer: false }, { own: false, ended: false })).toBeNull();
+  });
+});
+
+describe('025 FR-F34 tickerWho', () => {
+  it('US6-S1 Eltern: der Name', () => {
+    expect(tickerWho({ name: 'Paul', trainer: false })).toBe('Paul');
+  });
+
+  it('US6-S2 Trainer: "Trainer <Name>", ohne Namen "Trainer"', () => {
+    expect(tickerWho({ name: 'Jonas', trainer: true })).toBe('Trainer Jonas');
+    expect(tickerWho({ name: null, trainer: true })).toBe('Trainer');
+  });
+
+  it('US6-S3 ohne Angabe (ältere Handys): null, der Rückfall steht im Wortlaut', () => {
+    expect(tickerWho({ name: null, trainer: false })).toBeNull();
+    expect(tickerWho(null)).toBeNull();
   });
 });
 
