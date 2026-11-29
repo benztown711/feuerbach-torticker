@@ -32,9 +32,7 @@ export interface TafelTicker {
 }
 
 export type TafelMark =
-  | { kind: 'live' }
-  | { kind: 'end'; text: 'Ende' | 'Ende n. V.' | 'Ende i. E.' }
-  | { kind: 'begins'; text: string };
+  { kind: 'live' } | { kind: 'end'; text: 'Ende' | 'Ende n. V.' | 'Ende i. E.' } | { kind: 'begins'; text: string };
 
 export interface TafelData {
   /** Kürzel der Mannschaft ("E2"). */

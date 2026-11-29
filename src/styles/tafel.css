@@ -1,0 +1,230 @@
+/*
+ * Spec 026 FR-W06 bis FR-W13: Tafel (Anzeigetafel eines Spiels). Farben, Rahmen, Schriften und Abstände nur über
+ * Variablen aus tokens.css. Geladen mit der Komponente (src/ui/components/tafel.tsx), nicht mit dem Einstieg
+ * (research.md R-W8).
+ */
+
+/* Container für die Abfrage auf die eigene Breite (R-W4): die Tafel steht in Spieltag, "Dein Spiel" und Start. */
+.tafel {
+  display: grid;
+  overflow: hidden;
+  container: tafel / inline-size;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  color: var(--color-ink);
+  transition: background-color 0.4s;
+}
+
+/* "Dein Spiel" (Spec 027): Rahmen in Rot-Tief, 3 px. */
+.tafel--framed {
+  border: 3px solid var(--color-rot-tief);
+}
+
+/* FR-W12: neues Tor, Stand 5 Sekunden hervorgehoben (die Dauer steuert der Aufrufer über `flash`). */
+.tafel--flash {
+  background: var(--color-rot-hell);
+}
+
+.tafel__body {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) 12px;
+}
+
+.tafel--compact .tafel__body {
+  gap: var(--space-1);
+  padding: var(--space-2) 12px;
+}
+
+/* Für Screenreader steht die Kopfzeile nach Mannschaften und Stand, sichtbar zuerst. */
+.tafel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  order: -1;
+}
+
+.tafel__mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.tafel__mark--live {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-rot-tief);
+  color: var(--color-on-rot);
+}
+
+.tafel__mark--custom {
+  padding: 1px var(--space-2);
+  border: 1px solid var(--color-rot-text);
+  border-radius: var(--radius-sm);
+  background: var(--color-rot-hell);
+  color: var(--color-ink);
+}
+
+.tafel__dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.tafel__phase {
+  margin-left: auto;
+  color: var(--color-ink-muted);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+/* Mannschaft, Stand, Mannschaft nebeneinander; bei schmaler Tafel untereinander (siehe unten). */
+.tafel__match {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tafel__team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+}
+
+.tafel__team .team__mark {
+  margin-top: 0;
+}
+
+/*
+ * Umbruch zwischen Wörtern (FR-W07); mitten im Wort nur, wenn ein Wort allein breiter ist als die Spalte: sonst
+ * würde der Name abgeschnitten. Nebeneinander steht die Farbmarke über dem Namen, damit die Spalte breit genug bleibt
+ * (iPhone SE, "Zuffenhausen").
+ */
+.tafel__name {
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+
+.tafel__score {
+  padding: 0 var(--space-1);
+  text-align: center;
+}
+
+.tafel__digits {
+  display: block;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+.tafel--compact .tafel__digits {
+  font-size: 32px;
+}
+
+.tafel__last {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.tafel__line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Warnung ab 5 Minuten und Hinweis ohne Verbindung: hervorgehoben wie die Statuszeile (Spec 020 FR-E31). */
+.tafel__line--warn,
+.tafel__line--alert {
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-rot-hell);
+  font-weight: 700;
+}
+
+.tafel__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  fill: none;
+  stroke: var(--color-ink-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tafel__icon--no-signal {
+  stroke: var(--color-rot-text);
+}
+
+/* Fuß: einziges Bedienelement der Tafel, volle Breite, mindestens 64 pt (F5). */
+.tafel__foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 64px;
+  margin: 0;
+  padding: 0 var(--space-4);
+  border: 0;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Die Tafel schneidet am Rand ab: Fokusring nach innen. */
+.tafel__foot:focus-visible {
+  outline-offset: -6px;
+}
+
+.tafel__foot--secondary {
+  border-top: 2px solid var(--color-ink);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.tafel__foot--primary {
+  background: var(--color-rot-tief);
+  color: var(--color-on-rot);
+}
+
+/* Schmale Tafel (Seite bei 320 pt oder Schrift 200 %): untereinander und zentriert, Grenze siehe R-W4. */
+@container tafel (max-width: 320px) {
+  .tafel__match {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  /* Untereinander ist Platz: Farbmarke wieder neben dem Namen. */
+  .tafel__team {
+    flex-direction: row;
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tafel {
+    transition: none;
+  }
+}

@@ -226,7 +226,9 @@ describe('026 FR-W06 Stand und Mannschaften', () => {
   });
 
   it('zeigt den Stand Heim:Gast bei Auswärtsspiel mit der Heimmannschaft zuerst', () => {
-    const t = tafel(snap({ venue: 'away', clock: firstHalf(5), goals: [goal('own', 1), goal('opp', 2), goal('opp', 4)] }));
+    const t = tafel(
+      snap({ venue: 'away', clock: firstHalf(5), goals: [goal('own', 1), goal('opp', 2), goal('opp', 4)] }),
+    );
     expect(t.score).toBe('2:1');
     expect(t.home).toEqual({ name: 'TSV Musterstadt', color: 'schwarz' });
     expect(t.away).toEqual({ name: 'Feuerbach E2', color: 'rot' });
@@ -337,7 +339,11 @@ describe('026 FR-W10 Zeile "<Name> tickert" (F8)', () => {
   });
 
   it('tafelOf liest den Tickernden aus dem Stand', () => {
-    expect(tafel(snap({ clock: firstHalf(5), by: 'Paul' })).ticker).toEqual({ before: '', tag: 'Paul', after: ' tickert' });
+    expect(tafel(snap({ clock: firstHalf(5), by: 'Paul' })).ticker).toEqual({
+      before: '',
+      tag: 'Paul',
+      after: ' tickert',
+    });
     expect(tafel(snap({ clock: firstHalf(5), by: 'Jonas', tr: 1 })).ticker?.tag).toBe('Trainer Jonas');
     expect(tafel(snap({ clock: firstHalf(5), tr: 1 })).ticker?.tag).toBe('Trainer');
     expect(tafel(snap({ clock: firstHalf(5) })).ticker).toBeNull();

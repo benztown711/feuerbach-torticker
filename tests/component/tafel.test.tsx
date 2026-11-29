@@ -207,7 +207,9 @@ describe('026 FR-W11 jeder Teil einzeln setzbar und weglassbar', () => {
   it('zeigt "Getickert von <Name>" ohne Aktualität', () => {
     render(
       <Tafel
-        {...normal({ line: { kind: 'ticker', ticker: { before: 'Getickert von ', tag: 'Paul', after: '' }, fresh: null } })}
+        {...normal({
+          line: { kind: 'ticker', ticker: { before: 'Getickert von ', tag: 'Paul', after: '' }, fresh: null },
+        })}
       />,
     );
     expect(screen.getByTestId('tafel-zeile').textContent).toBe('Getickert von Paul');
