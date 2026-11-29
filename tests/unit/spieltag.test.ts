@@ -101,7 +101,7 @@ describe('026 US1 Kopf', () => {
     expect(view(board({ config: null })).head.title).toBeNull();
   });
 
-  it('026 US5-S9 Wochentage immer deutsch', () => {
+  it('026 FR-W03 Wochentage immer deutsch (vorab für US5-S9)', () => {
     const days = [0, 1, 2, 3, 4, 5, 6].map((d) => formatShortDay(NOW + d * DAY, TZ));
     expect(days).toEqual([
       'Sa, 07.11.',
