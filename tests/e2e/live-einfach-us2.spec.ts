@@ -63,23 +63,28 @@ test('020 US2-S2 US2-S3 Übersicht: ein Hauptknopf, "Für Trainer" eingeklappt, 
   await openLiveFresh(page);
   const overview = page.getByTestId('live-overview');
   await expect(page.getByTestId('live-title')).toHaveText('Unser Spieltag');
-  await expect(page.getByTestId('live-lead')).toHaveText(
-    'Eltern sehen Stand, Minute und Tore live, ohne App. Der Link gilt die ganze Saison.',
+  // Spec 028 FR-C34, FR-C35: Satz und Knöpfe stehen auf der Karte "Eltern einladen".
+  await expect(page.getByTestId('invite-text')).toHaveText(
+    'Eltern sehen alle Spiele live. Der Link gilt die ganze Saison.',
   );
   const share = page.getByTestId('btn-share-viewer');
   await expect(share).toHaveText('Link für Eltern teilen');
   await expect(share).toHaveClass(/btn--primary/);
   await expect(page.locator('main.page .btn--primary')).toHaveCount(1);
-  await expect(page.getByTestId('btn-live-dashboard')).toHaveText('Dashboard ansehen');
+  // Spec 028 FR-C34: "Dashboard ansehen" entfällt bei Organisator-Handys (Weg: "Spiele verfolgen" auf dem Start).
+  await expect(page.getByTestId('btn-live-dashboard')).toHaveCount(0);
   await expect(toggle(page)).toHaveText(/Für Trainer/);
   await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false');
   expect((await toggle(page).boundingBox())!.height).toBeGreaterThanOrEqual(64);
   await expect(page.getByTestId('live-trainer')).toHaveCount(0);
-  expect(await ids(overview)).toEqual([
+  const outside = await ids(overview);
+  expect(outside.filter((id) => id !== null && !/^(parent-|live-parent-row-)/.test(id))).toEqual([
     'live-title',
-    'live-lead',
+    'invite-card',
+    'invite-text',
     'btn-share-viewer',
-    'btn-live-dashboard',
+    'btn-qr',
+    'live-parent-card',
     'live-trainer-toggle',
   ]);
 
@@ -248,7 +253,7 @@ test('020 US2 Randfall: Lead-Handy der ersten Version mit einem Hauptknopf, "Liv
   const share = b.getByTestId('btn-share-viewer');
   await expect(share).toHaveText('Link für Eltern teilen');
   await expect(b.locator('main.page .btn--primary')).toHaveCount(1);
-  await expect(b.getByTestId('btn-live-dashboard')).toBeVisible();
+  await expect(b.getByTestId('btn-live-dashboard')).toHaveText('Spieltag ansehen');
   await expect(toggle(b)).toHaveAttribute('aria-expanded', 'false');
   expect(await visibleText(b)).not.toMatch(/Kopplung|Zuschauer-Link/);
   await toggle(b).click();

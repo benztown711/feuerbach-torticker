@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MIN } from './helpers';
-import { decodeMessage, openTrainerSection, openViewer, type LiveLinks } from './live-helpers';
+import { decodeMessage, openViewer, type LiveLinks } from './live-helpers';
 import { ROSTER, shareTrainerWithSquads } from './paket-helpers';
 import { addGame, openPlan, setupPlan, sync } from './plan-helpers';
 import { seedRoster } from './helpers';
@@ -316,9 +316,9 @@ test('024 US4-S1 US4-S2 US4-S3 US4-S4 Trainer schaltet "Eltern dürfen tickern" 
   await settle(z);
   await expect(z.getByTestId('dash-score-E2')).toHaveText('1:0');
 
-  // S1: Schalter je Mannschaft unter "Für Trainer", Vorgabe an
+  // S1: Schalter je Mannschaft auf der Karte "Eltern dürfen tickern" (Spec 028 US5-S1, nicht mehr unter "Für Trainer"), Vorgabe an
   await page.goto('./#/live-spieltag');
-  await openTrainerSection(page);
+  await expect(page.getByTestId('live-parent-card')).toBeVisible();
   await expect(page.getByTestId('parent-allow-E1')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('parent-allow-E2')).toHaveAttribute('aria-checked', 'true');
   // Die ganze Zeile ist tippbar (Review C 024), nicht nur der Schalter

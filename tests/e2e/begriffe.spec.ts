@@ -122,7 +122,9 @@ test('028 US6-S1 nur gemerkter Link der Eltern: "Spieltag „<Titel>“ ansehen"
 test('028 US6-S1 Einstellungen: Hilfetext zum Namen "… und im Spieltag („Trainer … tickert bereits“)"', async ({
   page,
   recorded,
+  relay,
 }) => {
+  void relay;
   await createLive(page, recorded, { teams: ['E1'] });
   await page.goto('./#/einstellungen');
   await expect(page.getByTestId('settings-trainer')).toContainText(
