@@ -33,6 +33,10 @@ export const PAIRS: Pair[] = [
   { fg: 'ink-muted', bg: 'rot-hell', min: 4.5, where: 'Dashboard: hervorgehobene Karte (neues Tor)' },
   { fg: 'rot-text', bg: 'rot-hell', min: 4.5, where: 'Dashboard: Minute in hervorgehobener Karte' },
   { fg: 'on-rot', bg: 'rot-dunkel', min: 4.5, where: 'Fußleisten' },
+  // Spec 026 FR-W13: Die Tafel braucht keine eigenen Paare, sie nutzt (hell und dunkel) diese: ink/card (Mannschaften,
+  // Stand, "Zuletzt", Fuß als Zweitknopf auf surface: ink/surface), ink-muted/card (Phase, Marken "Ende"/"Beginnt"),
+  // on-rot/rot-tief (Marke "Live", Hauptknopf), ink/rot-hell (Name in "<Name> tickert", Warnung, Marke "Du tickerst",
+  // Hervorhebung), ink-muted/rot-hell (Phase in der hervorgehobenen Tafel), rot-text/rot-hell (Funkloch-Symbol).
   // Spec 011: Karten auf Grundfläche, ruhige Knöpfe, Eingabefelder
   { fg: 'ink', bg: 'card', min: 4.5, where: 'Text auf Karten, Blättern, Abfragen' },
   { fg: 'ink-muted', bg: 'card', min: 4.5, where: 'Nebentext auf Karten' },
