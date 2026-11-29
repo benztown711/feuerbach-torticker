@@ -13,7 +13,9 @@ export function LocalBand() {
   return (
     <div class="local-band" data-testid="local-band">
       <p class="local-band__text">
-        <PhoneIcon size={20} />
+        <span class="local-band__icon">
+          <PhoneIcon size={20} />
+        </span>
         <span>
           <strong>Nur auf diesem Handy.</strong> Eltern sehen dieses Spiel nicht.
         </span>

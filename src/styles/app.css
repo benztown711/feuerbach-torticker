@@ -4432,7 +4432,8 @@ button.plan__row {
   margin: 0;
 }
 
-.local-band__text .icon {
+.local-band__icon {
+  display: flex;
   flex: none;
   margin-top: 1px;
 }
