@@ -63,7 +63,8 @@ const tafel = (s: LiveGameSnapshot, c: Partial<TafelContext> = {}) => tafelOf(s,
 
 describe('026 FR-W06 Phase der Tafel (F7)', () => {
   it('zeigt "2. Halbzeit · 14\'" bei zwei Abschnitten', () => {
-    const t = tafel(snap({ clock: secondHalf(13) }));
+    // Die Minute zählt fortlaufend über die Abschnitte: 10 + 4.
+    const t = tafel(snap({ schema: { sections: 2, sectionMinutes: 10 }, clock: secondHalf(3) }));
     expect(t.phase).toBe("2. Halbzeit · 14'");
     expect(t.running).toBe(true);
     expect(t.ended).toBe(false);
@@ -131,9 +132,9 @@ describe('026 FR-W06 Phase der Tafel (F7)', () => {
   });
 
   it('rechnet die Minute über die Serverzeit der Meldung (R-L4)', () => {
-    // Meldung kam vor 3 Minuten an; das Lead-Handy ging 1 Minute vor: jetzt = serverNow + (sentAt - at).
+    // Jetzt auf der Uhr des Lead-Handys = serverNow + (sentAt - at) = T0 + 4 Min; Anpfiff T0 - 5 Min: 9 Min gespielt.
     const s = snap({ clock: firstHalf(5), sentAt: T0 + min(1) });
-    expect(tafelOf(s, ctx({ at: T0 - min(2), serverNow: T0 + min(1) })).phase).toBe("1. Halbzeit · 9'");
+    expect(tafelOf(s, ctx({ at: T0 - min(2), serverNow: T0 + min(1) })).phase).toBe("1. Halbzeit · 10'");
   });
 });
 
@@ -179,6 +180,13 @@ describe('026 FR-W06 FR-W17 Marke', () => {
     });
     expect(tafel(snap(), { plannedAt: T0 - min(5) }).mark).toEqual({ kind: 'begins', text: 'Beginnt 11:55' });
     expect(tafel(snap(), { plannedAt: T0 }).mark).toEqual({ kind: 'begins', text: 'Beginnt 12:00' });
+  });
+
+  it('zeigt bei 59 Min 30 s keine Minutenangabe (aufgerundet wären es 60)', () => {
+    expect(tafel(snap(), { plannedAt: T0 + min(59) + sec(30) }).mark).toEqual({
+      kind: 'begins',
+      text: 'Beginnt 12:59',
+    });
   });
 
   it('rundet angefangene Minuten auf', () => {
