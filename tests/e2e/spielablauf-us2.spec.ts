@@ -112,7 +112,7 @@ test('021 US2-S2 SC-W02 "TOR Gegner" bei offener Auswahl zählt sofort und schli
   await expect(rows(page).first()).toContainText('TSV Musterstadt');
   await expect(rows(page).nth(1).locator('.goal-row__team')).toHaveText('Feuerbach');
   const band = page.getByTestId('undo-bar');
-  await expect(band).toContainText("Tor TSV Musterstadt 12' erfasst");
+  await expect(band).toContainText('Tor TSV Musterstadt, 1:1. Nur auf diesem Handy.');
   await page.getByTestId('btn-undo').click();
   await expect(page.getByTestId('score')).toHaveText('1 : 0');
   await expect(rows(page)).toHaveCount(1);
