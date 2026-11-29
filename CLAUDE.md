@@ -67,4 +67,5 @@ Pflicht bei jeder Änderung mit sichtbarer Wirkung in der App; entfällt bei rei
 - Neue Laufzeit-Abhängigkeiten nur mit Begründung in `research.md`.
 - Spec, Plan, Tasks, Code und Hilfe bleiben konsistent: Jede Verhaltensänderung beginnt in `spec.md` und endet mit dem passenden Hilfe-Eintrag (Bezeichnungen wörtlich wie in der App).
 - Schreibt Atti im Chat "Merge #x", übernimmt der Agent den PR per Squash-Merge, aber nur bei grüner CI auf dem aktuellen Stand.
+- Programm "Redesign Spieltag" (Specs 025 bis 028): Es gilt zusätzlich `docs/redesign-spieltag/orchestrierung.md`. Atti hat dafür am 29.11.2026 Review A und B erlassen (Konzept und Mockup Version 3 gelten) und den Orchestrator ermächtigt, PRs nach den dort genannten Merge-Regeln selbst zu mergen.
 - Antworten an Atti auf Deutsch, Kurzfassung zuerst, kurz, Anrede "Atti", keine langen Gedankenstriche.
