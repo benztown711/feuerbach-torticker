@@ -29,13 +29,13 @@ const all = (): string[] => [
   plain(cardSubtitle(null, 'Anna', 'E2')),
   plain(newGameRunning('Paul', 'E2')),
   plain(newGameRunning(null, 'E2')),
-  keepsWith('Paul'),
-  keepsWith(null),
-  planAfter('Paul'),
-  planAfter(null),
-  handedOverHint('Anna', 'E2'),
-  handedOverHint('Trainer Jonas', 'E2'),
-  handedOverHint(null, 'E2'),
+  plain(keepsWith('Paul')),
+  plain(keepsWith(null)),
+  plain(planAfter('Paul')),
+  plain(planAfter(null)),
+  plain(handedOverHint('Anna', 'E2')),
+  plain(handedOverHint('Trainer Jonas', 'E2')),
+  plain(handedOverHint(null, 'E2')),
 ];
 
 describe('025 US6 FR-F35 Zeile 1: Start-Rückfrage', () => {
@@ -91,29 +91,37 @@ describe('025 US6 FR-F35 Zeile 5: "Neues Spiel"', () => {
     const p = newGameRunning('Paul', 'E2');
     expect(plain(p)).toBe('Paul tickert bereits das Spiel der E2: ');
     expect(tags(p)).toEqual(['Paul']);
-    expect(keepsWith('Paul')).toBe('bei Paul');
+    expect(plain(keepsWith('Paul'))).toBe('bei Paul');
+    expect(tags(keepsWith('Paul'))).toEqual(['Paul']);
   });
 
   it('US6-S6 ohne Namen', () => {
     expect(plain(newGameRunning(null, 'E2'))).toBe('Ein anderes Handy überträgt bereits das Spiel der E2: ');
-    expect(keepsWith(null)).toBe('auf dem anderen Handy');
+    expect(plain(keepsWith(null))).toBe('auf dem anderen Handy');
+    expect(tags(keepsWith(null))).toEqual([]);
   });
 });
 
 describe('025 US6 FR-F35 Zeile 6: Vormerkung im Spielplan', () => {
   it('US6-S7 mit und ohne Namen', () => {
-    expect(planAfter('Paul')).toBe('Paul sieht danach, dass du tickerst.');
-    expect(planAfter(null)).toBe('Ein anderes Handy sieht danach, dass du tickerst.');
+    expect(plain(planAfter('Paul'))).toBe('Paul sieht danach, dass du tickerst.');
+    expect(tags(planAfter('Paul'))).toEqual(['Paul']);
+    expect(plain(planAfter(null))).toBe('Ein anderes Handy sieht danach, dass du tickerst.');
+    expect(tags(planAfter(null))).toEqual([]);
   });
 });
 
 describe('025 US6 FR-F35 Zeile 7: Hinweis auf dem abgelösten Handy', () => {
   it('US6-S8 mit Namen, Trainer und ohne Namen', () => {
-    expect(handedOverHint('Anna', 'E2')).toBe('Anna tickert jetzt E2. Hier wird nur noch lokal erfasst.');
-    expect(handedOverHint('Trainer Jonas', 'E2')).toBe(
+    expect(plain(handedOverHint('Anna', 'E2'))).toBe('Anna tickert jetzt E2. Hier wird nur noch lokal erfasst.');
+    expect(tags(handedOverHint('Anna', 'E2'))).toEqual(['Anna']);
+    expect(plain(handedOverHint('Trainer Jonas', 'E2'))).toBe(
       'Trainer Jonas tickert jetzt E2. Hier wird nur noch lokal erfasst.',
     );
-    expect(handedOverHint(null, 'E2')).toBe('Ein anderes Handy tickert jetzt E2. Hier wird nur noch lokal erfasst.');
+    expect(plain(handedOverHint(null, 'E2'))).toBe(
+      'Ein anderes Handy tickert jetzt E2. Hier wird nur noch lokal erfasst.',
+    );
+    expect(tags(handedOverHint(null, 'E2'))).toEqual([]);
   });
 });
 

@@ -635,7 +635,11 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Warum steht „Nur auf diesem Handy“ in meinem Spiel?',
     answer:
-      'Das Spiel geht nicht an den Live-Spieltag, Eltern sehen es nicht. Ursachen: Dieses Handy kennt keinen Link (auch die App vom Home-Bildschirm hat einen eigenen Speicher und kennt den Link aus Safari nicht), die Mannschaft gehört nicht zum Live-Spieltag, oder du hast „Nicht live senden“ gewählt. Dann steht statt des Bands die kleine Kennzeichnung „Nur auf diesem Handy“. Jedes Tor trägt „nur hier“. Mit „Live senden“ im Menü „…“ schaltest du ein Spiel wieder ein, das auf „Nicht live senden“ steht.',
+      'Das Spiel geht nicht an den Live-Spieltag, Eltern sehen es nicht. Steht unter der Kopfzeile das Band „Nur auf diesem Handy.“, sendet dieses Handy das Spiel nicht: Es kennt keinen Link (auch die App vom Home-Bildschirm hat einen eigenen Speicher und kennt den Link aus Safari nicht) oder die Mannschaft gehört nicht zum Live-Spieltag. Jedes Tor trägt „nur hier“. Nur die kleine Kennzeichnung „Nur auf diesem Handy“ heißt: „Nicht live senden“, „Live aufs Dashboard“ aus oder „Nur hier erfassen (nicht live)“ war gewählt; „Live senden“ im Menü „…“ schaltet es wieder ein.',
+    steps: [
+      'Eltern: Link für Eltern aus der WhatsApp-Gruppe in Safari öffnen und dort tickern („Ich tickere dieses Spiel“).',
+      'Trainer: Handy unter „Mehr“, „Live für Eltern“ mit dem Trainer-Link koppeln; fehlt die Mannschaft, im Spiel über „…“, „Teilen“, „Live-Link für Eltern“ hinzufügen.',
+    ],
     keywords:
       'nur auf diesem handy lokal nur hier band eltern sehen nicht home bildschirm app link fehlt nicht live senden stille tore',
     sources: ['025 US1'],

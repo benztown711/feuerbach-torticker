@@ -829,7 +829,8 @@ export function NewGameScreen({ plan, after }: { plan?: string; after?: string }
             </p>
             <p class="sheet__text sheet__text--muted">
               Beim Übernehmen kommen Gegner, Spielzeit und Tore mit; Karten, Wechsel und Lesezeichen bleiben{' '}
-              {keepsWith(tickerWho(tickerOf(running.entry.snap)))}. Danach sendet nur noch dieses Handy.
+              <Tagged parts={keepsWith(tickerWho(tickerOf(running.entry.snap)))} />. Danach sendet nur noch dieses
+              Handy.
             </p>
             <button
               type="button"

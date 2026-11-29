@@ -807,6 +807,8 @@ function useTicker(view: View, state: ReceiverState, serverNow: number, parentPa
   const [own, setOwn] = useState<string[]>([]);
   const [trainer, setTrainer] = useState(true);
   const [me, setMe] = useState('');
+  /** Spec 025 FR-F34: "Trainer Jonas" bzw. "Trainer" als Name dieses Trainer-Handys. */
+  const [trainerMe, setTrainerMe] = useState('Trainer');
   const [sheet, setSheet] = useState<TickerSheet | null>(null);
   const [error, setError] = useState('');
   /** Gegen Doppeltipps: ein Anlegen bzw. Übernehmen zur Zeit. */
@@ -820,12 +822,13 @@ function useTicker(view: View, state: ReceiverState, serverNow: number, parentPa
   };
   useEffect(() => {
     let alive = true;
-    void Promise.all([ownLiveIds(), isTrainerDevice(), tickerName()])
-      .then(([ids, t, name]) => {
+    void Promise.all([ownLiveIds(), isTrainerDevice(), tickerName(), getSettings()])
+      .then(([ids, t, name, s]) => {
         if (!alive) return;
         setOwn(ids);
         setTrainer(t);
         setMe(name);
+        setTrainerMe(tickerWho({ name: s.trainerName || null, trainer: true }) ?? 'Trainer');
       })
       .catch(() => undefined);
     return () => {
@@ -907,7 +910,7 @@ function useTicker(view: View, state: ReceiverState, serverNow: number, parentPa
         data-testid={`dash-takeover-${c.key}`}
         onClick={() =>
           trainerApp
-            ? setSheet({ kind: 'takeover', entry, card: c, name: 'Trainer' })
+            ? setSheet({ kind: 'takeover', entry, card: c, name: trainerMe })
             : needName((name) => setSheet({ kind: 'takeover', entry, card: c, name }))
         }
       >

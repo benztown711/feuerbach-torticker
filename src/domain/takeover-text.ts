@@ -41,11 +41,17 @@ export function newGameRunning(who: string | null, team: string): Part[] {
 }
 
 /** Zeile 5: wo Karten, Wechsel und Lesezeichen bleiben ("… bleiben bei Paul."). */
-export const keepsWith = (who: string | null): string => (who === null ? 'auf dem anderen Handy' : `bei ${who}`);
+export const keepsWith = (who: string | null): Part[] =>
+  who === null ? ['auf dem anderen Handy'] : ['bei ', { tag: who }];
 
 /** Zeile 6: Rückfrage bei der Vormerkung im Spielplan. */
-export const planAfter = (who: string | null): string => `${who ?? OTHER_PHONE} sieht danach, dass du tickerst.`;
+export const planAfter = (who: string | null): Part[] => [
+  who === null ? OTHER_PHONE : { tag: who },
+  ' sieht danach, dass du tickerst.',
+];
 
 /** Zeile 7: Hinweis auf dem abgelösten Handy; `who` ist hier, wer übernommen hat. */
-export const handedOverHint = (who: string | null, team: string): string =>
-  `${who ?? OTHER_PHONE} tickert jetzt ${team}. Hier wird nur noch lokal erfasst.`;
+export const handedOverHint = (who: string | null, team: string): Part[] => [
+  who === null ? OTHER_PHONE : { tag: who },
+  ` tickert jetzt ${team}. Hier wird nur noch lokal erfasst.`,
+];

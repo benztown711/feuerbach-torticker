@@ -26,7 +26,15 @@ import {
   updateSub,
 } from '../../domain/events';
 import { addGoal, homeAway, score, undoGoal } from '../../domain/goals';
-import { goalFlash, localKind, localMarks, localSentence } from '../../domain/ticker-status';
+import {
+  LOCAL_BAND,
+  LOCAL_HELP,
+  LOCAL_TAG,
+  goalFlash,
+  localKind,
+  localMarks,
+  localSentence,
+} from '../../domain/ticker-status';
 import { handedOverHint } from '../../domain/takeover-text';
 import { canAddLateGoal, canUndoWhistle, restRange, undoWhistle, whistleKind } from '../../domain/corrections';
 import { formatMinute } from '../../domain/minute';
@@ -70,6 +78,7 @@ import { addGoalStep, PICKER_MS, type EditStep } from '../components/goal-steps'
 import { loadGoalEditor, useGoalEditor } from '../components/goal-editor-load';
 import { BookmarkIcon, CardGlyph, CardIcon, SubIcon } from '../components/event-icons';
 import { GoalList } from '../components/goal-list';
+import { Tagged } from '../components/tagged';
 import { LiveOthers } from '../components/live-others';
 import { LivePill, useLiveStatus } from '../components/live-pill';
 import { ShootoutView } from '../components/shootout';
@@ -602,9 +611,11 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
       testId: 'live-handed-over',
       // Spec 024 FR-E12: mit Namen, wenn der neue Stand ihn nennt; US4-S3: Tickern für Eltern ausgeschaltet.
       // Spec 025 FR-F35 Zeile 7: Name des übernehmenden Handys, sonst "Ein anderes Handy".
-      text: offNotice
-        ? 'Die Trainer haben das Tickern für Eltern ausgeschaltet. Hier wird nur noch lokal erfasst.'
-        : handedOverHint(tickerWho(handedBy), ownKey ?? teamShortLabel(game.ownTeam)),
+      text: offNotice ? (
+        'Die Trainer haben das Tickern für Eltern ausgeschaltet. Hier wird nur noch lokal erfasst.'
+      ) : (
+        <Tagged parts={handedOverHint(tickerWho(handedBy), ownKey ?? teamShortLabel(game.ownTeam))} />
+      ),
     },
     shareResult: { testId: 'share-result', text: shareMsg },
     doubleTap: { testId: 'double-tap-hint', text: 'Schon gezählt' },
@@ -743,8 +754,35 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
           </svg>
         </button>
       </header>
-      {tickerUi && local === 'local' && <tickerUi.LocalBand />}
-      {tickerUi && local === 'localChosen' && <tickerUi.LocalTag />}
+      {/* Spec 025: Lädt der nachgeladene Teil nicht (oder noch nicht), steht dasselbe Band ohne Symbol: nie still. */}
+      {local === 'local' &&
+        (tickerUi ? (
+          <tickerUi.LocalBand />
+        ) : (
+          <div class="local-band" data-testid="local-band">
+            <p class="local-band__text">
+              <span>
+                <strong>{LOCAL_BAND.lead}</strong>
+                {LOCAL_BAND.rest}
+              </span>
+            </p>
+            <a
+              class="btn btn--secondary btn--tall local-band__action"
+              href={LOCAL_HELP.href}
+              data-testid="local-band-help"
+            >
+              {LOCAL_HELP.label}
+            </a>
+          </div>
+        ))}
+      {local === 'localChosen' &&
+        (tickerUi ? (
+          <tickerUi.LocalTag />
+        ) : (
+          <p class="local-tag" data-testid="local-tag">
+            {LOCAL_TAG}
+          </p>
+        ))}
       {parentPath && (
         <p
           class={(game.liveHandedOver && game.live === false) || parentOff ? 'parent-as parent-as--off' : 'parent-as'}

@@ -4419,17 +4419,25 @@ button.plan__row {
   border: 2px solid var(--color-rot-text);
   background: var(--color-rot-hell);
   color: var(--color-ink);
-  font-size: 0.875rem;
+  font-size: min(0.875rem, 20px);
   line-height: 1.3;
 }
 
 .local-band__text {
   display: flex;
-  flex: 1 1 12rem;
+  flex: 3 1 10rem;
+  text-wrap: balance;
   align-items: flex-start;
   gap: var(--space-2);
   min-width: 0;
   margin: 0;
+}
+
+/* Neben dem Text (Band höchstens 88 px, iPhone SE); bei großer Schrift darunter, volle Breite. Ab US5 tauscht dort nur der Knopf (FR-F03). */
+.local-band__action {
+  flex: 1 1 auto;
+  min-width: 9rem;
+  padding: 0 var(--space-2);
 }
 
 .local-band__icon {
@@ -4451,6 +4459,17 @@ button.plan__row {
   font-size: 0.8125rem;
 }
 
+/* FR-F05, F21: Marke "nur hier"; auf schmalen Bildschirmen nur das Symbol, das Wort liest der Screenreader weiter (research.md R-13). */
+.goal-mark__word {
+  display: inline;
+}
+
+@media (width <= 430px) {
+  .goal-mark__word {
+    display: none;
+  }
+}
+
 /* FR-F05: Marke "nur hier" an jedem Tor eines lokalen Spiels, Symbol und Wort (nicht klickbar). */
 .goal-mark {
   display: inline-flex;
@@ -4458,7 +4477,7 @@ button.plan__row {
   align-items: center;
   gap: var(--space-1);
   color: var(--color-rot-text);
-  font-size: 12px;
+  font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
 }

@@ -61,9 +61,10 @@ for (const scheme of ['light', 'dark'] as const) {
       // Am rechten Rand der Zeile.
       expect(r.x + r.width - (c.x + c.width)).toBeLessThanOrEqual(12);
     }
-    // Zugänglicher Name ohne Symbol, z. B. "3' 1:0 Feuerbach"; Spec 025: auf einem lokalen Spiel mit "nur auf diesem Handy".
+    // Zugänglicher Name ohne Symbol; Spec 025: das Spiel ist lokal, die Marke wird als "nur auf diesem Handy" gelesen.
+    await expect(page.getByTestId('local-band')).toBeVisible();
     await expect(page.locator('[data-testid^="goal-row-"]').last()).toHaveAccessibleName(
-      /^3'\s*1:0\s*Feuerbach(\s+nur auf diesem Handy)?$/,
+      /^3'\s*1:0\s*Feuerbach nur auf diesem Handy$/,
     );
     // Antippen öffnet wie bisher das Tor-Blatt.
     await page.locator('[data-testid^="goal-row-"]').last().click();

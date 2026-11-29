@@ -1,3 +1,4 @@
+import { LOCAL_BAND, LOCAL_HELP, LOCAL_TAG } from '../../domain/ticker-status';
 import { PhoneIcon } from './event-icons';
 
 /**
@@ -17,10 +18,21 @@ export function LocalBand() {
           <PhoneIcon size={20} />
         </span>
         <span>
-          <strong>Nur auf diesem Handy.</strong> Eltern sehen dieses Spiel nicht.
+          <strong>{LOCAL_BAND.lead}</strong>
+          {LOCAL_BAND.rest}
         </span>
       </p>
+      <LocalHelp />
     </div>
+  );
+}
+
+/** Eigene Zeile im Band, volle Breite; ab US5 steht an dieser Stelle der Knopf "Eltern-Link einfügen" (FR-F03). */
+export function LocalHelp() {
+  return (
+    <a class="btn btn--secondary btn--tall local-band__action" href={LOCAL_HELP.href} data-testid="local-band-help">
+      {LOCAL_HELP.label}
+    </a>
   );
 }
 
@@ -29,7 +41,7 @@ export function LocalTag() {
   return (
     <p class="local-tag" data-testid="local-tag">
       <PhoneIcon size={14} />
-      Nur auf diesem Handy
+      {LOCAL_TAG}
     </p>
   );
 }

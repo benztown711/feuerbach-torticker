@@ -26,8 +26,10 @@ function Mark({ id, mark }: { id: string; mark: GoalMark | undefined }) {
   if (mark === undefined) return null;
   return (
     <span class="goal-mark" data-testid={`goal-mark-${id}`}>
-      <PhoneIcon size={14} />
-      <span aria-hidden="true">{mark}</span>
+      <PhoneIcon size={16} />
+      <span class="goal-mark__word" aria-hidden="true">
+        {mark}
+      </span>
       <span class="visually-hidden">{MARK_SPOKEN[mark]}</span>
     </span>
   );

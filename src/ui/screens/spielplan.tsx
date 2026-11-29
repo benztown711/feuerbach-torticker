@@ -30,6 +30,7 @@ import { addTeamToLive, changePlan, loadPlan, refreshPlan, type PlanEdit } from 
 import { shareText } from '../../platform/share';
 import { Confirm } from '../components/confirm';
 import { Sheet } from '../components/sheet';
+import { Tagged } from '../components/tagged';
 import { navigate } from '../router';
 import { PlanPaste } from './plan-paste';
 
@@ -210,7 +211,7 @@ function ClaimDialog({
   onNo,
 }: {
   title: string;
-  text: string;
+  text: preact.ComponentChildren;
   yesLabel: string;
   askName: boolean;
   onYes: (name: string) => void;
@@ -812,9 +813,11 @@ export function PlanScreen() {
               : `Du tickerst ${entryWhen(current)} ${matchText(current)}.`
           }
           text={
-            claimAsk === 'take'
-              ? planAfter(holder?.name || null)
-              : 'Die anderen Trainer sehen das im Spielplan. Am Spieltag steht das Spiel oben auf deinem Startbildschirm.'
+            claimAsk === 'take' ? (
+              <Tagged parts={planAfter(holder?.name || null)} />
+            ) : (
+              'Die anderen Trainer sehen das im Spielplan. Am Spieltag steht das Spiel oben auf deinem Startbildschirm.'
+            )
           }
           yesLabel={claimAsk === 'take' ? 'Übernehmen' : 'Ja, ich tickere'}
           askName={me.name === undefined}

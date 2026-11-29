@@ -43,7 +43,7 @@ const box = async (l: Locator) => {
   return b;
 };
 
-test('025 US1-S1 Band unter der Kopfzeile: Telefon-Symbol, Satz mit fettem Anfang, rot-hell, ohne Knopf (FR-F03)', async ({
+test('025 US1-S1 Band unter der Kopfzeile: Telefon-Symbol, Satz mit fettem Anfang, rot-hell, Zweitknopf "Was kann ich tun?" (FR-F03 bis US5)', async ({
   page,
 }) => {
   const sockets = countSockets(page);
@@ -62,8 +62,21 @@ test('025 US1-S1 Band unter der Kopfzeile: Telefon-Symbol, Satz mit fettem Anfan
   const bb = await box(b);
   expect(bb.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
   expect(bb.y).toBeLessThanOrEqual(header.y + header.height + 2);
-  // FR-F03: bis US5 ohne Knopf, nicht schließbar
+  // FR-F03: bis US5 der Zweitknopf "Was kann ich tun?" (mindestens 64 pt, neben dem Text, F20), sonst nichts zum
+  // Schließen
+  const help = b.getByTestId('local-band-help');
+  await expect(help).toHaveText('Was kann ich tun?');
+  const hb = await box(help);
+  expect(hb.height).toBeGreaterThanOrEqual(64);
+  expect(hb.x).toBeGreaterThan((await box(b.locator('.local-band__text'))).x + 100);
+  expect(bb.height).toBeLessThanOrEqual(88);
   await expect(b.getByRole('button')).toHaveCount(0);
+  await help.click();
+  await expect(page).toHaveURL(/#\/hilfe\/nur-auf-diesem-handy$/);
+  await expect(
+    page.getByRole('heading', { name: 'Warum steht „Nur auf diesem Handy“ in meinem Spiel?' }),
+  ).toBeVisible();
+  await expect(page.getByTestId('help-entry')).toContainText('Link für Eltern aus der WhatsApp-Gruppe in Safari');
   // Constitution II: ein Handy ohne Kopplung baut keine Verbindung auf
   expect(sockets()).toBe(0);
 });
@@ -399,4 +412,17 @@ test('025 US1-S15 Lesereihenfolge: Band vor dem Spielstand, "nur hier" wird als 
   // zugänglicher Name der Torzeile enthält "nur auf diesem Handy", das sichtbare Wort ist für Screenreader verborgen
   await expect(page.getByRole('button', { name: /nur auf diesem Handy/ }).first()).toBeVisible();
   await expect(page.locator('.goal-mark > span[aria-hidden="true"]')).toHaveText('nur hier');
+});
+
+test('025 US1-S1 Der nachgeladene Teil lädt nicht: das Band steht trotzdem (nie still)', async ({ page }) => {
+  await page.route(/\/assets\/ticker-ui-[^/]*\.js$/, (r) => r.abort());
+  await localGame(page);
+  const b = band(page);
+  await expect(b).toBeVisible();
+  await expect(b).toContainText('Nur auf diesem Handy. Eltern sehen dieses Spiel nicht.');
+  await expect(b.getByTestId('local-band-help')).toHaveText('Was kann ich tun?');
+  await page.getByTestId('btn-kickoff').click();
+  await page.getByTestId('btn-goal-own').click();
+  await expect(page.getByTestId('undo-bar')).toContainText('Tor Feuerbach, 1:0. Nur auf diesem Handy.');
+  await expect(band(page)).toBeVisible();
 });

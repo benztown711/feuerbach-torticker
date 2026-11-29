@@ -306,3 +306,25 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(sw.sw).toBeLessThanOrEqual(sw.iw);
   });
 }
+
+test('025 FR-F35 Zeile 2 Karte: ein Trainer mit Namen übernimmt von Paul, bei Paul steht "Trainer Jonas tickert jetzt E2"', async ({
+  page,
+  recorded,
+  relay,
+  newDevice,
+}) => {
+  test.slow();
+  const links = await parentsTrainer(page, recorded, relay, { plan: true });
+  await nameTrainer(page, 'Jonas');
+  const p = await parentPhone(newDevice, relay, links);
+  await paulTicks(p);
+  await settle(page);
+  await page.goto('./#/live-spieltag/dashboard');
+  await page.clock.runFor(3_000);
+  await page.getByTestId('dash-toggle-E2').click();
+  await page.getByTestId('dash-takeover-E2').click();
+  const sheet = page.getByTestId('ticker-takeover');
+  await expect(sheet).toContainText(
+    'Bei Paul steht danach „Trainer Jonas tickert jetzt E2“, von dort kommt nichts mehr.',
+  );
+});

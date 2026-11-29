@@ -14,6 +14,11 @@ export type LocalKind = 'local' | 'localChosen' | 'none';
 export type GoalMark = 'nur hier';
 
 export const LOCAL_SENTENCE = 'Nur auf diesem Handy.';
+/** Wortlaut des Bands (fett, Rest) und der kleinen Kennzeichnung; gemeinsam für Band und Rückfall-Band. */
+export const LOCAL_BAND = { lead: LOCAL_SENTENCE, rest: ' Eltern sehen dieses Spiel nicht.' };
+export const LOCAL_TAG = 'Nur auf diesem Handy';
+/** Bis US5: Zweitknopf im Band öffnet die Hilfe; US5 ersetzt ihn durch "Eltern-Link einfügen" (FR-F03). */
+export const LOCAL_HELP = { label: 'Was kann ich tun?', href: '#/hilfe/nur-auf-diesem-handy' };
 
 export interface LocalInput {
   game: Game;
