@@ -52,14 +52,14 @@ Ein fremder Start liegt vor, wenn es einen Stand der Mannschaft gibt (gleiche Ke
 
 ## OwnGame (`domain/own-games.ts`, rein)
 
-`ownGames(games, sends, board, me) → OwnGame[]`, neuestes zuerst (`createdAt`)
+`ownGames(games, sends, board, me) → OwnGame[]` (die 026-Funktion `spieltagView(board, serverNow, { own })` bekommt dieselben Kennungen, damit eigene Spiele nicht zusätzlich unter "Jetzt"/"Gleich" stehen, FR-T31), neuestes zuerst (`createdAt`)
 
 | Variante | Quelle | Bedingung |
 |---|---|---|
 | `local` | `Game` in der Datenbank | `status !== 'finished'` (Elfmeterschießen nicht fertig zählt als laufend), nicht `liveHandedOver`, `sends(game)` (Eltern-Handy: `live === true`) |
 | `lost` | Board-Eintrag | gemerkter Name `me`, `snap.by === me`, `tr !== 1`, laufend oder angelegt, **kein** lokales Spiel mit dieser Kennung (FR-T34, Spec 024 FR-E14) |
 
-`ownCard(game, players, me, now) → BoardCard`: Tafel-Daten aus dem lokalen Spiel (Stand und Phase vom Handy), Marke "Du tickerst", ohne "Zuletzt" und ohne "Alle Tore" (FR-T30).
+`ownTafel(game, players, me, now) → TafelData` (026 `data-model.md`): `tafelOf(buildSnapshot(…), { at: snap.sentAt, serverNow: now, own: true })`, Stand und Phase vom Handy; die Oberfläche setzt Marke "Du tickerst" (`mark` custom), Rahmen (`framed`) und Fuß "Weiter tickern"; ohne "Zuletzt" und ohne "Alle Tore" (FR-T30).
 
 Der Filter des Spieltags (026) blendet "Dein Spiel" nie aus; Spiele aus `ownGames` stehen nicht zusätzlich unter "Jetzt" oder "Gleich" (FR-T31).
 

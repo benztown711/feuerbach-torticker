@@ -26,7 +26,7 @@ Technisch bleibt es bei der Mechanik aus Spec 024 (Sender, Eltern-Paket, Kader-K
 
 **Project Type**: PWA (statische Seite plus Vermittlungsdienst; der Dienst bleibt unberührt)
 
-**Performance Goals**: Hauptbundle < 60 KB gzip. **Stand gemessen am 29.11.2026 (`npm run build && npm run budget`): 59,8 KB, also nur etwa 0,2 KB Luft** (`index` 52,6 KB, übrige Einstiegsteile 7,2 KB). Folge: alles Neue liegt in nachgeladenen Teilen (Dashboard-Teil für Blatt, Spielseite und "Dein Spiel"; `goal-editor`-Teil für das Raster); in das Hauptbundle gehen nur wenige Zeilen (R-T7). 025 und 026 verbrauchen Luft vor uns; jeder PR misst neu.
+**Performance Goals**: Hauptbundle < 60 KB gzip. **Stand gemessen am 29.11.2026 (`npm run build && npm run budget`): 59,8 KB, also nur etwa 0,2 KB Luft** (`index` 52,6 KB, übrige Einstiegsteile 7,2 KB). Folge: alles Neue liegt in nachgeladenen Teilen (der Teil `spieltag/viewer-screen` für Blatt, freie Spielseite und "Dein Spiel"; der `goal-editor`-Teil für das Raster); in das Hauptbundle gehen nur wenige Zeilen (R-T7). 025 und 026 verbrauchen Luft vor uns; jeder PR misst neu.
 
 **Constraints**: Erfassung nie vom Netz abhängig (nur der Start braucht Netz, FR-T41); keine Farbwerte außerhalb `tokens.css`; alle Bedienelemente der neuen und geänderten Bildschirme ≥ 64 pt (FR-T44); Test nie überspringen oder abschwächen
 
@@ -38,10 +38,10 @@ Der Plan nennt Namen, die erst nach den Plänen und Umsetzungen von 025/026 fest
 
 | Nr | Annahme | Quelle in den Specs | Wenn anders |
 |---|---|---|---|
-| A1 | Die gemeinsame **Tafel** ist eine eigene Komponente (angenommen `src/ui/components/board-tile.tsx`) mit einzeln setzbaren Teilen Marke, Rahmen, Fuß, "Zuletzt", Tickerzeile; Eingabe ist eine `BoardCard` aus `src/domain/live-board.ts` | 026 FR-W06 bis W11 | "Dein Spiel" (US4) und die freie Spielseite (US1) nutzen, was 026 anbietet; Name in den Aufgaben nachführen |
-| A2 | Die **Spielseite "Alle Tore"** ist ein Bildschirm im nachgeladenen Dashboard-Teil (angenommen `src/ui/screens/live-game-page.tsx`) mit eigener Route unter `#/live/<Daten>/…`; sie löst ihre Kennung gegen `board.games` auf. **Planspiel ohne angelegtes Spiel (kein Stand) öffnen 026 FR-W17 und US2-S9 nicht ausdrücklich.** 027 braucht das (FR-T06, US1-S3) | 026 FR-W17, US2-S1, US2-S9 | 027 erweitert die Auflösung: Kennung zuerst als `BoardEntry`, sonst als `PlanEntry` (das Spiel bekommt später dieselbe Kennung, `startPlanned` setzt `id: e.id`). Meldung an den Orchestrator in T001, falls 026 das schon anders gelöst hat |
-| A3 | Der **Ticker-Knopf** steht in der "Gleich"-Zeile (026 FR-W21); sein Handler ruft heute `needName` und das Bestätigungsblatt (`useTicker` in `live-dashboard.tsx`) | 026 FR-W21, US3-S8 | 027 stellt den Handler auf "Spielseite öffnen" um (US1-S3) |
-| A4 | `useTicker` (heute `live-dashboard.tsx`, Zeile 805 bis 1009) verliert mit den Karten (026) `action`, `takeover` und die Textlink-Variante von `missing`; was bleibt (`needName`, `once`, `isOwn`, `mineLost`, `startPlanned`, `busyWith`), bündelt 027 im Hook `useTickerStart` | 026 US1, US3 | Reste in den Hook ziehen; nichts doppeln |
+| A1 | Die gemeinsame **Tafel** steht fest (026 `data-model.md`, abgeglichen am 29.11.2026): `src/domain/tafel.ts` (`tafelOf(snap, ctx)`, `TafelData`, `TafelMark`) und `src/ui/components/tafel.tsx` (`Tafel` mit `framed`, `mark={{ kind: 'custom', text }}`, `foot` als `primary`/`secondary`, `line` als `ticker` oder `note`, `compact`). 027 nutzt sie für "Dein Spiel" (`framed`, Marke "Du tickerst", Fuß "Weiter tickern") und für die Kennzeichnung der freien Spielseite | 026 FR-W06 bis W11, `data-model.md` | Namen und Props nach dem Merge von 026 PR 1/PR 2 prüfen und hier nachführen |
+| A2 | Die **Spielseite "Alle Tore"** ist `src/ui/screens/spieltag/spielseite.tsx` (026 PR 2) mit Route `#/live/<Daten>/tore/<Mannschaft>/<Spiel-ID>` (`router.ts`, Route `liveView` mit `goals`), eingehängt in `spieltag/viewer-screen.tsx` im nachgeladenen Teil. **026 öffnet sie nur für Spiele mit Stand** (FR-W17, US2-S9: "Gleich"-Zeile eines nicht angelegten Planspiels ist kein Knopf). 027 braucht sie auch für ein **Planspiel ohne angelegtes Spiel** (FR-T06, US1-S3) | 026 `plan.md` PR 2, R-W5 | 027 PR 1 erweitert die Auflösung: Kennung zuerst als `BoardEntry`, sonst als `PlanEntry` derselben Mannschaft (`startPlanned` vergibt später `id: e.id`); Tafel dann mit `mark: begins` ohne Stand. Dem Orchestrator melden (Analyse A-04) |
+| A3 | Der **Ticker-Knopf** ist `tick(row)` in `src/ui/screens/spieltag/use-ticker.tsx` (026 PR 2, Testkennung `tick-<plan-id>`), Platz `selbst-tickern`; beide rufen bei 026 den Ablauf aus Spec 024 (Namensblatt, Bestätigungsblatt). `use-ticker.tsx` bietet außerdem `resume(game)`, `menu(game)`, `missing` mit `GameRef` | 026 FR-W21, US3-S8, `plan.md` PR 2 | 027 stellt `tick(row)` auf "Spielseite öffnen" um (US1-S3); `live-dashboard.tsx` bleibt der Trainer-Bildschirm und wird von 027 **nicht** angefasst |
+| A4 | `useTicker` und `TickerSheet` sind mit 026 PR 2 aus `live-dashboard.tsx` nach `spieltag/use-ticker.tsx` gezogen; was dort für den Start bleibt (`needName`, `once`, `isOwn`, `mineLost`, `startPlanned`, `busyWith`), bündelt 027 im neuen Hook `src/ui/screens/spieltag/use-ticker-start.ts` (R-T10) und entfernt aus `use-ticker.tsx` die Pfade zu `NameSheet`/`ConfirmSheet` | 026 `plan.md` PR 2 | Reste in den Hook ziehen; nichts doppeln; `useTicker`-Änderungen von 025 (Wortlaute) übernehmen |
 | A5 | Die **Statuszeile** (025 FR-F19) ersetzt `parent-as` in `game.tsx`, ist höchstens 56 pt hoch und steht unter der Kopfzeile; das **Meldeband** (025 FR-F22) bleibt 10 Sekunden stehen | 025 FR-F19, FR-F22 | Höhenrechnung (R-T1) mit der echten Höhe wiederholen |
 | A6 | Das **Rückgängig-Fenster** des Meldebands zählt bei 025 ab dem Tor, nicht ab dem Schließen des Felds (heute `UNDO_MS` ab Tor, `game.tsx` Zeile 378) | 025 FR-F22, 027 FR-T18 | siehe R-T6 und Analyse A-05 |
 | A7 | Das **Spielmenü "…"** mit "Spiel übernehmen" und seine Rückfrage (`TakeoverSheet`) stehen mit 026/025 fertig; 027 entfernt nur "Übernehmen" aus `BusySheet` | 026 FR-W34, 025 FR-F35 | `TakeoverSheet` nicht anfassen |
@@ -118,9 +118,9 @@ Pfade ohne Ordner sind unter `src/`. "(neu)" = neue Datei.
 | Datei | Änderung |
 |---|---|
 | `domain/free-game.ts` (neu) | `freeGameState(...)` liefert `free` / `off` / `offline` / `none` (FR-T03: heute, nicht beendet, niemand tickert, Eltern-Tickern an, Netz, Eltern-Handy); reine Funktion, 100 % Branch-Coverage |
-| `ui/components/free-game.tsx` (neu) | Block "Noch niemand tickert" mit Text, Hauptknopf "Ich tickere dieses Spiel" (`rot-tief`, ≥ 64 pt, unten fest, Block scrollt, US1-S9) bzw. Hinweise "Eltern-Tickern für E1 ist aus. …" / "Kein Netz. …" |
-| Spielseite aus 026 (A2) | bindet den Block unter die Tafel (Darstellung nicht angepfiffen nach 026 FR-W17 gilt dort), löst Plan-Kennungen auf (A2), tauscht Block gegen Tickerzeile, sobald ein Stand ankommt (FR-T05), öffnet das Blatt |
-| `ui/screens/live-dashboard.tsx` | Ticker-Knopf der Gleich-Zeile öffnet die Spielseite statt `needName`/Bestätigung (FR-T06); `useTicker` schrumpft (A4) |
+| `ui/screens/spieltag/free-game.tsx` (neu) | Block "Noch niemand tickert" mit Text, Hauptknopf "Ich tickere dieses Spiel" (`rot-tief`, ≥ 64 pt, unten fest, Block scrollt, US1-S9) bzw. Hinweise "Eltern-Tickern für E1 ist aus. …" / "Kein Netz. …" |
+| `ui/screens/spieltag/spielseite.tsx` (026, A2) | bindet den Block unter die Tafel (Darstellung nicht angepfiffen nach 026 FR-W17 gilt dort), löst Plan-Kennungen auf (A2), tauscht Block gegen Tickerzeile, sobald ein Stand ankommt (FR-T05), öffnet das Blatt |
+| `ui/screens/spieltag/use-ticker.tsx` (026) | `tick(row)` öffnet die Spielseite statt `needName`/Bestätigung (FR-T06); Pfade zu `NameSheet`/`ConfirmSheet` entfallen (A4). `ui/router.ts`/`spieltag/viewer-screen.tsx`: Route `…/tore/<Mannschaft>/<id>` löst auch Plan-Kennungen auf (A2) |
 | `styles/app.css` | `.free-game` (Block, Hauptknopf unten, Umbruch nur zwischen Wörtern) |
 | `domain/help-entries.ts` | `eltern-tickern`, `wer-tickert` (siehe `tasks.md` "Hilfe je PR") |
 
@@ -130,8 +130,8 @@ Pfade ohne Ordner sind unter `src/`. "(neu)" = neue Datei.
 |---|---|
 | `ui/components/ticker-start-sheet.tsx` (neu) | Dialog (`role="dialog"`, Titel als Name, Fokus, Escape, Fokus zurück, FR-T16): Titel, Feld "Dein Vorname (sehen alle, nicht den deines Kindes)" mit Marke "gemerkt", Kader-Kasten (nur Anzahl), "Los geht’s", "Abbrechen"; Fälle `form`, `starting` ("Wird gestartet …"), `off`, `busy`, `gone`, `offline`; Tastatur-tauglich auf 375 × 407 pt |
 | `ui/components/ticker-sheets.tsx` | `NameSheet` und `ConfirmSheet` entfallen; `BusySheet`: **ohne** `onTake` ("Übernehmen" nur im Spielmenü, 026 FR-W34), Knöpfe "Zuschauen", "Abbrechen", bei "Selbst tickern" "Trotzdem neues Spiel"; `TakeoverSheet` und `TickerText` bleiben (A7) |
-| `ui/screens/use-ticker-start.ts` (neu) | Hook: Name (gemerkt), Zustand des Blatts aus Board und Netz, Start über `startPlanned`/`startGame`, `once`-Sperre, Navigation per Ersetzen des Verlaufs (`navigate(path, true)`, damit die Zurück-Geste zum Spieltag führt, US4-S1) |
-| `ui/screens/parent-new.tsx` | "Weiter zum Anpfiff" öffnet das Blatt (Titel aus Formular), `NameSheet` und `name === ''`-Pfad entfallen, "Trotzdem neues Spiel" im Blatt, `late`-Schalter bleibt (`/einstieg`) |
+| `ui/screens/spieltag/use-ticker-start.ts` (neu) | Hook: Name (gemerkt), Zustand des Blatts aus Board und Netz, Start über `startPlanned`/`startGame`, `once`-Sperre, Navigation per Ersetzen des Verlaufs (`navigate(path, true)`, damit die Zurück-Geste zum Spieltag führt, US4-S1) |
+| `ui/screens/parent-new.tsx` (bleibt außerhalb von `spieltag/`, 026 fasst sie nicht an) | "Weiter zum Anpfiff" öffnet das Blatt (Titel aus Formular), `NameSheet` und `name === ''`-Pfad entfallen, "Trotzdem neues Spiel" im Blatt, `late`-Schalter bleibt (`/einstieg`) |
 | `platform/parent-ticker.ts` | `saveTickerName` erst bei "Los geht’s" aufrufen (FR-T09); neu `discardStarted(id)` für den Doppelstart-Verlierer (R-T5) |
 | `domain/free-game.ts` | zusätzlich `startSheetCase(...)` (welcher Fall) und `foreignStart(...)` (Doppelstart, R-T5), 100 % Coverage |
 | `styles/app.css` | `.ticker-start` (Blatt, Kasten, Marke "gemerkt") |
@@ -152,12 +152,12 @@ Nur Tests und die Absicherung `parent = !!parentPath && !trainer` im Hook (Train
 
 | Datei | Änderung |
 |---|---|
-| `domain/own-games.ts` (neu) | `ownGames(games, sends, board, me)`: nicht beendete Spiele, die dieses Handy sendet (Eltern: `live === true`, nicht übergeben; Trainer über `sends`), neuestes zuerst; plus Fall "lokal verloren" aus dem Board (Name gemerkt, laufend, FR-T34); `ownCard(game, players, me, now)` baut die Tafel-Daten **aus dem lokalen Spiel** über `buildSnapshot` und die vorhandene Kartenbildung (Muster `watchSpieltag.running`, A1), Stand und Phase vom Handy (FR-T32) |
-| `ui/components/own-game-section.tsx` (neu) | Abschnitt "Dein Spiel": Tafel mit Rahmen 3 pt `rot-tief`, Marke "Du tickerst", Hauptknopf "Weiter tickern"; mehrere Spiele kompakt, neuestes zuerst (FR-T35) |
-| Spieltag aus 026 (`live-dashboard.tsx`) | erster Abschnitt über "Jetzt", unter einem einmaligen Hinweis und dem Filter; Filter blendet ihn nie aus; das eigene Spiel steht nicht zusätzlich unter "Jetzt"/"Gleich" (FR-T31); "Weiter tickern" öffnet `${parentPath}/spiel/<id>` ohne Rückfrage (bei verlorenem lokalen Spiel über `takeOver` ohne Rückfrage, FR-E14) |
+| `domain/own-games.ts` (neu) | `ownGames(games, sends, board, me)`: nicht beendete Spiele, die dieses Handy sendet (Eltern: `live === true`, nicht übergeben; Trainer über `sends`), neuestes zuerst; plus Fall "lokal verloren" aus dem Board (Name gemerkt, laufend, FR-T34); `ownTafel(game, players, me, now)` baut `TafelData` **aus dem lokalen Spiel**: `buildSnapshot` und `tafelOf(snap, { at: snap.sentAt, serverNow, own: true })` (026 `data-model.md`, "bei einem eigenen, lokalen Stand gleich `snap.sentAt`"), Stand und Phase vom Handy (FR-T32) |
+| `ui/screens/spieltag/dein-spiel.tsx` (neu) | Abschnitt "Dein Spiel" mit `<Tafel framed mark={{ kind: 'custom', text: 'Du tickerst' }} foot={{ kind: 'primary', label: 'Weiter tickern' }}>`; mehrere Spiele mit `compact`, neuestes zuerst (FR-T35) |
+| `ui/screens/spieltag/eltern-spieltag.tsx` (026) | erster Abschnitt über "Jetzt", unter einem einmaligen Hinweis und dem Filter; Filter blendet ihn nie aus; das eigene Spiel steht nicht zusätzlich unter "Jetzt"/"Gleich" (FR-T31); "Weiter tickern" öffnet `${parentPath}/spiel/<id>` ohne Rückfrage (bei verlorenem lokalen Spiel über `takeOver` ohne Rückfrage, FR-E14) |
 | `ui/components/back-to-day.tsx` (neu) | Zurück-Pfeil "‹ Spieltag" (Symbol, Wort, 64 × 64 pt, Name "Zurück zum Spieltag") |
 | `ui/screens/game.tsx` | Kopfzeile, `game--parent` (siehe Tabelle oben) |
-| `ui/screens/parent-new.tsx` | `BackToDay` statt `icon-btn` (FR-T37) |
+| `ui/screens/parent-new.tsx` (bleibt außerhalb von `spieltag/`, 026 fasst sie nicht an) | `BackToDay` statt `icon-btn` (FR-T37) |
 | `styles/app.css` | `.back-day`, `.game--parent` (Kopf 64 pt; `body:has(.game--parent) { --nav-h: 0px }` gibt die 56 pt der nicht vorhandenen Navigationsleiste frei, R-T1), `.own-game` |
 | `domain/help-entries.ts` | neu `dein-spiel`; `eltern-dashboard`, `eltern-tickern` ergänzt |
 
@@ -181,12 +181,12 @@ Nur Tests und die Absicherung `parent = !!parentPath && !trainer` im Hook (Train
 
 ## PR-Schnitt
 
-Alle drei PRs beginnen erst, wenn **alle** PRs von 025 und 026 gemerged sind. Gemeinsame Dateien (`help-entries.ts`, `app.css`, `tests/e2e/eltern-tickern.spec.ts`, `tests/e2e/visual.spec.ts-snapshots/`, `live-dashboard.tsx`) sind der Grund, die PRs **nacheinander zu mergen**; Worktrees sind nur für die Vorbereitung (Tests, Domain) sinnvoll.
+Alle drei PRs beginnen erst, wenn **alle** PRs von 025 und 026 gemerged sind. Gemeinsame Dateien (`help-entries.ts`, `app.css`, `tests/e2e/eltern-tickern.spec.ts`, `tests/e2e/visual.spec.ts-snapshots/`, `spieltag/*`, `use-ticker.tsx`) sind der Grund, die PRs **nacheinander zu mergen**; Worktrees sind nur für die Vorbereitung (Tests, Domain) sinnvoll.
 
 | Reihenfolge | Zweig | User Stories | Inhalt | Abhängig von |
 |---|---|---|---|---|
-| 1 | `claude/redesign-027-us1-us2-blatt` | **US1 + US2** (R1-11), dazu **US5 und US6** | freie Spielseite, ein Tickern-Blatt, Schutz vor Doppelstart, Trainer-Wege und Übernehmen nur im Menü. Gehören zusammen: Der Hauptknopf der Spielseite öffnet ohne Blatt nichts; US5 und US6 prüfen Verhalten dieses Blatts. Berührt `game.tsx` nicht | 025 (FR-F35, Wortlaute), 026 US1 bis US3 (Tafel, Spielseite, Ticker-Knopf) |
-| 2 | `claude/redesign-027-us4-dein-spiel` | **US4** | Zurück-Pfeil, Rahmen des Eltern-Spielbildschirms (Kopf 64 pt, keine reservierte Navigationsleiste), "Dein Spiel" auf dem Spieltag. Klein; **vor PR 3**, weil dessen Höhenrechnung den 64-pt-Kopf und die freie Navigationsleiste voraussetzt | 026 US1 (Tafel, Abschnitte), 025 (Zeile bei "Kein Netz"/"verworfen") |
+| 1 | `claude/redesign-027-us1-us2-blatt` | **US1 + US2** (R1-11), dazu **US5 und US6** | freie Spielseite, ein Tickern-Blatt, Schutz vor Doppelstart, Trainer-Wege und Übernehmen nur im Menü. Gehören zusammen: Der Hauptknopf der Spielseite öffnet ohne Blatt nichts; US5 und US6 prüfen Verhalten dieses Blatts. Berührt `game.tsx` nicht | 025 (FR-F35, Wortlaute), 026 PR 1 und PR 2 (Tafel, Spieltag, Spielseite, Ticker-Wege) |
+| 2 | `claude/redesign-027-us4-dein-spiel` | **US4** | Zurück-Pfeil, Rahmen des Eltern-Spielbildschirms (Kopf 64 pt, keine reservierte Navigationsleiste), "Dein Spiel" auf dem Spieltag. Klein; **vor PR 3**, weil dessen Höhenrechnung den 64-pt-Kopf und die freie Navigationsleiste voraussetzt | 026 PR 1 und PR 2 (Tafel, Abschnitte des Spieltags), 025 (Zeile bei "Kein Netz"/"verworfen") |
 | 3 | `claude/redesign-027-us3-torschuetze` | **US3** | Eltern-Raster, flache Tor-Leiste, Vorlage als Text (Domain), Rückgängig-Fenster. Der größte und riskanteste PR (Höhenbudget, Bundle, `game.tsx`); mit Entscheidungstor "12 oder 9 Namen" (G1) | PR 2, 025 (Statuszeile, Band) |
 
 Falls der Orchestrator mit **zwei** PRs planen will (`orchestrierung.md` Abschnitt 2 nennt "1 bis 2"): PR 2 und PR 3 zu einem PR "Spielbildschirm der Eltern" zusammenlegen, US4 vor US3 im Zweig; die Hilfe-Einträge beider Stories gehen dann gemeinsam hinein. PR 1 bleibt eigen (R1-11).
@@ -197,7 +197,7 @@ Falls der Orchestrator mit **zwei** PRs planen will (`orchestrierung.md` Abschni
 
 | Datei | Szenarien | PR |
 |---|---|---|
-| `tests/e2e/tickern-helpers.ts` | gemeinsame Hilfen (aus `eltern-tickern.spec.ts` gelöst, falls nicht schon durch 025/026 geschehen): Trainer-Handy mit Plan und Kader, zwei Eltern-Handys, `settle`, Eltern-Start in 3 Tipps; neu: `largeText(page)` (Schrift ×2 über Computed-Styles, R-T9), `noMidWordBreak(locator)`, `expectTouchTarget(locator)` (≥ 64 × 64 pt) | 1 |
+| `tests/e2e/tickern-helpers.ts` | ergänzt die Hilfen aus 026 (`tests/e2e/spieltag-helpers.ts`: `openSpieltag`, `tafel`, `zoom200`, `schmal`, `iphoneSe`) und aus `eltern-tickern.spec.ts` (Trainer-Handy mit Plan und Kader, zwei Eltern-Handys, `settle`): Eltern-Start in 3 Tipps, `noMidWordBreak(locator)`, `expectTouchTarget(locator)` (≥ 64 × 64 pt); "große Schrift" über `zoom200` aus 026 (R-T9) | 1 |
 | `tests/e2e/tickern-einfach-us1.spec.ts` | 027 US1-S1 bis S9, FR-T01 bis FR-T06 | 1 |
 | `tests/e2e/tickern-einfach-us2.spec.ts` | 027 US2-S1 bis S13, FR-T07 bis FR-T16; `iphone-se` mit 375 × 667 und mit 375 × 407 (Tastatur) | 1 |
 | `tests/e2e/tickern-einfach-us5.spec.ts` | 027 US5-S1 bis S6, SC-027-07; zwei Eltern-Handys mit Dienst-Attrappe | 1 |
@@ -211,10 +211,10 @@ Ermittelt per `grep` über `tests/` am 29.11.2026; nach 025/026 neu greppen (T00
 
 | Datei | Betroffene Tests | Anpassung | PR |
 |---|---|---|---|
-| `tests/e2e/eltern-tickern.spec.ts` | Hilfe `tick()` (Zeilen 55 bis 63): `dash-tick-E2` → `ticker-name-sheet` → `ticker-go`; Tests `024 US1-S1…S6`, `024 US1-S3` ("Name ändern"), `024 US2-S1…S5` (Zeile 163: `ticker-go`, `scorer-picker` mit `/Ohne/`), `024 US2-S6`, `024 US3-S1…S4`, `024 US3-S3` (Namensblatt, `ticker-busy`) | Einstieg über Spielseite und Blatt (`ticker-start`, Name im selben Blatt, `ticker-go`); `024 US1-S3` ("Name ändern" und `ticker-rename`) **ersetzt** durch 027 US2-S4, weil das Szenario laut FR-T07 entfällt; `/Ohne/` → `scorer-skip` (PR 3) | 1, 3 |
+| `tests/e2e/eltern-tickern.spec.ts` | **nach 026 PR 2** (der alle Einstiege schon auf `tick-<plan-id>`, `selbst-tickern`, Tafel-Fuß und Spielmenü umgestellt hat, SC-026-07) bleibt 027 der Teil "Namensblatt, Bestätigung": Hilfe `tick()` (heute Zeilen 55 bis 63): Ticker-Knopf → `ticker-name-sheet` → `ticker-go`; Tests `024 US1-S1…S6`, `024 US1-S3` ("Name ändern"), `024 US2-S1…S5` (Zeile 163: `ticker-go`, `scorer-picker` mit `/Ohne/`), `024 US2-S6`, `024 US3-S1…S4`, `024 US3-S3` (Namensblatt, `ticker-busy`) | Einstieg über Spielseite und Blatt (`ticker-start`, Name im selben Blatt, `ticker-go`); `024 US1-S3` ("Name ändern" und `ticker-rename`) **ersetzt** durch 027 US2-S4, weil das Szenario laut FR-T07 entfällt; `/Ohne/` → `scorer-skip` (PR 3) | 1, 3 |
 | `tests/e2e/eltern-tickern.spec.ts` | Zeile 127: `parent-back` hat den Text "Zum Spieltag"; Zeile 369: `parent-back-end` bleibt | Text "Spieltag" bzw. Name "Zurück zum Spieltag" (PR 2) | 2 |
 | `tests/e2e/eltern-tickern.spec.ts` | `024 US5-S1…S3`, `024 US4-*` | laufen mit angepasstem `tick()`; Wortlaut-Asserts prüfen | 1 |
-| `tests/e2e/live-us3.spec.ts` | Zeilen 113 und 114 (`dash-takeover-E2`, `dash-missing`) | gehören 026 (Karten entfallen); nach dem Merge von 026 prüfen, ob sie noch im Bestand sind | , |
+| `tests/e2e/live-us3.spec.ts` und weitere Tests mit `dash-*` | gehören 026 PR 2 (Karten entfallen, Liste in `specs/026-eltern-spieltag/plan.md`, Abschnitt Teststrategie) | nach dem Merge von 026 per `grep` prüfen, nichts doppelt anpassen | , |
 | `tests/e2e/a11y.spec.ts` | Trainer-Auswahl (`scorer-picker`, `assist-skip`) | **unverändert** (Trainer behalten die Auswahl); neue Eltern-Prüfungen kommen dazu | 1, 2, 3 |
 | `tests/unit/live-parent.test.ts` | Zeile 249: "Vorlagen aus der Kopie entfallen" | wird zu "Vorlage aus der Kopie wird Freitext" (Spec-Änderung durch FR-T22, kein Abschwächen) | 3 |
 | `tests/unit/help-entries.test.ts` | Liste der Eltern-Einträge (Zeilen 62 bis 77) | `dein-spiel` ergänzen (Reihenfolge mit 026 abstimmen, A8) | 2 |
@@ -225,7 +225,7 @@ Ermittelt per `grep` über `tests/` am 29.11.2026; nach 025/026 neu greppen (T00
 | Datei | Inhalt | PR |
 |---|---|---|
 | `tests/unit/free-game.test.ts` (neu) | `freeGameState` (heute/nicht heute, beendet, jemand tickert, Eltern aus, kein Netz, Trainer-Handy, kein Planspiel), `startSheetCase` (alle Fälle, Rangfolge), `foreignStart` (fremder früherer Stand, gleicher Name, Trainer, älter als Fenster) | 1 |
-| `tests/unit/own-games.test.ts` (neu) | `ownGames` (beendet, übergeben, nicht sendend, zwei Spiele, Reihenfolge), verlorenes lokales Spiel, `ownCard` (Phase, Stand, vor Anpfiff nach 026 FR-W17) | 2 |
+| `tests/unit/own-games.test.ts` (neu) | `ownGames` (beendet, übergeben, nicht sendend, zwei Spiele, Reihenfolge), verlorenes lokales Spiel, `ownTafel` (Phase, Stand, vor Anpfiff nach 026 FR-W17) | 2 |
 | `tests/unit/goals.test.ts`, `assists.test.ts` | `canHaveAssist` mit Freitext-Torschützen, `setAssist`, `withValidAssist`, `assistLabel` mit `assistText`, Gleichheit mit Torschützen | 3 |
 | `tests/unit/live-parent.test.ts` | `kaderAsText` mit Vorlage | 3 |
 | `tests/unit/live-snapshot.test.ts`, `live-takeover.test.ts`, `export.test.ts`, `share-text.test.ts` | `assistText` im Stand, bei der Übernahme (`textScorers`), in der Sicherung, im Teilen-Text | 3 |
@@ -245,7 +245,7 @@ Ermittelt per `grep` über `tests/` am 29.11.2026; nach 025/026 neu greppen (T00
 | Nr | Risiko | Gegenmaßnahme |
 |---|---|---|
 | RK1 | **Höhenbudget**: 12 Namen passen nur mit frei gegebener Navigationsleiste (Reserve etwa 3 pt, Chromium); in WebKit (`iphone-se`) und mit Band scrollt das Raster | R-T1, Messtest SC-027-04 in der CI, Sparmaßnahmen in fester Reihenfolge, Entscheidungstor G1 |
-| RK2 | **Hauptbundle 59,8 von 60 KB** vor 025/026 | R-T7: alles Neue nachgeladen, Messung je PR, Rückfall Eltern-Hülle `game-parent.tsx` |
+| RK2 | **Hauptbundle 59,8 von 60 KB** (Einstiegs-Skripte; Budget wird nicht angehoben) | R-T7: alles Neue nachgeladen (`spieltag/*` über `viewer-screen`, Raster über `goal-editor`), Messung und Chunk-Prüfung je PR (Tasks T001/T027, T101/T116, T201/T219), Rückfall Eltern-Hülle `game-parent.tsx` |
 | RK3 | **Vorlage als Text** berührt gemeinsame Domain (`goals.ts`, Stand, Übernahme, Sicherung) | additives Feld, volle Unit-Tests, Trainer-Tests unverändert grün |
 | RK4 | **Doppelstart** nach dem Anlegen ist in Spec 024 nur als Vorabprüfung umgesetzt (`busyWith` vor dem Anlegen) | R-T5: Wartefenster 3 s mit Erkennung über vorhandene Felder; Rückfall Vorabprüfung mit frischem Stand und Spec-Änderung an FR-T39 |
 | RK5 | **Spielseite für Planspiel** (A2) | in T001 klären; sonst 027 erweitert die Auflösung |
@@ -272,18 +272,19 @@ specs/027-tickern-einfach/
 src/
 ├── domain/
 │   ├── free-game.ts        (neu: freeGameState, startSheetCase, foreignStart)
-│   ├── own-games.ts        (neu: ownGames, ownCard)
+│   ├── own-games.ts        (neu: ownGames, ownTafel)
 │   ├── goals.ts, live-parent.ts, live-snapshot.ts, live-takeover.ts, export.ts, types.ts, help-entries.ts
 ├── platform/
 │   └── parent-ticker.ts    (discardStarted, Name erst bei "Los geht’s")
 ├── ui/
 │   ├── components/
 │   │   ├── ticker-start-sheet.tsx (neu), ticker-sheets.tsx
-│   │   ├── free-game.tsx (neu), own-game-section.tsx (neu), back-to-day.tsx (neu)
+│   │   ├── back-to-day.tsx (neu)
 │   │   ├── parent-picker.tsx (neu), goal-editor.tsx, goal-steps.ts
 │   └── screens/
-│       ├── use-ticker-start.ts (neu), live-dashboard.tsx, parent-new.tsx, game.tsx
-│       └── (Spielseite und Tafel aus 026, Namen siehe A1, A2)
+│       ├── spieltag/  use-ticker-start.ts, free-game.tsx, dein-spiel.tsx (neu); use-ticker.tsx, spielseite.tsx, eltern-spieltag.tsx (026, geändert)
+│       ├── parent-new.tsx, game.tsx
+│       └── (Tafel und Spielseite aus 026, A1, A2; live-dashboard.tsx unberührt)
 └── styles/app.css
 tests/
 ├── unit/  free-game.test.ts, own-games.test.ts (neu); goals, assists, live-parent, live-snapshot, live-takeover, export, share-text, help-entries
@@ -296,3 +297,22 @@ design/README.md   (Zeile Torschützen-Auswahl)
 ## Complexity Tracking
 
 Keine Verstöße gegen die Constitution; keine Einträge.
+
+## Analyse (`/speckit-analyze`, 29.11.2026)
+
+Konsistenz von `spec.md`, `plan.md`, `tasks.md`, `research.md`, `data-model.md` und Constitution geprüft. **Kritische Befunde: 0.** Jede der 46 Anforderungen FR-T01 bis FR-T46, alle 57 Szenarien (US1 bis US6) und SC-027-01 bis SC-027-10 haben mindestens eine Aufgabe und einen Test (Abdeckungstabelle in `tasks.md`). Die Constitution wird in keinem Punkt verletzt. Stopp-Gründe: keine.
+
+| Nr | Schwere | Befund | Behandlung |
+|---|---|---|---|
+| A-01 | hoch | Die Höhenrechnung der Spec (rund 634 von 667 pt) stimmt nur, wenn die 56 pt der nicht vorhandenen Navigationsleiste frei werden; heute reserviert der Eltern-Spielbildschirm sie (`.game` und `body`). Ohne das passen nur 9 Namen | im Plan gelöst (`game--parent`, R-T1); Spec-Hinweis in "Assumptions" wünschenswert, keine Änderung nötig |
+| A-02 | hoch | FR-T22 (Vorlage immer an) setzt eine Domain-Änderung voraus: `Goal.assist` kennt nur Kader-Kennungen und `canHaveAssist` verlangt einen Spieler als Torschützen; auf Eltern-Handys ist der Torschütze Freitext. Die Spec nimmt "Mechanik … unverändert" an | im Plan gelöst (`Goal.assistText`, R-T2, ohne Format- oder Dienständerung); Spec-Satz in "Assumptions" ("Mechanik, Dienst und Nachrichtenformat bleiben unverändert") sollte "Domain-Feld `assistText`" nennen |
+| A-03 | mittel | FR-T39/US5-S2 (zweites Handy zeigt nach höchstens 3 s "tickert bereits" **im Blatt**) ist in Spec 024 nur als Vorabprüfung umgesetzt | R-T5 mit Wartefenster; **Rückfall** bei fehlender Zuverlässigkeit: FR-T39 auf "vor dem Start" ändern (dann Spec-Änderung durch den Orchestrator) |
+| A-04 | mittel | 026 öffnet die Spielseite nur für Spiele mit Stand (FR-W17, US2-S9); FR-T06/US1-S3 braucht sie für ein **Planspiel ohne angelegtes Spiel** | in 027 PR 1 gelöst (A2); **Hinweis an 026**: Route und `spielseite.tsx` könnten die Plan-Kennung schon vorsehen, dann entfällt der Anteil in 027 |
+| A-05 | mittel | FR-T18: "Rückgängig zählt ab Schließen" vs. 025 FR-F22 "10 Sekunden" (Beginn offen) und heutiges `UNDO_MS` ab Tor | R-T6, Eltern-Ausnahme, nach Merge von 025 abgleichen |
+| A-06 | mittel | Hauptbundle 59,8 von 60 KB: schon wenige Zeilen in `game.tsx`, `goals.ts`, `live-parent.ts`, `live-snapshot.ts` kippen das Tor | R-T7, Messaufgaben T001/T027, T101/T116, T201/T219, Rückfall T202 |
+| A-07 | niedrig | US3-S4 "Vorlage Ben" vs. App-Format "(Vorlage: Ben)" (Spec 009 FR-V06) | Tests prüfen das bestehende Format; Spec-Wortlaut ist umgangssprachlich |
+| A-08 | niedrig | FR-T44 nennt den Menü-Knopf "…" des Spielbildschirms nicht (heute 44 pt) | Plan: für Eltern 64 × 64 pt (T107); keine Spec-Änderung nötig |
+| A-09 | niedrig | "Los geht’s" mit typografischem Apostroph; Hilfe und Tests bisher mit geradem | Hilfe und App-Texte einheitlich mit ’; Tests nutzen Kennungen (`ticker-go`) |
+| A-10 | niedrig | Spec 024 US1-S3 ("Name ändern") entfällt durch FR-T07 | Test wird ersetzt, nicht abgeschwächt (T008, im Commit begründen) |
+
+**Spec-Änderungen, die der Orchestrator entscheiden muss** (keine selbst vorgenommen): (1) nur falls G1 oder R-T5 scheitert: FR-T25/US3-S2/SC-027-04 auf 9 Namen bzw. FR-T39 auf "vor dem Start"; (2) optional: Sätze in "Assumptions" zu A-01 und A-02; (3) optional: Sparmaßnahme "Frage in der Kopfzeile" ändert den Wortlaut "darunter" in US3-S1.
