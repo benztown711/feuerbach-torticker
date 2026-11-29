@@ -25,6 +25,25 @@ describe('T011 SC-006 Kontrastmatrix', () => {
     );
   });
 
+  it('026 FR-W13 enthält alle Paare der Tafel, hell und dunkel mit 4,5:1', () => {
+    const pair = (fg: string, bg: string): Pair | undefined => PAIRS.find((p) => p.fg === fg && p.bg === bg);
+    const needed = [
+      ['ink', 'card'],
+      ['ink', 'surface'],
+      ['ink-muted', 'card'],
+      ['on-rot', 'rot-tief'],
+      ['ink', 'rot-hell'],
+      ['ink-muted', 'rot-hell'],
+      ['rot-text', 'rot-hell'],
+    ] as const;
+    for (const [fg, bg] of needed) expect(pair(fg, bg)?.min, `${fg}/${bg}`).toBe(4.5);
+    for (const theme of ['light', 'dark'] as const) {
+      const results = checkContrast(tokens as DesignTokens, theme);
+      for (const [fg, bg] of needed)
+        expect(results.find((r) => r.fg === fg && r.bg === bg)?.ok, `${theme} ${fg}/${bg}`).toBe(true);
+    }
+  });
+
   it('019 FR-A05 enthält die Paare des Meldebands (Text, Knopf, Fläche gegen Torliste und Grund)', () => {
     const band = (fg: string, bg: string): Pair | undefined =>
       PAIRS.find((p) => p.fg === fg && p.bg === bg && p.where.includes('Meldeband'));
