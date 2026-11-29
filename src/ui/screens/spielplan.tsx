@@ -22,6 +22,7 @@ import {
   type PlanInput,
 } from '../../domain/plan';
 import { planListText } from '../../domain/plan-list';
+import { planAfter } from '../../domain/takeover-text';
 import type { LiveSpieltag, PlanEntry, PlanStore, Schema, Settings, Team } from '../../domain/types';
 import { getSettings } from '../../platform/db';
 import { onLiveSettings, onPlanChanged } from '../../platform/live-events';
@@ -250,10 +251,10 @@ function ClaimDialog({
           </div>
         )}
         <div class="button-row">
-          <button type="button" class="btn btn--secondary" data-testid="claim-no" onClick={onNo}>
+          <button type="button" class="btn btn--secondary btn--tall" data-testid="claim-no" onClick={onNo}>
             Abbrechen
           </button>
-          <button type="button" class="btn btn--primary" data-testid="claim-yes" onClick={() => onYes(name)}>
+          <button type="button" class="btn btn--primary btn--tall" data-testid="claim-yes" onClick={() => onYes(name)}>
             {yesLabel}
           </button>
         </div>
@@ -812,7 +813,7 @@ export function PlanScreen() {
           }
           text={
             claimAsk === 'take'
-              ? `${holder?.name || 'Das andere Handy'} sieht danach, dass du tickerst.`
+              ? planAfter(holder?.name || null)
               : 'Die anderen Trainer sehen das im Spielplan. Am Spieltag steht das Spiel oben auf deinem Startbildschirm.'
           }
           yesLabel={claimAsk === 'take' ? 'Übernehmen' : 'Ja, ich tickere'}

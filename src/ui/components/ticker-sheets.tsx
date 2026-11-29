@@ -1,5 +1,7 @@
 import { useState } from 'preact/hooks';
 import { checkTickerName, MAX_TICKER_NAME, type TickerLine } from '../../domain/live-parent';
+import { cardSubtitle, cardTitle } from '../../domain/takeover-text';
+import { Tagged } from './tagged';
 
 /**
  * Spec 024: Blätter, mit denen Eltern das Tickern starten (Name, Bestätigung, Übernehmen, schon getickert). Teil des
@@ -126,41 +128,32 @@ export function ConfirmSheet({
   );
 }
 
-/** US2-S3, US2-S8: Rückfrage vor dem Übernehmen. */
+/** US2-S3, US2-S8: Rückfrage vor dem Übernehmen; Wortlaut nach Spec 025 FR-F35 Zeile 2. */
 export function TakeoverSheet({
   who,
   state,
   staleMinutes,
   me,
+  team,
   onYes,
   onNo,
 }: {
-  /** Hervorgehobener Name des bisherigen Tickers ("Paul", "Trainer Jonas"). */
-  who: string;
+  /** Name des bisherigen Tickers ("Paul", "Trainer Jonas"); null = "Ein anderes Handy". */
+  who: string | null;
   /** Stand und Minute, z. B. "1:0, 12'". */
   state: string;
   staleMinutes: number | null;
+  /** Ticker-Name dieses Handys ("Anna"), wie er danach im Stand steht. */
   me: string;
+  /** Kurzform der Mannschaft ("E2"). */
+  team: string;
   onYes: () => void;
   onNo: () => void;
 }) {
   return (
-    <Dialog
-      testId="ticker-takeover"
-      title={
-        staleMinutes !== null ? (
-          <>
-            Von <span class="ticker-tag">{who}</span> kommt seit {staleMinutes} Min nichts. Übernehmen?
-          </>
-        ) : (
-          <>
-            <span class="ticker-tag">{who}</span> tickert bereits ({state}). Übernehmen?
-          </>
-        )
-      }
-    >
+    <Dialog testId="ticker-takeover" title={<Tagged parts={cardTitle(who, state, staleMinutes)} />}>
       <p class="sheet__subtitle">
-        {who} sieht, dass du übernommen hast. Du tickerst als {me}.
+        <Tagged parts={cardSubtitle(who, me, team)} />
       </p>
       <button type="button" class="btn btn--primary btn--tall" data-testid="ticker-takeover-yes" onClick={onYes}>
         Übernehmen

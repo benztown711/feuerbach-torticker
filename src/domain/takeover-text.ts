@@ -33,11 +33,11 @@ export function cardSubtitle(who: string | null, me: string, team: string): Part
   return who === null ? [`Dort ${after}`] : ['Bei ', { tag: who }, ` ${after}`];
 }
 
-/** Zeile 5: "Neues Spiel", Satz über das laufende Spiel der Mannschaft. */
-export function newGameRunning(who: string | null, team: string, summary: string): Part[] {
+/** Zeile 5: "Neues Spiel", Einleitung vor der Zusammenfassung des laufenden Spiels ("…: <Zusammenfassung>."). */
+export function newGameRunning(who: string | null, team: string): Part[] {
   return who === null
-    ? [`${OTHER_PHONE} überträgt bereits das Spiel der ${team}: ${summary}.`]
-    : [{ tag: who }, ` tickert bereits das Spiel der ${team}: ${summary}.`];
+    ? [`${OTHER_PHONE} überträgt bereits das Spiel der ${team}: `]
+    : [{ tag: who }, ` tickert bereits das Spiel der ${team}: `];
 }
 
 /** Zeile 5: wo Karten, Wechsel und Lesezeichen bleiben ("… bleiben bei Paul."). */

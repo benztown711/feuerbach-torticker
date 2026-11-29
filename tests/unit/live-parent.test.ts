@@ -11,6 +11,7 @@ import {
   parentCertValue,
   parseParentKit,
   tickerLine,
+  tickerOf,
   tickerSpieltag,
   tickerWho,
 } from '../../src/domain/live-parent';
@@ -185,6 +186,15 @@ describe('024 FR-E06 Zeile "… tickert bereits"', () => {
 
   it('ältere Handys ohne Namen und ohne Trainer-Kennzeichen: keine Zeile', () => {
     expect(tickerLine({ name: null, trainer: false }, { own: false, ended: false })).toBeNull();
+  });
+});
+
+describe('025 FR-F34 tickerOf', () => {
+  it('Stand mit Namen (Eltern), mit Trainer-Kennzeichen und ohne beides', () => {
+    expect(tickerOf({ by: 'Paul' })).toEqual({ name: 'Paul', trainer: false });
+    expect(tickerOf({ by: 'Jonas', tr: 1 })).toEqual({ name: 'Jonas', trainer: true });
+    expect(tickerOf({ tr: 1 })).toEqual({ name: null, trainer: true });
+    expect(tickerOf({})).toBeNull();
   });
 });
 

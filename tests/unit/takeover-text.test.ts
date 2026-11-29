@@ -27,8 +27,8 @@ const all = (): string[] => [
   plain(cardTitle(null, "1:0, 12'", 7)),
   plain(cardSubtitle('Paul', 'Anna', 'E2')),
   plain(cardSubtitle(null, 'Anna', 'E2')),
-  plain(newGameRunning('Paul', 'E2', 'Feuerbach E2 1:0 TSV Musterstadt')),
-  plain(newGameRunning(null, 'E2', 'Feuerbach E2 1:0 TSV Musterstadt')),
+  plain(newGameRunning('Paul', 'E2')),
+  plain(newGameRunning(null, 'E2')),
   keepsWith('Paul'),
   keepsWith(null),
   planAfter('Paul'),
@@ -88,16 +88,14 @@ describe('025 US6 FR-F35 Zeile 2: Rückfrage auf der Karte (bis 026)', () => {
 
 describe('025 US6 FR-F35 Zeile 5: "Neues Spiel"', () => {
   it('US6-S6 mit Namen', () => {
-    const p = newGameRunning('Paul', 'E2', 'Feuerbach E2 1:0 TSV Musterstadt');
-    expect(plain(p)).toBe('Paul tickert bereits das Spiel der E2: Feuerbach E2 1:0 TSV Musterstadt.');
+    const p = newGameRunning('Paul', 'E2');
+    expect(plain(p)).toBe('Paul tickert bereits das Spiel der E2: ');
     expect(tags(p)).toEqual(['Paul']);
     expect(keepsWith('Paul')).toBe('bei Paul');
   });
 
   it('US6-S6 ohne Namen', () => {
-    expect(plain(newGameRunning(null, 'E2', 'Feuerbach E2 1:0 TSV Musterstadt'))).toBe(
-      'Ein anderes Handy überträgt bereits das Spiel der E2: Feuerbach E2 1:0 TSV Musterstadt.',
-    );
+    expect(plain(newGameRunning(null, 'E2'))).toBe('Ein anderes Handy überträgt bereits das Spiel der E2: ');
     expect(keepsWith(null)).toBe('auf dem anderen Handy');
   });
 });

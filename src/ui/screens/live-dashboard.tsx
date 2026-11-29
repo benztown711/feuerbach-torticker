@@ -18,7 +18,7 @@ import {
 } from '../../domain/live-board';
 import { linkUrl, parseLinkPath, viewerShareText } from '../../domain/live-link';
 import { configOf, DEFAULT_LIVE_TITLE, viewerOf } from '../../domain/live-spieltag';
-import { allowedTeams, tickerLine, type TickerLine } from '../../domain/live-parent';
+import { allowedTeams, tickerLine, tickerWho, type TickerLine } from '../../domain/live-parent';
 import type { LiveConfig, PlanEntry, ViewerLink } from '../../domain/types';
 import {
   busyWith,
@@ -978,13 +978,13 @@ function useTicker(view: View, state: ReceiverState, serverNow: number, parentPa
   }
   if (sheet?.kind === 'takeover') {
     const { entry, card, name } = sheet;
-    const who = tickerLine(card.ticker ?? { name: null, trainer: false }, { own: false, ended: false })?.tag;
     node = (
       <TakeoverSheet
-        who={who ?? 'Ein anderes Handy'}
+        who={tickerWho(card.ticker)}
         state={`${card.score}, ${card.phase}`}
         staleMinutes={card.staleMinutes !== null && card.staleMinutes >= 5 ? card.staleMinutes : null}
         me={name}
+        team={entry.snap.team}
         onNo={close}
         onYes={() =>
           trainerApp

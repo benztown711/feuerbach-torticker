@@ -150,6 +150,10 @@ export function tickerLine(t: Ticker, at: { own: boolean; ended: boolean }): Tic
   return { before: '', tag: who, after: at.own ? ' tickerst' : ' tickert bereits' };
 }
 
+/** Wer das Spiel eines Live-Stands tickert; null, wenn der Stand weder Namen noch Trainer-Kennzeichen trägt. */
+export const tickerOf = (snap: { by?: string; tr?: 1 }): Ticker | null =>
+  snap.by !== undefined || snap.tr === 1 ? { name: snap.by ?? null, trainer: snap.tr === 1 } : null;
+
 /**
  * Spec 025 FR-F34: `<Wer>` in Rückfragen und Hinweisen: der Name bei Eltern, "Trainer <Name>" bzw. "Trainer" bei
  * Trainern; null, wenn der Stand keinen Tickernden nennt (der Wortlaut sagt dann "Ein anderes Handy").
