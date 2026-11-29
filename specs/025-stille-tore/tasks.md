@@ -181,7 +181,7 @@ Ziel: Aus dem Band heraus den Link für Eltern einfügen und dasselbe Spiel mit 
 
 ## Analyse (`/speckit-analyze`, 29.11.2026)
 
-Geprüft: spec.md (40 FRs, 8 SCs, 6 User Stories, 83 Szenarien), plan.md, tasks.md (58 Aufgaben), Constitution 3.2.0.
+Geprüft: spec.md (40 FRs, 8 SCs, 6 User Stories, 88 Szenarien), plan.md, tasks.md (58 Aufgaben), Constitution 3.2.0.
 
 | ID | Kategorie | Schwere | Ort | Befund | Behandlung |
 |---|---|---|---|---|---|

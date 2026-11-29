@@ -24,7 +24,7 @@ Ein reines Domain-Modul `src/domain/ticker-status.ts` berechnet aus Spiel, Handy
 
 **Performance Goals**: „Kein Netz …“ binnen 1 Sekunde nach dem Netz-Ereignis (SC-025-04); Nachsenden spätestens 30 Sekunden nach der Rückkehr; Rang 2 binnen 10 Sekunden (SC-025-03); zweites Handy zeigt das live geschaltete Spiel binnen 10 Sekunden (SC-025-05)
 
-**Constraints**: kein Änderung an `relay/` und am Nachrichtenformat; Hauptbundle < 60 KB gzip (gemessen 59,8 KB, R-09); iPhone SE 375 × 667 mit Band ≤ 88 px und Statuszeile ≤ 56 px (R-08); Tippen auf die Tor-Flächen nie blockiert (Constitution I)
+**Constraints**: keine Änderung an `relay/` und am Nachrichtenformat; Hauptbundle < 60 KB gzip (gemessen 59,8 KB, R-09); iPhone SE 375 × 667 mit Band ≤ 88 px und Statuszeile ≤ 56 px (R-08); Tippen auf die Tor-Flächen nie blockiert (Constitution I)
 
 **Scale/Scope**: 6 User Stories, 40 FRs, 3 PRs; betrifft Spielbildschirm, Sender, Spielbildschirm-Verbindung, Startbildschirm-Rückfrage, „Neues Spiel“, Spielplan-Rückfrage, Karten-Rückfrage der Eltern
 
@@ -42,7 +42,7 @@ Ein reines Domain-Modul `src/domain/ticker-status.ts` berechnet aus Spiel, Handy
 | VI. Einfachheit | Wiederverwendung von `watchGame`, Sender, `becomeTicker`, `findLink`, `runningElsewhere`, `quickTap`, Meldeplatz; keine neue Abhängigkeit; Rückfallwege FR-F17/FR-F25 nicht gebaut | erfüllt |
 | VII. Vereinsdesign | Nur Tokens `rot-hell`, `rot-text`, `ink-muted`, `ink`, `surface` und bestehende Komponenten (Band, Meldeband, Blatt); keine Farbwerte außerhalb `tokens.css`; Symbol und Wort statt Farbe allein (FR-F38) | erfüllt |
 | VIII. Kostenfrei | keine zusätzlichen Schreibanfragen (gleicher Sende-Takt), keine neuen Zeilen beim Dienst | erfüllt |
-| IX. Hilfe | Einträge laut Spec-Abschnitt „Hilfe“ je PR im selben PR (tasks.md T013, T034, T052) | erfüllt |
+| IX. Hilfe | Einträge laut Spec-Abschnitt „Hilfe“ je PR im selben PR (tasks.md T011, T015, T033, T037, T043, T055) | erfüllt |
 | iOS-PWA-Grenzen | Hintergrund: Senden ruht, Tore bleiben „wartet“, nach Rückkehr automatisch (Statusmodell); `navigator.onLine` meldet Flugmodus/kein Netz zuverlässig, unzuverlässiges Netz fällt in Rang 4; getrennter Speicher der Home-Bildschirm-App ist der Anlass von US1 (R-04) | adressiert |
 
 **Stopp-Gründe (orchestrierung.md Abschnitt 7): keine.** Keine Änderung an `relay/` oder am Nachrichtenformat (R-01, R-02); keine Constitution-Änderung; keine Abweichung vom Konzept (Rückfallwege nicht nötig, Entscheidungen F1 bis F19 eingehalten); keine neue Laufzeit-Abhängigkeit; kein Risiko für gespeicherte Daten (nur ein optionales Feld, kein Löschen, kein Umschlüsseln, R-02); keine gescheiterte Aufgabe. Zu beobachten: Bundle-Budget (R-09).
