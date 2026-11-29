@@ -13,7 +13,6 @@
   border-radius: var(--radius-md);
   background: var(--color-card);
   color: var(--color-ink);
-  transition: background-color 0.4s;
 }
 
 /* "Dein Spiel" (Spec 027): Rahmen in Rot-Tief, 3 px. */
@@ -21,20 +20,15 @@
   border: 3px solid var(--color-rot-tief);
 }
 
-/* FR-W12: neues Tor, Stand 5 Sekunden hervorgehoben (die Dauer steuert der Aufrufer über `flash`). */
-.tafel--flash {
-  background: var(--color-rot-hell);
-}
-
 .tafel__body {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-4) 12px;
+  padding: var(--space-4) var(--space-2);
 }
 
 .tafel--compact .tafel__body {
   gap: var(--space-1);
-  padding: var(--space-2) 12px;
+  padding: var(--space-2);
 }
 
 /* Für Screenreader steht die Kopfzeile nach Mannschaften und Stand, sichtbar zuerst. */
@@ -58,14 +52,14 @@
 }
 
 .tafel__mark--live {
-  padding: 2px var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--color-rot-tief);
   color: var(--color-on-rot);
 }
 
 .tafel__mark--custom {
-  padding: 1px var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--color-rot-text);
   border-radius: var(--radius-sm);
   background: var(--color-rot-hell);
@@ -125,7 +119,17 @@
 
 .tafel__score {
   padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
   text-align: center;
+  transition: background-color 0.4s;
+}
+
+/*
+ * FR-W12: neues Tor, Stand 5 Sekunden hervorgehoben (die Dauer steuert der Aufrufer über `flash`). Nur der
+ * Standbereich, damit eine Warnzeile (gleiche Hervorhebungsfläche) daneben unterscheidbar bleibt.
+ */
+.tafel--flash .tafel__score {
+  background: var(--color-rot-hell);
 }
 
 .tafel__digits {
@@ -163,7 +167,9 @@
 
 .tafel__icon {
   flex-shrink: 0;
-  margin-top: 2px;
+
+  /* Symbol (16 px) mittig zur ersten Textzeile. */
+  height: 1lh;
   fill: none;
   stroke: var(--color-ink-muted);
   stroke-width: 2;
@@ -195,7 +201,7 @@
 
 /* Die Tafel schneidet am Rand ab: Fokusring nach innen. */
 .tafel__foot:focus-visible {
-  outline-offset: -6px;
+  outline-offset: calc(-1 * var(--space-2));
 }
 
 .tafel__foot--secondary {
@@ -219,12 +225,12 @@
   /* Untereinander ist Platz: Farbmarke wieder neben dem Namen. */
   .tafel__team {
     flex-direction: row;
-    gap: 6px;
+    gap: var(--space-2);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tafel {
+  .tafel__score {
     transition: none;
   }
 }

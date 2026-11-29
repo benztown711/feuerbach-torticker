@@ -181,7 +181,7 @@ function dayBefore(day: string): string {
  * Spieltag eines Spiels (FR-L16): Tag des ersten Anpfiffs; vor dem Anpfiff der Tag des Anlegens, außer das Spiel
  * wurde am Vortag von `now` angelegt (am Vorabend vorbereitet, research.md R-L21): dann zählt es zum Tag von `now`.
  */
-function dayOf(e: BoardEntry, now: number, timeZone?: string): string {
+export function dayOf(e: BoardEntry, now: number, timeZone?: string): string {
   const kickoff = kickoffOf(e.snap);
   if (kickoff !== null) return dayKey(real(e, kickoff), timeZone);
   const created = dayKey(real(e, e.snap.createdAt), timeZone);

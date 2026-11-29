@@ -1,5 +1,7 @@
 import { deriveClock, type ClockState } from './clock';
 import {
+  dayKey,
+  dayOf,
   endLabel,
   formatClockTime,
   freshnessOf,
@@ -82,19 +84,37 @@ function sectionName(c: ClockState, sections: number): string {
   return sections === 2 ? `${c.section}. Halbzeit` : `${c.section}. Abschnitt`;
 }
 
-/** FR-W17: "Beginnt 12:30 · in 10 Min", "Beginnt 12:30", ohne Planzeit "Noch nicht angepfiffen". */
+/** FR-W17: "Beginnt 12:30 · in 10 Min", "Beginnt 12:30", "Anstoß vor 5 Min", ohne Planzeit "Noch nicht angepfiffen". */
 function beginsText(plannedAt: number | null | undefined, serverNow: number, timeZone?: string): string {
   if (plannedAt === null || plannedAt === undefined) return 'Noch nicht angepfiffen';
   const text = `Beginnt ${formatClockTime(plannedAt, timeZone)}`;
   const left = plannedAt - serverNow;
+  // FR-W14: Ist der Anstoß schon erreicht (mindestens eine Minute), steht "Anstoß vor <n> Min".
+  if (left <= -MINUTE_MS) return `Anstoß vor ${Math.floor(-left / MINUTE_MS)} Min`;
   // Angefangene Minuten zählen; bei 59 Min 30 s sind es 60 und damit keine Zusatzangabe mehr.
   const minutes = Math.ceil(left / MINUTE_MS);
   return left > 0 && left < SOON_MS && minutes < 60 ? `${text} · in ${minutes} Min` : text;
 }
 
+/**
+ * Das neueste Tor (FR-W09): höchster Abschnitt, höchste Minute, höchste Nachspielzeit, bei Gleichstand das später
+ * eingegebene. Tore vor Tickerbeginn (Minute unbekannt) zählen nur, wenn es kein Tor im Spiel gibt.
+ */
+function newestGoal(goals: LiveGoal[]): LiveGoal | undefined {
+  const key = (g: LiveGoal): number[] => [g.section, g.minute, g.stoppage ?? 0];
+  const later = (a: LiveGoal, b: LiveGoal): boolean => {
+    const [ka, kb] = [key(a), key(b)];
+    const i = ka.findIndex((v, n) => v !== kb[n]);
+    return i < 0 || (ka[i] as number) > (kb[i] as number);
+  };
+  const pick = (list: LiveGoal[]): LiveGoal | undefined =>
+    list.reduce<LiveGoal | undefined>((m, g) => (!m || later(g, m) ? g : m), undefined);
+  return pick(goals.filter((g) => !g.pre)) ?? goals[goals.length - 1];
+}
+
 /** FR-W09, F18: neuestes Tor, nur eigene Spieler mit Namen; Gegner und unbekannte Schützen als Mannschaft. */
 function lastGoal(s: LiveGameSnapshot): string | null {
-  const g: LiveGoal | undefined = s.goals[s.goals.length - 1];
+  const g = newestGoal(s.goals);
   if (!g) return null;
   const when = [g.pre ? 'vor Tickerbeginn' : formatMinute(g.minute, g.stoppage), ...(g.penalty ? ['Elfmeter'] : [])];
   const who = g.side === 'opp' ? s.opp : g.ownGoal ? null : (g.who ?? s.own);
@@ -111,9 +131,8 @@ const tickerOf = (s: LiveGameSnapshot): Ticker | null =>
  * und ohne Trainer-Kennzeichen keine Zeile; auf dem eigenen Handy immer ("Du tickerst").
  */
 export function tafelTicker(t: Ticker | null, at: { own: boolean; ended: boolean }): TafelTicker | null {
-  const line = tickerLine(t ?? { name: null, trainer: false }, at);
   // Spec 024 sagt in Rückfragen "tickert bereits"; auf der Tafel heißt es "tickert" (F8).
-  return line && { ...line, after: line.after === ' tickert bereits' ? ' tickert' : line.after };
+  return tickerLine(t ?? { name: null, trainer: false }, at, true);
 }
 
 /**
@@ -138,15 +157,18 @@ export function tafelOf(snap: LiveGameSnapshot, ctx: TafelContext): TafelData {
   );
   const created = c.status === 'created';
   const inShootout = c.status === 'finished' && snap.shootout !== null && !snap.shootout.done;
-  const ended = c.status === 'finished' && !inShootout;
+  // Spec 006 FR-L16: ein angepfiffenes Spiel vom Vortag ohne Schlusspfiff zählt als beendet.
+  const ofToday =
+    created || dayOf({ snap, at: ctx.at }, ctx.serverNow, ctx.timeZone) === dayKey(ctx.serverNow, ctx.timeZone);
+  const ended = !created && (!ofToday || (c.status === 'finished' && !inShootout));
   const running = !created && !ended;
   const onBreak = c.status === 'break';
 
   let phase: string | null = null;
-  if (inShootout) phase = 'Elfmeterschießen';
-  else if (running)
-    phase =
-      c.status === 'running'
+  if (running)
+    phase = inShootout
+      ? 'Elfmeterschießen'
+      : c.status === 'running'
         ? `${sectionName(c, snap.schema.sections)} · ${formatMinute(c.minute, c.stoppage)}`
         : runningPhase(c, snap.schema);
 
@@ -165,7 +187,8 @@ export function tafelOf(snap: LiveGameSnapshot, ctx: TafelContext): TafelData {
     last: created ? null : lastGoal(snap),
     ticker: tafelTicker(tickerOf(snap), { own: ctx.own, ended }),
     // Spec 020 FR-E32: "Uhr angehalten" zählt als laufend, nur Halbzeit und Pause bleiben ohne Alter.
-    freshness: running && !onBreak ? freshnessOf(ctx.serverNow - ctx.at) : null,
+    // Auf dem eigenen Handy gibt es keine Stille (`at` ist `sentAt`), also auch keine Warnung.
+    freshness: running && !onBreak && !ctx.own ? freshnessOf(ctx.serverNow - ctx.at) : null,
     goals: goalLines(snap),
     updatedAt: ctx.at,
     running,

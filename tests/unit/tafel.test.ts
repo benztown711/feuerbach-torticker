@@ -167,29 +167,37 @@ describe('026 FR-W06 FR-W17 Marke', () => {
     expect(tafel(snap({ clock: normal, shootout })).mark).toEqual({ kind: 'end', text: 'Ende i. E.' });
   });
 
-  it('zeigt "Beginnt 12:30 · in 10 Min" bei weniger als 60 Minuten bis zum Anpfiff', () => {
+  it('zeigt "Beginnt 12:10 · in 10 Min" bei 10 Minuten bis zum Anpfiff (unter 60 Minuten)', () => {
     const t = tafel(snap(), { plannedAt: T0 + min(10) });
     expect(t.mark).toEqual({ kind: 'begins', text: 'Beginnt 12:10 · in 10 Min' });
   });
 
-  it('zeigt "Beginnt 12:30" ab 60 Minuten und nach erreichtem Anstoß', () => {
+  it('zeigt "Beginnt 13:00" bei genau 60 Minuten und "Beginnt 12:59 · in 59 Min" bei 59 Minuten', () => {
     expect(tafel(snap(), { plannedAt: T0 + min(60) }).mark).toEqual({ kind: 'begins', text: 'Beginnt 13:00' });
     expect(tafel(snap(), { plannedAt: T0 + min(59) }).mark).toEqual({
       kind: 'begins',
       text: 'Beginnt 12:59 · in 59 Min',
     });
-    expect(tafel(snap(), { plannedAt: T0 - min(5) }).mark).toEqual({ kind: 'begins', text: 'Beginnt 11:55' });
-    expect(tafel(snap(), { plannedAt: T0 }).mark).toEqual({ kind: 'begins', text: 'Beginnt 12:00' });
   });
 
-  it('zeigt bei 59 Min 30 s keine Minutenangabe (aufgerundet wären es 60)', () => {
+  it('zeigt "Anstoß vor 5 Min" nach erreichtem Anstoß (FR-W14), in der ersten Minute "Beginnt 12:00"', () => {
+    expect(tafel(snap(), { plannedAt: T0 - min(5) }).mark).toEqual({ kind: 'begins', text: 'Anstoß vor 5 Min' });
+    expect(tafel(snap(), { plannedAt: T0 - min(1) - sec(30) }).mark).toEqual({
+      kind: 'begins',
+      text: 'Anstoß vor 1 Min',
+    });
+    expect(tafel(snap(), { plannedAt: T0 }).mark).toEqual({ kind: 'begins', text: 'Beginnt 12:00' });
+    expect(tafel(snap(), { plannedAt: T0 - sec(30) }).mark).toEqual({ kind: 'begins', text: 'Beginnt 11:59' });
+  });
+
+  it('zeigt bei 59 Min 30 s "Beginnt 12:59" ohne Minutenangabe (aufgerundet wären es 60)', () => {
     expect(tafel(snap(), { plannedAt: T0 + min(59) + sec(30) }).mark).toEqual({
       kind: 'begins',
       text: 'Beginnt 12:59',
     });
   });
 
-  it('rundet angefangene Minuten auf', () => {
+  it('zeigt bei 30 s bis zum Anpfiff "Beginnt 12:00 · in 1 Min" (angefangene Minute)', () => {
     expect(tafel(snap(), { plannedAt: T0 + sec(30) }).mark).toEqual({
       kind: 'begins',
       text: 'Beginnt 12:00 · in 1 Min',
@@ -245,6 +253,60 @@ describe('026 FR-W06 Stand und Mannschaften', () => {
   });
 });
 
+describe('026 FR-W06 Spiel vom Vortag ohne Schlusspfiff (Spec 006 FR-L16, Edge Case Mitternacht)', () => {
+  /** Anpfiff Fr, 06.11.2026 um 23:30 Uhr; Meldung kurz danach; jetzt Sa 12:00 Uhr. */
+  const kickoff = Date.UTC(2026, 10, 6, 22, 30, 0);
+  const yesterday = (p: Partial<LiveGameSnapshot> = {}): LiveGameSnapshot =>
+    snap({ sentAt: kickoff + min(5), createdAt: kickoff - min(10), clock: [['kickoff', kickoff, 1]], ...p });
+
+  it('zeigt "Ende" statt "Live", keine Phase und keine Aktualität', () => {
+    const t = tafel(yesterday({ goals: [goal('own', 3, { who: 'Max' })], by: 'Paul' }), { at: kickoff + min(5) });
+    expect(t.mark).toEqual({ kind: 'end', text: 'Ende' });
+    expect(t.phase).toBeNull();
+    expect(t.freshness).toBeNull();
+    expect(t.running).toBe(false);
+    expect(t.ended).toBe(true);
+    expect(t.score).toBe('1:0');
+    expect(t.last).toBe("Tor Max (3')");
+    expect(t.ticker).toEqual({ before: 'Getickert von ', tag: 'Paul', after: '' });
+  });
+
+  it('zeigt auch ein Elfmeterschießen vom Vortag als "Ende i. E."', () => {
+    const shootout: LiveShootout = { first: 'own', shots: [], done: false };
+    const clock: Clock = [
+      ['kickoff', kickoff, 1],
+      ['fullTime', kickoff + min(50), 2],
+    ];
+    expect(tafel(yesterday({ clock, shootout, sentAt: kickoff + min(5) }), { at: kickoff + min(5) }).mark).toEqual({
+      kind: 'end',
+      text: 'Ende i. E.',
+    });
+  });
+
+  it('lässt ein Spiel von heute laufen, auch wenn es nach Mitternacht läuft', () => {
+    // Anpfiff 00:05 Uhr (Ortszeit) am Samstag, jetzt 00:10 Uhr: gleicher Tag, das Spiel läuft.
+    const late = Date.UTC(2026, 10, 6, 23, 5, 0);
+    const s = snap({ sentAt: late, clock: [['kickoff', late, 1]] });
+    const t = tafelOf(s, { at: late, serverNow: late + min(5), own: false, timeZone: TZ });
+    expect(t.running).toBe(true);
+    expect(t.mark).toEqual({ kind: 'live' });
+  });
+
+  it('nutzt ohne Zeitzone die der Umgebung', () => {
+    const t = tafelOf(yesterday(), { at: kickoff + min(5), serverNow: T0, own: false });
+    expect(t.ended).toBe(true);
+  });
+});
+
+describe('026 FR-W10 eigenes Handy ohne Aktualität', () => {
+  it('hat bei `own` nie eine Aktualität, auch nach langer Stille', () => {
+    const t = tafel(snap({ clock: firstHalf(20) }), { own: true, at: T0 - min(7) });
+    expect(t.freshness).toBeNull();
+    expect(t.running).toBe(true);
+    expect(t.ticker?.tag).toBe('Du');
+  });
+});
+
 describe('026 FR-W09 "Zuletzt" (F18)', () => {
   const live = (goals: LiveGoal[], extra: Partial<LiveGameSnapshot> = {}): string | null =>
     tafel(snap({ clock: secondHalf(13), goals, ...extra })).last;
@@ -281,6 +343,38 @@ describe('026 FR-W09 "Zuletzt" (F18)', () => {
 
   it('hat ohne Tore keine Zeile', () => {
     expect(live([])).toBeNull();
+  });
+
+  it('nimmt das neueste Tor, nicht das zuletzt eingegebene (Korrektur nachgetragen)', () => {
+    // Zuletzt eingegeben: ein Tor aus der 3. Minute; das neueste ist das aus der 12. Minute.
+    expect(live([goal('own', 12, { who: 'Max' }), goal('own', 3, { who: 'Ben' })])).toBe("Tor Max (12')");
+  });
+
+  it('wählt nach Abschnitt, Minute und Nachspielzeit', () => {
+    const first = goal('own', 25, { who: 'Max', stoppage: 3, section: 1 });
+    const second = goal('own', 25, { who: 'Ben', stoppage: 1, section: 1 });
+    expect(live([second, first])).toBe("Tor Max (25+3')");
+    expect(live([first, second])).toBe("Tor Max (25+3')");
+    const nextSection = goal('opp', 26, { section: 2 });
+    expect(live([nextSection, first])).toBe("Tor TSV Musterstadt (26')");
+    // Gleicher Abschnitt, Nachspielzeit gegen reguläre Minute.
+    expect(live([goal('own', 25, { who: 'Max', stoppage: 1 }), goal('own', 25, { who: 'Ben' })])).toBe(
+      "Tor Max (25+1')",
+    );
+    expect(live([goal('own', 25, { who: 'Ben' }), goal('own', 25, { who: 'Max', stoppage: 1 })])).toBe(
+      "Tor Max (25+1')",
+    );
+  });
+
+  it('nimmt bei gleichem Zeitpunkt das später eingegebene Tor', () => {
+    expect(live([goal('own', 12, { who: 'Max' }), goal('own', 12, { who: 'Ben' })])).toBe("Tor Ben (12')");
+  });
+
+  it('zählt Tore vor Tickerbeginn nur, wenn es kein Tor im Spiel gibt', () => {
+    const pre = goal('own', 0, { who: 'Max', pre: true });
+    expect(live([goal('own', 5, { who: 'Ben' }), pre])).toBe("Tor Ben (5')");
+    expect(live([pre, goal('own', 5, { who: 'Ben' })])).toBe("Tor Ben (5')");
+    expect(live([pre, goal('opp', 0, { pre: true })])).toBe('Tor TSV Musterstadt (vor Tickerbeginn)');
   });
 
   it('bleibt nach dem Ende erhalten', () => {

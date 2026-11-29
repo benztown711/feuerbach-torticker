@@ -138,16 +138,17 @@ export interface TickerLine {
 
 /**
  * FR-E06: "Paul tickert bereits", "Trainer Jonas tickert bereits", "Du tickerst"; nach dem Schlusspfiff
- * "Getickert von …". Ohne Namen und ohne Trainer-Kennzeichen (ältere Handys) keine Zeile.
+ * "Getickert von …". Ohne Namen und ohne Trainer-Kennzeichen (ältere Handys) keine Zeile. Mit `plain` heißt es
+ * "tickert" statt "tickert bereits" (Spec 026 F8: Tafel auf dem Spieltag).
  */
-export function tickerLine(t: Ticker, at: { own: boolean; ended: boolean }): TickerLine | null {
+export function tickerLine(t: Ticker, at: { own: boolean; ended: boolean }, plain = false): TickerLine | null {
   let who: string;
   if (at.own) who = at.ended ? 'dir' : 'Du';
   else if (t.trainer) who = t.name ? `Trainer ${t.name}` : 'Trainer';
   else if (t.name) who = t.name;
   else return null;
   if (at.ended) return { before: 'Getickert von ', tag: who, after: '' };
-  return { before: '', tag: who, after: at.own ? ' tickerst' : ' tickert bereits' };
+  return { before: '', tag: who, after: at.own ? ' tickerst' : plain ? ' tickert' : ' tickert bereits' };
 }
 
 /** Kennung eines Kindes aus der Kader-Kopie (`viewerPlayers`). */
