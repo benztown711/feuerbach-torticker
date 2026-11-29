@@ -26,6 +26,8 @@ import {
   updateSub,
 } from '../../domain/events';
 import { addGoal, homeAway, score, undoGoal } from '../../domain/goals';
+import { goalFlash, localKind, localMarks, localSentence } from '../../domain/ticker-status';
+import { handedOverHint } from '../../domain/takeover-text';
 import { canAddLateGoal, canUndoWhistle, restRange, undoWhistle, whistleKind } from '../../domain/corrections';
 import { formatMinute } from '../../domain/minute';
 import { formatTime } from '../../domain/format';
@@ -33,7 +35,7 @@ import { activePlayers, otherPlayers, squadPlayers, visiblePlayers } from '../..
 import { shortTeamName } from '../../domain/team-name';
 import { anyEventFeature } from '../../domain/settings';
 import type { CardColor, EventPerson, Game, Player, Settings, Side } from '../../domain/types';
-import { kaderAsText, kitOf, parentAllowed, tickerSpieltag, tickerLine, type Ticker } from '../../domain/live-parent';
+import { kaderAsText, kitOf, parentAllowed, tickerSpieltag, tickerWho, type Ticker } from '../../domain/live-parent';
 import { viewerPlayers } from '../../domain/viewer-squad';
 import { buildShareText, markShared, needsReshare } from '../../domain/share-text';
 import { getGame, getSettings, putGame } from '../../platform/db';
@@ -87,6 +89,7 @@ import type { GameWatch } from '../../platform/live-watch';
 const base = import.meta.env.BASE_URL;
 
 type ShareSheetModule = typeof import('../components/share-sheet');
+type TickerUiModule = typeof import('../components/ticker-ui');
 const UNDO_MS = 10_000;
 const FLASH_MS = 3_000;
 const HINT_MS = 1_500;
@@ -181,6 +184,9 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   const [quickSheet, setQuickSheet] = useState(false);
   const [shareSheet, setShareSheet] = useState(false);
   useEffect(() => void import('../components/share-sheet').then(setQuick, () => undefined), []);
+  /** Spec 025 R-09: Band und Kennzeichnung für lokale Spiele, beim Öffnen vorab nachgeladen (liegt im Precache). */
+  const [tickerUi, setTickerUi] = useState<TickerUiModule | null>(null);
+  useEffect(() => void import('../components/ticker-ui').then(setTickerUi, () => undefined), []);
   /** Spec 021 R-W3: Tor-Blätter und Auswahl nachgeladen, beim Öffnen vorgeladen, bei Fehler beim nächsten Schritt neu. */
   const editor = useGoalEditor(edit);
 
@@ -340,6 +346,9 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   /** Neuester Stand für Handler: schnelle Taps hintereinander dürfen sich nicht überschreiben. */
   const cur = (): Game => gameRef.current ?? game;
   const ownShort = shortTeamName(game.ownTeam);
+  // Spec 025 FR-F01: lokal = nicht beendet und dieses Handy sendet es nicht (auch ohne Kopplung und ohne Link);
+  // erst entscheiden, wenn die Einstellungen geladen sind (sonst blitzte das Band bei gekoppelten Handys kurz auf).
+  const local = settings === null ? 'none' : localKind({ game, sends: liveKey !== null });
   const s = score(game);
   const ha = homeAway(game.venue, s);
   const [homeSide, awaySide]: [Side, Side] = game.venue === 'home' ? ['own', 'opp'] : ['opp', 'own'];
@@ -592,11 +601,10 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
     handedOver: {
       testId: 'live-handed-over',
       // Spec 024 FR-E12: mit Namen, wenn der neue Stand ihn nennt; US4-S3: Tickern für Eltern ausgeschaltet.
+      // Spec 025 FR-F35 Zeile 7: Name des übernehmenden Handys, sonst "Ein anderes Handy".
       text: offNotice
         ? 'Die Trainer haben das Tickern für Eltern ausgeschaltet. Hier wird nur noch lokal erfasst.'
-        : handedBy
-          ? `${tickerLine(handedBy, { own: false, ended: false })?.tag ?? ''} tickert jetzt ${ownKey ?? teamShortLabel(game.ownTeam)}. Hier wird nur noch lokal erfasst.`
-          : `${teamShortLabel(game.ownTeam)} überträgt jetzt ein anderes Handy. Hier wird nur noch lokal erfasst.`,
+        : handedOverHint(tickerWho(handedBy), ownKey ?? teamShortLabel(game.ownTeam)),
     },
     shareResult: { testId: 'share-result', text: shareMsg },
     doubleTap: { testId: 'double-tap-hint', text: 'Schon gezählt' },
@@ -614,7 +622,8 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
       undoGoalObj
         ? {
             testId: 'undo-bar',
-            text: `Tor ${undoGoalObj.side === 'own' ? ownShort : game.opponent} ${formatMinute(undoGoalObj.minute, undoGoalObj.stoppage)} erfasst`,
+            // Spec 025 F17: "Tor <Torschütze oder Mannschaft>, <Stand>. <Satz>"; die Minute steht in der Torliste.
+            text: goalFlash(game, undoGoalObj, roster, localSentence(local)),
             actions: [undoAction('btn-undo', () => doUndo(undoGoalObj.id))],
           }
         : null,
@@ -734,6 +743,8 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
           </svg>
         </button>
       </header>
+      {tickerUi && local === 'local' && <tickerUi.LocalBand />}
+      {tickerUi && local === 'localChosen' && <tickerUi.LocalTag />}
       {parentPath && (
         <p
           class={(game.liveHandedOver && game.live === false) || parentOff ? 'parent-as parent-as--off' : 'parent-as'}
@@ -914,6 +925,7 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
               onOpen={(g) => setEdit({ kind: 'goal', goalId: g.id })}
               events={allEvents}
               onOpenEvent={(ev) => (ev.kind === 'mark' ? setMarkSheet(ev.id) : setEvSheet(ev.id))}
+              marks={localMarks(game, local)}
             />
           </>
         )}

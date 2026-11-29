@@ -56,3 +56,13 @@ export function CardGlyph({ card, size = 16 }: { card: CardColor; size?: number 
     </svg>
   );
 }
+
+/** Spec 025: Telefon (Umriss) für "Nur auf diesem Handy" in Band, Kennzeichnung und Torliste. */
+export function PhoneIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" class="icon">
+      <rect x="6" y="2" width="12" height="20" />
+      <path d="M11 18h2" />
+    </svg>
+  );
+}

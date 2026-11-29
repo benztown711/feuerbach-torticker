@@ -4405,3 +4405,59 @@ button.plan__row {
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
 }
+
+/* ---------- Spec 025: lokale Spiele sagen es laut ---------- */
+
+/* FR-F02: Band direkt unter der Kopfzeile, nur Tokens; bei Standardschrift höchstens 88 px, ab 200 % bricht es um. */
+.local-band {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--color-rot-text);
+  background: var(--color-rot-hell);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.local-band__text {
+  display: flex;
+  flex: 1 1 12rem;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.local-band__text .icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* FR-F06: bewusst lokal, kleine Kennzeichnung ohne Rand und ohne Knopf. */
+.local-tag {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-1) var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-ink-muted);
+  font-size: 0.8125rem;
+}
+
+/* FR-F05: Marke "nur hier" an jedem Tor eines lokalen Spiels, Symbol und Wort (nicht klickbar). */
+.goal-mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-rot-text);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
