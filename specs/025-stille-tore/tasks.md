@@ -42,7 +42,7 @@ Ziel: Jedes lokale Spiel sagt es laut (Band, „nur hier“, Meldeband), alle R�
 
 ### Abschluss PR 1
 
-- [ ] T016 [visual] Referenzbilder `tests/e2e/visual.spec.ts-snapshots/spiel-*` (12 Dateien, drei Profile) aus dem CI-Lauf im Playwright-Image übernehmen und prüfen, dass nur Band und Marken neu sind [visual]
+- [x] T016 [visual] Referenzbilder `tests/e2e/visual.spec.ts-snapshots/spiel-*` (12 Dateien, drei Profile) aus dem CI-Lauf im Playwright-Image übernehmen und prüfen, dass nur Band und Marken neu sind [visual]
 - [x] T017 Größe messen: `npm run build && npm run budget` < 60 KB gzip (Ausgang 59,8 KB); liegt es darüber, Teile von `game.tsx` nachladen (R-09), nie das Budget anheben; Wert im PR vermerken [ui]
 - [x] T018 Lokale Prüfung (CLAUDE.md „Lokal testen“): `npm run check`; `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed`; gezielt `npx playwright test tests/e2e/stille-tore-us1.spec.ts tests/e2e/stille-tore-us6.spec.ts tests/e2e/us2-layout-se.spec.ts tests/e2e/spielbildschirm-us3.spec.ts tests/e2e/a11y.spec.ts` [e2e]
 
