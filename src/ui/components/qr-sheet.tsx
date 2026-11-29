@@ -64,7 +64,7 @@ export function QrSheet({ url, onClose }: Props) {
         tabIndex={-1}
         ref={dialog}
       >
-        <h2 id="qr-sheet-title" class="sheet__title">
+        <h2 id="qr-sheet-title" class="sheet__title qr-sheet__title">
           Eltern scannen und sind dabei
         </h2>
         <div class="qr" ref={ground}>

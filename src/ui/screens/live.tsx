@@ -571,8 +571,9 @@ function SquadShareSheet({
   onClose: () => void;
 }) {
   const first = !offer.some((q) => q.shared);
+  // FR-C47: "Kader verteilen" kreuzt nur den Kader der Mannschaft und schon geteilte an, nie alle (Datenschutz).
   const [checked, setChecked] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(offer.map((q) => [q.id, first || q.shared || q.id === distribute])),
+    Object.fromEntries(offer.map((q) => [q.id, distribute ? q.shared || q.id === distribute : first || q.shared])),
   );
   return (
     <Sheet title="Kader mit den Trainern teilen?" testId="squad-share-sheet" onClose={onClose}>

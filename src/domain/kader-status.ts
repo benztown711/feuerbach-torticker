@@ -60,20 +60,40 @@ const say = (kind: KaderStatus['kind'], text: string, action: KaderStatus['actio
 
 const NO_LIST = 'Ticker wählen Torschützen ohne Liste.';
 
+/** Kopie dieser Mannschaft mit Kindern, sonst null (ein geteilter Kader ohne Kinder gilt als "kein Kader", FR-C44). */
+const usable = (v: ViewerSquad | null, team: string): ViewerSquad | null =>
+  v && v.t.includes(team) && v.k.length > 0 ? v : null;
+
+/**
+ * Die Kopie beim Dienst, die zum Status einer Mannschaft gehört: die jüngste mit dieser Mannschaft. Kennt das Handy
+ * die erwartete Kopie, zählt nur die Kopie desselben Kaders (`s`); die eines anderen Kaders darf nie "verteilt"
+ * zeigen (SC-028-06).
+ */
+export function copyFor(copies: ViewerSquad[], team: string, expected: ViewerSquad | null): ViewerSquad | null {
+  let best: ViewerSquad | null = null;
+  for (const c of copies) {
+    if (!c.t.includes(team) || (expected && c.s !== expected.s)) continue;
+    if (!best || c.at > best.at) best = c;
+  }
+  return best;
+}
+
 /** Zustandsfolge aus R-S4, je Mannschaft in dieser Reihenfolge. */
 export function kaderStatus(i: KaderStatusInput): KaderStatus {
   if (!i.on) return say('off', 'Aus. Ticker sehen den Kader nicht.');
   const offline = i.relay === 'offline';
-  const copy = i.copy?.t.includes(i.team) ? i.copy : null;
-  const expected = i.expected?.t.includes(i.team) ? i.expected : null;
+  const copy = usable(i.copy, i.team);
+  const expected = usable(i.expected, i.team);
   if (copy && copy.at >= (expected?.at ?? 0)) {
     const text = `Ticker sehen den Kader (${copy.k.length}) · ${distributedAt(copy.at, i.now, i.timeZone)} verteilt`;
     return say('distributed', offline ? `${text} · Stand unklar (kein Netz)` : text);
   }
-  if (expected) {
+  // Die erwartete Kopie fehlt noch (direkt nach dem Einschalten): ein geteilter Kader mit Kindern wird verteilt.
+  const kids = expected ? expected.k.length : i.local.squad && i.local.shared ? i.local.kids : 0;
+  if (kids > 0) {
     return offline
       ? say('noNet', 'Kein Netz. Geht raus, sobald Netz da ist.')
-      : say('pending', `Kader (${expected.k.length}) wird verteilt …`);
+      : say('pending', `Kader (${kids}) wird verteilt …`);
   }
   if (i.local.squad && i.local.kids > 0 && !i.local.shared) {
     return say('unshared', `Kader (${i.local.kids}) ist nicht geteilt. ${NO_LIST}`, 'share');

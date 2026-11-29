@@ -11,7 +11,7 @@ import {
   pasteLink,
   type LiveLinks,
 } from './live-helpers';
-import { shareTrainerWithSquads, squadTab, writes } from './paket-helpers';
+import { shareTrainerWithSquads, squadTab, twoSquads, writes } from './paket-helpers';
 import { setupPlan } from './plan-helpers';
 import { decodeQr, iphoneSe, zoom200 } from './qr-helpers';
 import { RELAY_ORIGIN, type FakeRelay } from './relay';
@@ -124,6 +124,26 @@ test('028 US4-S1 Reihenfolge: Titel, Karte "Eltern einladen", Karte "Eltern dür
     .locator(':scope > *')
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
   expect(withNotice).toEqual(['live-reissued', 'live-title', 'invite-card', 'live-parent-card', 'live-trainer-toggle']);
+});
+
+test('028 US4-S1 US5-S1 "Für Trainer" ist nach App-Start und nach Neuladen eingeklappt', async ({
+  page,
+  recorded,
+  relay,
+}) => {
+  await trainer(page, recorded, relay);
+  await openLiveFresh(page);
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByTestId('live-trainer')).toHaveCount(0);
+  // aufgeklappt, dann Neustart der App: wieder zu (nichts wird gemerkt)
+  await toggle(page).click();
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true');
+  await openLiveFresh(page);
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByTestId('live-trainer')).toHaveCount(0);
+  // die Karten darüber stehen offen und sichtbar
+  await expect(page.getByTestId('invite-card')).toBeVisible();
+  await expect(page.getByTestId('live-parent-card')).toBeVisible();
 });
 
 test('028 US4-S2 Karte "Eltern einladen": Satz, einziger Hauptknopf, Zweitknopf mit Symbol, je mindestens 64 pt', async ({
@@ -749,6 +769,31 @@ test('028 US5-S12 FR-C51 Blatt "Kader mit den Trainern teilen?" nennt auch Elter
   // und über "Kader verteilen"
   await page.getByTestId('parent-share-E1').click();
   await expect(page.getByTestId('squad-share-sheet')).toContainText('Eltern sehen sie nur beim Tickern');
+});
+
+test('028 US5-S5 FR-C47 zwei ungeteilte Kader: "Kader verteilen" für E2 kreuzt nur den Kader von E2 an, nicht alle', async ({
+  page,
+  recorded,
+  relay,
+}) => {
+  await trainer(page, recorded, relay);
+  // Kader "E1/E2" (E1) und "E3" (E2), beide nicht geteilt
+  await page.goto('./#/kader');
+  await twoSquads(page, 1);
+  await page.goto('./#/live-spieltag');
+  await settle(page);
+  await expect(status(page, 'E1')).toContainText('ist nicht geteilt');
+  await expect(status(page, 'E2')).toContainText('ist nicht geteilt');
+  await page.getByTestId('parent-share-E2').click();
+  const sheet = page.getByTestId('squad-share-sheet');
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByLabel(/^E3/)).toBeChecked();
+  await expect(sheet.getByLabel(/^E1\/E2/)).not.toBeChecked();
+  await page.getByTestId('squad-share-yes').click();
+  await expect(sheet).toBeHidden();
+  // nur der Kader von E2 ist verteilt; der von E1 bleibt nicht geteilt
+  await expect(status(page, 'E1')).toContainText('ist nicht geteilt');
+  await expect(status(page, 'E2')).not.toContainText('ist nicht geteilt');
 });
 
 test('028 US5-S13 FR-C52 200 %: Mannschaft und Status brechen nur zwischen Wörtern, der Schalter bleibt sichtbar, "Kader verteilen" mindestens 64 pt', async ({

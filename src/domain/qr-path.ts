@@ -33,11 +33,14 @@ export function qrPathData(
 /**
  * Breite des Codes in pt, bei der jedes Modul eine ganze Zahl Gerätepixel breit ist (scharfe Kanten, bessere
  * Lesbarkeit). `modules` zählt die Ruhezone mit. Der Code füllt den Platz, höchstens `max` pt; wird er dabei schmaler
- * als `min` pt und ist so viel Platz da, rundet er auf. Ist weniger Platz da (schmales Fenster), ist er so breit wie
- * möglich, mindestens ein Pixel je Modul.
+ * als `min` pt und ist so viel Platz da, rundet er auf, aber nie über den Platz hinaus (lieber unter `min` als
+ * unscharf skaliert). Ist weniger Platz da (schmales Fenster), ist er so breit wie möglich, mindestens ein Pixel je
+ * Modul.
  */
 export function integerModuleWidth(availablePt: number, modules: number, dpr: number, min = 260, max = 360): number {
   let px = Math.max(1, Math.floor((Math.min(availablePt, max) * dpr) / modules));
-  if ((px * modules) / dpr < min && availablePt >= min) px = Math.ceil((min * dpr) / modules);
+  // Aufrunden nie über den Platz hinaus (sonst skaliert CSS den Code unscharf): lieber unter `min` als überlaufen.
+  const fit = Math.max(1, Math.floor((availablePt * dpr) / modules));
+  if ((px * modules) / dpr < min && availablePt >= min) px = Math.min(Math.ceil((min * dpr) / modules), fit);
   return (px * modules) / dpr;
 }

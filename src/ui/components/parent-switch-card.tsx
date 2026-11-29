@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { getColor } from '../../domain/jersey-colors';
-import { kaderStatus } from '../../domain/kader-status';
+import { copyFor, kaderStatus } from '../../domain/kader-status';
 import { configOf } from '../../domain/live-spieltag';
 import { shortTeamName } from '../../domain/team-name';
 import type { LiveSpieltag } from '../../domain/types';
@@ -22,11 +22,15 @@ function useKaderLocal(live: LiveSpieltag): KaderLocal[] | null {
   const config = live.config.d;
   useEffect(() => {
     let alive = true;
-    const load = (): void =>
+    // Ein älterer Ladevorgang darf einen neueren nicht überschreiben: nur das Ergebnis der letzten Anfrage zählt.
+    let latest = 0;
+    const load = (): void => {
+      const mine = ++latest;
       void import('../../platform/squad-sync')
         .then((m) => m.kaderLocal())
-        .then((l) => alive && setList(l))
+        .then((l) => alive && mine === latest && setList(l))
         .catch(() => undefined);
+    };
     load();
     const offSquads = onSquadsChanged(load);
     const offSettings = onLiveSettings(load);
@@ -87,7 +91,7 @@ export function ParentSwitchCard({
         {live.teams.map((t) => {
           const on = !off.includes(t.key);
           const local = locals?.find((l) => l.key === t.key);
-          const copy = view?.copies.filter((q) => q.t.includes(t.key)).sort((a, b) => b.at - a.at)[0] ?? null;
+          const copy = copyFor(view?.copies ?? [], t.key, local?.expected ?? null);
           const status =
             local && sync
               ? kaderStatus({

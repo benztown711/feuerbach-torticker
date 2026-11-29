@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distributedAt, kaderStatus, type KaderStatusInput } from '../../src/domain/kader-status';
+import { copyFor, distributedAt, kaderStatus, type KaderStatusInput } from '../../src/domain/kader-status';
 import type { ViewerSquad } from '../../src/domain/viewer-squad';
 
 const TZ = 'Europe/Berlin';
@@ -127,6 +127,31 @@ describe('028 US5-S1 US5-S8 FR-C44 Status je Mannschaft', () => {
     expect(kaderStatus(input({ local: { squad: true, shared: false, kids: 0 } }))).toEqual(none);
     expect(kaderStatus(input({ local: { squad: true, shared: true, kids: 0 } }))).toEqual(none);
   });
+
+  it('028 US5-S6 FR-C44 direkt nach dem Einschalten (geteilt, Kinder, erwartete Kopie fehlt noch): "wird verteilt …", nicht "Kein Kader"', () => {
+    expect(kaderStatus(input({ local: { squad: true, shared: true, kids: 12 }, expected: null }))).toEqual({
+      kind: 'pending',
+      text: 'Kader (12) wird verteilt …',
+      action: null,
+    });
+    expect(kaderStatus(input({ relay: 'offline', local: { squad: true, shared: true, kids: 12 } })).kind).toBe('noNet');
+  });
+
+  it('028 US5-S4 FR-C44 ein geteilter Kader ohne Kinder (lokal, erwartet oder Kopie) gilt als "kein Kader"', () => {
+    const none = { kind: 'none', text: 'Kein Kader angelegt. Ticker wählen Torschützen ohne Liste.', action: null };
+    expect(
+      kaderStatus(
+        input({
+          copy: copy(0, NOW - MIN),
+          expected: copy(0, NOW - MIN),
+          local: { squad: true, shared: true, kids: 0 },
+        }),
+      ),
+    ).toEqual(none);
+    expect(kaderStatus(input({ expected: copy(0, NOW), local: { squad: true, shared: true, kids: 0 } }))).toEqual(none);
+    // Kopie ohne Kinder, aber der Kader hat inzwischen Kinder: wird verteilt
+    expect(kaderStatus(input({ copy: copy(0, NOW - MIN), expected: copy(5, NOW) })).kind).toBe('pending');
+  });
 });
 
 describe('028 US5-S7 FR-C44 kein Netz', () => {
@@ -159,5 +184,31 @@ describe('028 US5-S7 FR-C44 kein Netz', () => {
       'Kader (11) ist nicht geteilt. Ticker wählen Torschützen ohne Liste.',
     );
     expect(kaderStatus(input({ relay: 'offline', local: { squad: false, shared: false, kids: 0 } })).kind).toBe('none');
+  });
+});
+
+describe('028 US5 SC-028-06 copyFor: Kopie, die zum erwarteten Kader gehört', () => {
+  const other = (n: number, at: number, t = ['E1']): ViewerSquad => ({ ...copy(n, at, t), s: 'sq2' });
+
+  it('jüngste Kopie der Mannschaft; Kopien anderer Mannschaften zählen nicht', () => {
+    const a = copy(10, NOW - 5 * MIN);
+    const b = copy(11, NOW - MIN);
+    const c = copy(12, NOW, ['E2']);
+    expect(copyFor([a, b, c], 'E1', null)).toBe(b);
+    expect(copyFor([b, a, c], 'E1', null)).toBe(b);
+    expect(copyFor([c], 'E1', null)).toBeNull();
+    expect(copyFor([], 'E1', null)).toBeNull();
+  });
+
+  it('mit erwarteter Kopie zählt nur die Kopie desselben Kaders, auch wenn die eines anderen jünger ist', () => {
+    const mine = copy(12, NOW - 10 * MIN);
+    const foreign = other(5, NOW - MIN);
+    expect(copyFor([mine, foreign], 'E1', copy(12, NOW - 10 * MIN))).toBe(mine);
+    expect(copyFor([foreign], 'E1', copy(12, NOW))).toBeNull();
+    // ohne erwartete Kopie (anderes Handy hat verteilt) zählt die jüngste
+    expect(copyFor([mine, foreign], 'E1', null)).toBe(foreign);
+    // Status: die fremde Kopie allein zeigt nie "verteilt"
+    const s = kaderStatus(input({ copy: copyFor([foreign], 'E1', copy(12, NOW)), expected: copy(12, NOW) }));
+    expect(s.kind).toBe('pending');
   });
 });

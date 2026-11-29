@@ -416,7 +416,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     title: 'Wo erscheinen Vorlagen?',
     answer:
       'In der Torliste, in den Spieldetails, im geteilten Text und im Spieltag für Eltern steht die Vorlage beim Tor, zum Beispiel „Max (Vorlage: Ben)“. Die Zeile mit den Torschützen am Ende des Textes bleibt, wie sie ist.',
-    keywords: 'vorlage teilen whatsapp dashboard text assist dashboard zuschauer-link',
+    keywords: 'vorlage teilen whatsapp dashboard text assist zuschauer-link',
     sources: ['009 US3', '028 US6'],
     related: ['vorlage', 'ergebnis-teilen'],
   },
@@ -671,7 +671,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     answer:
       "Ist dein Handy mit einem Live-Spieltag gekoppelt, steht im Spiel unter der Kopfzeile eine Zeile wie „E2 2:1 · 31'“ mit den heutigen Spielen der anderen Mannschaften. Fällt dort ein Tor, leuchtet die Zeile kurz auf, ohne Ton. Ein Tipp auf die Zeile oder auf „Live“ öffnet den Spieltag; mit „Spiel“ unten kommst du zurück, die Uhr läuft weiter.",
     keywords:
-      'andere spiele mannschaften stand zwischenstand parallel gleichzeitig nebenan platz dashboard dashboard zuschauer-link',
+      'andere spiele mannschaften stand zwischenstand parallel gleichzeitig nebenan platz dashboard zuschauer-link',
     sources: ['006 US4', '028 US6'],
     related: ['live-senden', 'eltern-dashboard'],
   },
@@ -682,7 +682,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     answer:
       'Auf dem Startbildschirm „Spiele verfolgen“ antippen. Du siehst den Spieltag wie die Eltern: laufende Spiele mit Stand und Minute, die nächsten Spiele und „Letzte Spiele“. Mit „Spiel“ unten kommst du zurück. Links teilen, Mannschaften und Spielplan verwaltest du weiter unter „Mehr“, „Live für Eltern“ und „Für Trainer“.',
     keywords:
-      'zusehen zuschauen verfolgen ergebnisse dashboard spielstand nicht tickern kollege trainer startbildschirm dashboard zuschauer-link',
+      'zusehen zuschauen verfolgen ergebnisse dashboard spielstand nicht tickern kollege trainer startbildschirm zuschauer-link',
     sources: ['018 US1', '028 US6'],
     related: ['spiel-uebernehmen', 'andere-spiele', 'eltern-dashboard'],
   },

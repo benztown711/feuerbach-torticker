@@ -78,9 +78,25 @@ describe('028 US4-S8 FR-C39 integerModuleWidth: ganze Gerätepixel je Modul, min
     expect(integerModuleWidth(800, view12, 2)).toBeGreaterThan(360 - view12 / 2);
   });
 
-  it('knapp unter 260 pt Ergebnis, aber Platz dafür: auf mindestens 260 pt aufrunden', () => {
-    // 270 pt Platz, Faktor 1, 81 Module: 3 px = 243 pt < 260, also 4 px = 324 pt (rundet auf, damit der Code lesbar bleibt).
-    expect(integerModuleWidth(270, view14, 1)).toBe(324);
+  it('FR-C39 knapp unter 260 pt Ergebnis: nie breiter als der Platz (270 pt, Faktor 1, 81 Module: 3 px = 243 pt)', () => {
+    expect(integerModuleWidth(270, view14, 1)).toBe(243);
+    for (const avail of [260, 265, 270, 275, 280, 290]) {
+      for (const dpr of [1, 2, 3]) {
+        const w = integerModuleWidth(avail, view14, dpr);
+        expect(w, `${avail} ${dpr}`).toBeLessThanOrEqual(avail + 1e-9);
+        expect(Math.abs((w * dpr) / view14 - Math.round((w * dpr) / view14)), `${avail} ${dpr}`).toBeLessThan(1e-9);
+      }
+    }
+  });
+
+  it('Aufrunden auf die Mindestbreite gelingt nur innerhalb des Platzes (Höchstbreite unter der Mindestbreite)', () => {
+    // max 100 < min 200, Platz 500, 10 Module: 10 px = 100 pt, aufgerundet 20 px = 200 pt (passt in 500 pt).
+    expect(integerModuleWidth(500, 10, 1, 200, 100)).toBe(200);
+    // Platz 205 pt: 20 px = 200 pt passen; Platz 199 pt: kein Aufrunden, 10 px = 100 pt.
+    expect(integerModuleWidth(205, 10, 1, 200, 100)).toBe(200);
+    expect(integerModuleWidth(199, 10, 1, 200, 100)).toBe(100);
+    // Platz knapp unter dem Aufrundungsziel (205 pt, Ziel 21 px = 210 pt bei Mindestbreite 205): bleibt unter dem Platz.
+    expect(integerModuleWidth(209, 10, 1, 205, 100)).toBe(200);
   });
 
   it('kleiner Platz (große Schrift, schmales Fenster): nie breiter als der Platz, mindestens ein Pixel je Modul', () => {
