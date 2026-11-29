@@ -393,13 +393,13 @@ const clockOfEntry = (e: BoardEntry, serverNow: number): ClockState =>
     e.snap.schema,
   );
 
-function endLabel(s: LiveGameSnapshot): string {
+export function endLabel(s: LiveGameSnapshot): string {
   if (s.shootout) return 'Ende i. E.';
   const fullTime = s.clock.filter(([type]) => type === 'fullTime').pop();
   return fullTime && fullTime[2] > s.schema.sections ? 'Ende n. V.' : 'Ende';
 }
 
-function runningPhase(c: ClockState, schema: Schema): string {
+export function runningPhase(c: ClockState, schema: Schema): string {
   if (c.status === 'running') return formatMinute(c.minute, c.stoppage);
   if (c.status === 'paused') return 'Uhr angehalten';
   if (c.kickoffSection === schema.sections + 1) return 'Verlängerung';
@@ -428,7 +428,7 @@ function stateOf(e: BoardEntry, serverNow: number, today: string, timeZone?: str
 
 const count = (goals: LiveGoal[], side: Side): number => goals.filter((g) => g.side === side).length;
 
-const scoreOf = (s: LiveGameSnapshot, goals: LiveGoal[] = s.goals): string => {
+export const scoreOf = (s: LiveGameSnapshot, goals: LiveGoal[] = s.goals): string => {
   const ha = homeAway(s.venue, { own: count(goals, 'own'), opp: count(goals, 'opp') });
   return `${ha.home}:${ha.away}`;
 };
@@ -441,7 +441,7 @@ function whoOf(g: LiveGoal, s: LiveGameSnapshot): string {
   return g.penalty ? `${base}${assist} (Elfmeter)` : `${base}${assist}`;
 }
 
-function goalLines(s: LiveGameSnapshot): GoalLine[] {
+export function goalLines(s: LiveGameSnapshot): GoalLine[] {
   const running = { own: 0, opp: 0 };
   return s.goals
     .map((g) => {
@@ -461,7 +461,7 @@ function goalLines(s: LiveGameSnapshot): GoalLine[] {
 }
 
 /** Spec 020 FR-E30, FR-E31: Aktualität aus der Stille seit der letzten Meldung (Serverzeit). */
-function freshnessOf(silentMs: number): Freshness {
+export function freshnessOf(silentMs: number): Freshness {
   if (silentMs < FRESH_MS) return { kind: 'fresh' };
   const minutes = Math.floor(silentMs / 60_000);
   return silentMs >= STALE_MS ? { kind: 'silent', minutes } : { kind: 'age', minutes };
