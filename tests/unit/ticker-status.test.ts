@@ -95,9 +95,7 @@ describe('025 US1 FR-F05 FR-F17 scoreLine und goalFlash', () => {
 
   it('Gegentor: "Tor TSV Musterstadt, 0:1. …" und Stand Heim:Gast bei Auswärtsspiel', () => {
     const g = goal(running(), 'opp', T0 + sec(20));
-    expect(goalFlash(g, g.goals[0]!, players, LOCAL_SENTENCE)).toBe(
-      'Tor TSV Musterstadt, 0:1. Nur auf diesem Handy.',
-    );
+    expect(goalFlash(g, g.goals[0]!, players, LOCAL_SENTENCE)).toBe('Tor TSV Musterstadt, 0:1. Nur auf diesem Handy.');
     const away = goal(running('away'), 'opp', T0 + sec(20));
     expect(goalFlash(away, away.goals[0]!, players, LOCAL_SENTENCE)).toBe(
       'Tor TSV Musterstadt, 1:0. Nur auf diesem Handy.',
