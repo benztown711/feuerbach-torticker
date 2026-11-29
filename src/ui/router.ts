@@ -51,7 +51,7 @@ export function parseHash(hash: string): Route {
   const liveNew = /^\/live\/([A-Za-z0-9_-]+)\/neu$/.exec(path);
   if (liveNew?.[1]) return { name: 'liveNew', data: liveNew[1] };
   // Zuschauer-Link mit Unteradresse (Eltern-Hilfe Spec 010 FR-H16, Spielseite Spec 026 US2).
-  const view = /^\/live\/([\w-]+)(\/[\w/-]+)?$/.exec(path);
+  const view = /^\/live\/([\w-]+)(\/.+)?$/.exec(path);
   if (view?.[1]) return { name: 'liveView', data: view[1], sub: view[2] ?? '' };
   // Auch ohne Daten: WhatsApp macht lange Links teils nur bis `#/trainer/` antippbar (research.md R-L20).
   const lead = /^\/(lead|trainer)\/([A-Za-z0-9_-]*)$/.exec(path);

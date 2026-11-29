@@ -307,5 +307,5 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
       />
     );
   }
-  return { own, line, action, takeover, missing, resume, tick, menu, selfTick, sheet: node };
+  return { own, line, action, takeover, missing, resume, tick, menu, selfTick, errorText, sheet: node };
 }

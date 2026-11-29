@@ -42,8 +42,18 @@ export function parseSub(sub: string): {
 } {
   const help = /^\/hilfe(?:\/([a-z0-9-]+))?$/.exec(sub);
   if (help) return { help: true, entry: help[1] ?? null, goals: null };
-  const goals = /^\/tore\/(\w+)\/([\w-]+)$/.exec(sub);
-  return { help: false, entry: null, goals: goals ? { team: goals[1]!, id: goals[2]! } : null };
+  // Kürzel wie "E1 (2)" oder "E1 Mädchen" (Spec 006, doppelte Mannschaft): jedes nicht leere Segment, kodiert.
+  const goals = /^\/tore\/([^/]+)\/([^/]+)$/.exec(sub);
+  if (!goals) return { help: false, entry: null, goals: null };
+  try {
+    return {
+      help: false,
+      entry: null,
+      goals: { team: decodeURIComponent(goals[1]!), id: decodeURIComponent(goals[2]!) },
+    };
+  } catch {
+    return { help: false, entry: null, goals: null };
+  }
 }
 
 export function ViewerScreen({ data, sub = '' }: { data: string; sub?: string }) {

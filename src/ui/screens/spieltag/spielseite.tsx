@@ -114,6 +114,8 @@ export function Spielseite({
           team={t.team}
           gameId={t.gameId}
         />
+        {/* Spec 024: scheitert "Spiel übernehmen" aus dem Spielmenü, steht die Meldung hier, nicht im verborgenen Spieltag. */}
+        {ticker.errorText}
         <section class="torliste" aria-labelledby="torliste-titel">
           <h2 class="abschnitt__title" id="torliste-titel">
             Tore

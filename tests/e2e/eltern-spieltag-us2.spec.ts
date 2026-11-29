@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, test, type Recorded } from './fixtures';
-import { SEC } from './helpers';
+import { ensureTeam, SEC } from './helpers';
 import {
   createLive,
+  openTrainerSection,
   later,
   liveSnap,
   MATCHDAY,
@@ -325,7 +326,7 @@ test('026 US2-S13 200 % und 320 pt ohne waagrechtes Scrollen; drei Tore auf dem 
   }
 });
 
-test('026 US2-S12 US2-S15 US2-S16 Spielmenü "…" mit "Spiel übernehmen" nur für Eltern bei fremdem laufendem Spiel', async ({
+test('026 US2-S12 US2-S15 US2-S16 Spielmenü "…" mit "Spiel übernehmen" nur für Eltern; Fehler steht auf der Spielseite', async ({
   page,
   recorded,
   relay,
@@ -361,6 +362,23 @@ test('026 US2-S12 US2-S15 US2-S16 Spielmenü "…" mit "Spiel übernehmen" nur f
   await expect(a.getByTestId('ticker-takeover')).toContainText('Von Paul kommt seit 7 Min nichts. Übernehmen?');
   await a.getByTestId('ticker-takeover-no').click();
 
+  // S12: scheitert die Übernahme (Trainer schalten "Eltern dürfen tickern" währenddessen aus), steht die Meldung
+  // auf der Spielseite, nicht im verborgenen Spieltag
+  await menu.click();
+  await a.getByTestId('spielmenue-uebernehmen').click();
+  await expect(a.getByTestId('ticker-takeover')).toBeVisible();
+  await page.goto('./#/live-spieltag');
+  await openTrainerSection(page);
+  await page.getByTestId('parent-allow-E2').click();
+  await expect(page.getByTestId('parent-allow-E2')).toHaveAttribute('aria-checked', 'false');
+  await settle(page);
+  await settle(a);
+  await a.getByTestId('ticker-takeover-yes').click();
+  await expect(seite(a).getByTestId('dash-ticker-error')).toHaveText(
+    'Für diese Mannschaft dürfen Eltern nicht tickern.',
+  );
+  await expect(seite(a).getByTestId('dash-ticker-error')).toBeVisible();
+
   // S16: beendetes Spiel ohne Menü und ohne Zweitknopf
   await a.getByTestId('spielseite-zurueck').click();
   await zeile(a, 'E1').click();
@@ -373,4 +391,32 @@ test('026 US2-S12 US2-S15 US2-S16 Spielmenü "…" mit "Spiel übernehmen" nur f
   await tafel(tr, 'E2').getByTestId('alle-tore').click();
   await expect(tr.getByTestId('torliste')).toBeVisible();
   await expect(tr.getByTestId('spielmenue')).toHaveCount(0);
+});
+
+test('026 US2-S1 Kürzel mit Leerzeichen und Klammern ("E1 (2)") öffnet die Spielseite, auch nach Neuladen', async ({
+  page,
+  recorded,
+  relay,
+  newDevice,
+}) => {
+  // Zwei Mannschaften mit Kürzel "E1": die zweite heißt im Live-Spieltag "E1 (2)" (Spec 006).
+  await ensureTeam(page, 'Feuerbach E1');
+  const links = await live(page, recorded, relay);
+  await sendAs(
+    relay,
+    links.trainer,
+    liveSnap({
+      team: 'E1 (2)',
+      gameId: 'e1b',
+      now: T,
+      clock: [['kickoff', 5, 1]],
+      goals: [{ side: 'own', minute: 3, who: 'Max' }],
+    }),
+  );
+  const v = await openViewer(newDevice, relay, links);
+  await alleTore(v, 'E1 (2)');
+  await expect(v).toHaveURL(/\/tore\/E1%20\(2\)\/e1b$/);
+  await expect(tore(v)).toHaveText(["3'Max1:0"]);
+  await v.reload();
+  await expect(tore(v)).toHaveText(["3'Max1:0"]);
 });

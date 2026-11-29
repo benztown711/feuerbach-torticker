@@ -817,7 +817,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie tickere ich ein Spiel als Elternteil?',
     answer:
-      "Beginnt ein Spiel in den nächsten 30 Minuten und tickert niemand, steht unter der Zeile unter „Gleich“ der Knopf „Ich tickere dieses Spiel“. Beim ersten Mal fragt die App „Wie heißt du?“: nur dein Vorname, kein Kindername. Nach „Los geht's“ tippst du „Anpfiff“ oder „Spiel läuft schon“ und dann die Tore. Fehlt das Spiel, tippe nach „Jetzt“ und „Gleich“ auf „Spiel nicht dabei? Selbst tickern“. „Zum Spieltag“ führt zum Spieltag, „Weiter tickern“ auf der Tafel deines Spiels wieder ins Spiel.",
+      "Beginnt ein Spiel in den nächsten 30 Minuten (auch ohne Anstoßzeit oder nach verpasstem Anstoß) und tickert niemand, steht unter der Zeile unter „Gleich“ der Knopf „Ich tickere dieses Spiel“. Beim ersten Mal fragt die App „Wie heißt du?“: nur dein Vorname, kein Kindername. Nach „Los geht's“ tippst du „Anpfiff“ oder „Spiel läuft schon“ und dann die Tore. Fehlt das Spiel, tippe nach „Jetzt“ und „Gleich“ auf „Spiel nicht dabei? Selbst tickern“. „Weiter tickern“ auf der Tafel deines Spiels führt zurück ins Spiel.",
     steps: [
       'Unter der Zeile „Ich tickere dieses Spiel“ tippen (oder „Spiel nicht dabei? Selbst tickern“).',
       'Beim ersten Mal deinen Vornamen eingeben, „Weiter“.',
@@ -847,7 +847,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wo sehe ich frühere Ergebnisse?',
     answer:
-      'Ganz unten auf dem Spieltag tippst du auf „Letzte Spiele“. Dort stehen je Mannschaft bis zu 10 frühere Spiele, neuestes zuerst, mit Datum, Ergebnis und Gegner. Mit „Alle“, „E1“, „E2“ oder „E3“ wählst du die Mannschaft; dein Handy merkt sich die Auswahl. Spiele von heute stehen oben unter „Vorbei“, nicht noch einmal unten.',
+      'Unter „Vorbei“ tippst du auf „Letzte Spiele“. Dort stehen je Mannschaft bis zu 10 frühere Spiele, neuestes zuerst, mit Datum, Ergebnis und Gegner. Mit „Alle“, „E1“, „E2“ oder „E3“ wählst du die Mannschaft; dein Handy merkt sich die Auswahl. Spiele von heute stehen oben unter „Vorbei“, nicht noch einmal unten.',
     keywords: 'frühere ergebnisse letzte spiele vergangene spiele ergebnis woche saison verpasst filter mannschaft',
     sources: ['007 US3', '026 US1'],
     parents: true,
