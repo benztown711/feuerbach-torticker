@@ -37,13 +37,13 @@ test('016 US4-S1 US4-S2 Karte "Link einfügen"; Trainer-Link führt zur Kopplung
   expect(relay.statuses.every((s) => s === 200 || s === 204)).toBe(true);
 });
 
-test('016 US4-S3 Zuschauer-Link öffnet das Dashboard', async ({ page, recorded, newDevice }) => {
+test('016 US4-S3 026 US1-S1 Zuschauer-Link öffnet den Spieltag', async ({ page, recorded, newDevice }) => {
   const links = await createLive(page, recorded, { teams: ['E1'] });
   const b = await newDevice();
   await b.goto('./');
   await setClipboard(b, links.viewer);
   await b.getByTestId('btn-start-paste').click();
-  await expect(b.getByTestId('dashboard')).toBeVisible();
+  await expect(b.getByTestId('spieltag')).toBeVisible();
 });
 
 test('016 US4-S4 Kader-Liste: Vorschau aus "Liste einfügen", danach "Kader"', async ({ page }) => {

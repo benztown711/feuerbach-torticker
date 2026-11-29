@@ -45,6 +45,7 @@ export function Spielseite({
     return (
       <main class="page spieltag spielseite" data-testid="spielseite" aria-busy={!state.loaded}>
         <header class="spielseite__top">
+          <h1 class="visually-hidden">Alle Tore</h1>
           <Back onBack={onBack} />
         </header>
         <SpieltagStatus relay={state.relay} liveAt={state.liveAt} />
@@ -61,6 +62,7 @@ export function Spielseite({
     return (
       <main class="page spieltag spielseite" data-testid="spielseite">
         <header class="spielseite__top">
+          <h1 class="visually-hidden">Alle Tore</h1>
           <Back onBack={onBack} />
         </header>
         <SpieltagStatus relay={state.relay} liveAt={state.liveAt} />
@@ -83,7 +85,7 @@ export function Spielseite({
   const e = ref.entry;
   const own = ticker.own.includes(e.snap.gameId);
   const t = tafelOf(e.snap, { at: e.at, serverNow, own, plannedAt: ref.plannedAt });
-  const resume = t.running || !t.ended ? ticker.resume(e) : null;
+  const resume = t.ended ? null : ticker.resume(e);
   const silent = serverNow - e.at;
   const items = ticker.menu(e, {
     running: t.running,
@@ -94,6 +96,7 @@ export function Spielseite({
   return (
     <main class="page spieltag spielseite" data-testid="spielseite">
       <header class="spielseite__top">
+        <h1 class="visually-hidden">Alle Tore</h1>
         <Back onBack={onBack} />
         <Spielmenue items={items} />
       </header>

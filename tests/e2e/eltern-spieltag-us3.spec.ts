@@ -55,7 +55,8 @@ test('026 US3-S1 US3-S7 US3-S9 US3-S12 Knopf unter der Zeile, fester Platz vor "
   const card = v.getByTestId('tick-karte-p1');
   expect((await btn.boundingBox())?.width).toBeCloseTo((await card.boundingBox())?.width ?? 0, -1);
   await expect(detail(v, 'E1')).toHaveText(/^gegen FV Zuffenhausen · in \d+ Min · niemand tickert$/);
-  await expect(zeile(v, 'E1').getByRole('button')).toHaveCount(0);
+  await expect(card.getByTestId('zeile').getByRole('button')).toHaveCount(0);
+  await expect(card.getByTestId('zeile')).not.toHaveRole('button');
   await expect(card.locator('button button')).toHaveCount(0);
 
   // S7: keine Ticker-Knöpfe an Tafeln und unter "Vorbei"
@@ -75,7 +76,7 @@ test('026 US3-S1 US3-S7 US3-S9 US3-S12 Knopf unter der Zeile, fester Platz vor "
   // S12: iPhone SE: Zeile, Knopf und Überschrift "Gleich" ohne Scrollen; bei 200 % und 320 pt kein waagrechtes Scrollen
   await iphoneSe(v);
   await v.evaluate(() => window.scrollTo(0, 0));
-  for (const l of [abschnitt(v, 'gleich').getByRole('heading'), zeile(v, 'E1'), btn])
+  for (const l of [abschnitt(v, 'gleich').getByRole('heading'), card.getByTestId('zeile'), btn])
     expect(await inView(v, l)).toBe(true);
   for (const size of [schmal, zoom200]) {
     await size(v);

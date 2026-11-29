@@ -80,7 +80,7 @@ describe('026 FR-W06 FR-W10 Tafel im Spieltag (normal)', () => {
   });
 });
 
-describe('026 FR-W08 Kompaktform', () => {
+describe('026 FR-W08 US1-S20 Kompaktform', () => {
   it('zeigt kein "Zuletzt", auch wenn `last` gesetzt ist, und behält den Rest', () => {
     render(<Tafel {...normal({ compact: true })} />);
     expect(board().className).toContain('tafel--compact');
@@ -100,7 +100,7 @@ describe('026 FR-W08 Kompaktform', () => {
   });
 });
 
-describe('026 FR-W11 FR-W13 Rahmen, Marke und Hauptknopf ("Dein Spiel")', () => {
+describe('026 FR-W11 FR-W13 US1-S20 Rahmen, Marke und Hauptknopf ("Dein Spiel")', () => {
   it('zeigt Rahmen, Marke "Du tickerst" und Hauptknopf "Weiter tickern"', () => {
     const onClick = vi.fn();
     render(
@@ -157,7 +157,7 @@ describe('026 FR-W11 Fuß "Zuschauen" mit Beschriftung für Screenreader', () =>
   });
 });
 
-describe('026 FR-W11 jeder Teil einzeln setzbar und weglassbar', () => {
+describe('026 FR-W11 US1-S20 SC-026-06 jeder Teil einzeln setzbar und weglassbar', () => {
   /** Reihenfolge der vorhandenen Teile, wie sie in der Tafel stehen. */
   const parts = (): string[] =>
     ['tafel-marke', 'tafel-phase', 'tafel-stand', 'tafel-zuletzt', 'tafel-zeile', 'tafel-fuss'].filter(

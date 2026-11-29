@@ -66,7 +66,9 @@ test('007 US1-S1 026 US1-S7 am Vorabend angelegt, Trainer seitdem aus: ein neues
 
   onMatchday(relay);
   const v = await openViewer(newDevice, relay, links);
-  await expect(zeile(v, 'E1').getByTestId('zeile-detail')).toHaveText('gegen TSV Musterstadt', { timeout: 5_000 });
+  await expect(zeile(v, 'E1').getByTestId('zeile-detail')).toHaveText('gegen TSV Musterstadt · Trainer tickert', {
+    timeout: 5_000,
+  });
   await expect(v.getByTestId('spieltag-leer')).toHaveCount(0);
   // Kein Trainer-Handy musste dafür erneut senden.
   expect(relay.posts).toHaveLength(posts);
