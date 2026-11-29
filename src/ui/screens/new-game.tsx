@@ -525,7 +525,7 @@ export function NewGameScreen({ plan, after }: { plan?: string; after?: string }
             <div class="switch-row" data-testid="new-live-row">
               <div class="switch-row__text">
                 <span class="switch-row__title" id="ng-live">
-                  Live aufs Dashboard
+                  Live im Spieltag
                 </span>
                 <p class="switch-row__help">
                   {liveOn

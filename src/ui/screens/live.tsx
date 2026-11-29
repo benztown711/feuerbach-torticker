@@ -7,7 +7,6 @@ import {
   checkTitle,
   couplingKind,
   DEFAULT_LIVE_TITLE,
-  configOf,
   isOrganizer,
   isRetired,
   knowsTeam,
@@ -42,7 +41,9 @@ import type { LiveOverviewWatch } from '../../platform/live-watch';
 import type { ShareResult } from '../../platform/share';
 import { Confirm } from '../components/confirm';
 import { CoupleDialog } from '../components/couple-dialog';
+import { InviteCard } from '../components/invite-card';
 import { LiveStartSheet, SHARE_MSG } from '../components/live-start';
+import { ParentSwitchCard } from '../components/parent-switch-card';
 import { PasteLink } from '../components/paste-link';
 import { Sheet } from '../components/sheet';
 import { navigate } from '../router';
@@ -152,8 +153,8 @@ function PlanCard({ live }: { live: LiveSpieltag }) {
   );
 }
 
-/** FR-L17: Dashboard in der App (Navigationsleiste bleibt). */
-function DashboardButton({ label = 'Dashboard ansehen' }: { label?: string }) {
+/** FR-L17: Spieltag in der App (Navigationsleiste bleibt); Spec 028 FR-C53: nicht mehr "Dashboard". */
+function DashboardButton({ label = 'Spieltag ansehen' }: { label?: string }) {
   return (
     <button
       type="button"
@@ -243,7 +244,7 @@ export function LiveScreen() {
       {view === 'paste' && <PasteLink onCancel={() => setView('main')} onLink={setPending} />}
       {view === 'main' && !live && (
         <div class="form live" data-testid="live-empty">
-          {settings?.liveView && <DashboardButton label={`Dashboard „${settings.liveView.title}“ ansehen`} />}
+          {settings?.liveView && <DashboardButton label={`Spieltag „${settings.liveView.title}“ ansehen`} />}
           <p class="live__lead">Eltern sehen eure Spiele live: Stand, Minute und Tore, ohne App und ohne Konto.</p>
           {/* Spec 020 FR-E15: Hauptknopf öffnet das Blatt mit "Link einfügen" und "Live-Spieltag anlegen"; ohne
               eigene Mannschaft (wie "Eltern live zuschauen lassen", FR-E03) zuerst in die Einstellungen. */}
@@ -315,6 +316,7 @@ export function LiveScreen() {
           reissued={reissued}
           offer={offer}
           onShare={share}
+          onMsg={show}
           onPaste={() => setView('paste')}
           onDialog={setDialog}
           onParent={(key, on) =>
@@ -326,16 +328,17 @@ export function LiveScreen() {
         />
       )}
       {view === 'main' && live && !isRetired(live) && !isOrganizer(live) && (
-        <LeadInfo live={live} onShare={share} onPaste={() => setView('paste')} onDialog={setDialog} />
+        <LeadInfo live={live} onShare={share} onMsg={show} onPaste={() => setView('paste')} onDialog={setDialog} />
       )}
       {live && dialog?.kind === 'squads' && (
         <SquadShareSheet
           offer={offer}
+          distribute={dialog.distribute}
           onClose={() => setDialog(null)}
           onShare={(shared) => {
             setDialog(null);
-            // Teilen sofort (der Tipp erlaubt das Teilen-Menü), die Schalter danach.
-            void share(shareTrainerLink(live));
+            // Teilen sofort (der Tipp erlaubt das Teilen-Menü), die Schalter danach. "Kader verteilen" teilt nur den Kader.
+            if (!dialog.distribute) void share(shareTrainerLink(live));
             if (shared)
               void import('../../platform/squad-sync').then((m) => m.setSquadShares(shared)).catch(() => undefined);
           }}
@@ -346,7 +349,7 @@ export function LiveScreen() {
           live={live}
           busy={busy}
           onClose={() => setDialog(null)}
-          onSave={(title) => void run(() => renameLive(title), 'Titel geändert. Das Dashboard zeigt ihn gleich.')}
+          onSave={(title) => void run(() => renameLive(title), 'Titel geändert. Der Spieltag zeigt ihn gleich.')}
         />
       )}
       {live && dialog?.kind === 'add' && (
@@ -362,7 +365,7 @@ export function LiveScreen() {
       {dialog?.kind === 'remove' && (
         <Confirm
           title={`${dialog.name} entfernen?`}
-          text={`Das Dashboard zeigt ${dialog.key} danach nicht mehr, und kein Trainer-Handy sendet mehr ${dialog.key}-Spiele. Die Spiele bleiben auf den Handys.`}
+          text={`Der Spieltag zeigt ${dialog.key} danach nicht mehr, und kein Trainer-Handy sendet mehr ${dialog.key}-Spiele. Die Spiele bleiben auf den Handys.`}
           yesLabel="Entfernen"
           onNo={() => setDialog(null)}
           onYes={() => void run(() => removeTeamFromLive(dialog.key), `${dialog.name} entfernt.`)}
@@ -525,8 +528,11 @@ type Dialog =
   | { kind: 'remove'; key: string; name: string }
   | { kind: 'reissue' }
   | { kind: 'end' }
-  /** Spec 016 FR-B02: "Kader mit den Trainern teilen?" vor "Trainer-Link teilen". */
-  | { kind: 'squads' };
+  /**
+   * Spec 016 FR-B02: "Kader mit den Trainern teilen?" vor "Trainer-Link teilen". Spec 028 FR-C47: mit `distribute`
+   * (Kader der Mannschaft vorangekreuzt) über "Kader verteilen", ohne den Trainer-Link zu teilen.
+   */
+  | { kind: 'squads'; distribute?: string };
 
 /** Spec 016: Kader mit Anzahl Kinder und Schalter, vorab geladen (Teilen braucht den Tipp unmittelbar). */
 type SquadOffer = { id: string; name: string; count: number; shared: boolean };
@@ -554,16 +560,19 @@ function useSquadOffer(topic: string | undefined): SquadOffer[] {
 /** Spec 016 FR-B02: beim ersten Mal alle angekreuzt, danach wie die Schalter unter "Kader". */
 function SquadShareSheet({
   offer,
+  distribute,
   onShare,
   onClose,
 }: {
   offer: SquadOffer[];
+  /** Kader einer Mannschaft über "Kader verteilen": vorangekreuzt, der Trainer-Link wird nicht geteilt. */
+  distribute?: string;
   onShare: (shared: Record<string, boolean> | null) => void;
   onClose: () => void;
 }) {
   const first = !offer.some((q) => q.shared);
   const [checked, setChecked] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(offer.map((q) => [q.id, first || q.shared])),
+    Object.fromEntries(offer.map((q) => [q.id, first || q.shared || q.id === distribute])),
   );
   return (
     <Sheet title="Kader mit den Trainern teilen?" testId="squad-share-sheet" onClose={onClose}>
@@ -587,13 +596,18 @@ function SquadShareSheet({
           </li>
         ))}
       </ul>
-      <p class="hint">Alle mit dem Trainer-Link sehen diese Vornamen und Rückennummern.</p>
+      <p class="hint" data-testid="squad-share-hint">
+        Alle mit dem Trainer-Link sehen diese Vornamen und Rückennummern. Eltern sehen sie nur beim Tickern, solange
+        „Eltern dürfen tickern“ für die Mannschaft an ist.
+      </p>
       <button type="button" class="btn btn--primary" data-testid="squad-share-yes" onClick={() => onShare(checked)}>
-        Teilen
+        {distribute ? 'Kader verteilen' : 'Teilen'}
       </button>
-      <button type="button" class="btn btn--secondary" data-testid="squad-share-no" onClick={() => onShare(null)}>
-        Ohne Kader teilen
-      </button>
+      {!distribute && (
+        <button type="button" class="btn btn--secondary" data-testid="squad-share-no" onClick={() => onShare(null)}>
+          Ohne Kader teilen
+        </button>
+      )}
     </Sheet>
   );
 }
@@ -628,6 +642,7 @@ function Overview({
   reissued,
   offer,
   onShare,
+  onMsg,
   onPaste,
   onDialog,
   onParent,
@@ -637,18 +652,16 @@ function Overview({
   reissued: boolean;
   offer: SquadOffer[];
   onShare: (p: Promise<ShareResult>) => Promise<void>;
+  onMsg: (text: string) => void;
   onPaste: () => void;
   onDialog: (d: Dialog) => void;
   /** Spec 024 US4: "Eltern dürfen tickern" je Mannschaft. */
   onParent: (key: string, on: boolean) => void;
 }) {
   const sent = useSent(live);
-  const off = configOf(live.config)?.x ?? [];
+  // Spec 028 FR-C34: Hinweis (falls er gilt), Titel, "Eltern einladen", "Eltern dürfen tickern", "Für Trainer".
   return (
     <div class="form live" data-testid="live-overview">
-      <h2 class="live__title t-zwischentitel" data-testid="live-title">
-        {titleOf(live)}
-      </h2>
       {reissued && (
         <div class="live__notice" role="status" data-testid="live-reissued">
           <strong>Neue Links ausgestellt</strong>
@@ -658,11 +671,15 @@ function Overview({
           </span>
         </div>
       )}
-      <p class="live__lead" data-testid="live-lead">
-        Eltern sehen Stand, Minute und Tore live, ohne App. Der Link gilt die ganze Saison.
-      </p>
-      <ShareViewer onClick={() => void onShare(shareViewerLink(live))} />
-      <DashboardButton />
+      <h2 class="live__title t-zwischentitel" data-testid="live-title">
+        {titleOf(live)}
+      </h2>
+      <InviteCard live={live} onShare={() => void onShare(shareViewerLink(live))} onMsg={onMsg} />
+      <ParentSwitchCard
+        live={live}
+        onParent={onParent}
+        onDistribute={(squadId) => onDialog({ kind: 'squads', distribute: squadId })}
+      />
       <TrainerSection>
         <section class="field card" data-testid="live-trainer-card">
           <p class="live__text">
@@ -727,37 +744,6 @@ function Overview({
             Trainer-Handys zusammen.
           </p>
         </section>
-        <section class="field card" data-testid="live-parent-card">
-          <span class="t-label card__title">ELTERN DÜRFEN TICKERN</span>
-          <p class="live__text">
-            Wer den Link für Eltern hat, kann einspringen, wenn kein Trainer tickert. Sein Name steht für alle sichtbar
-            auf der Karte.
-          </p>
-          <ul class="live__rows">
-            {live.teams.map((t) => {
-              const on = !off.includes(t.key);
-              return (
-                <li key={t.key} class="live__row" data-testid={`live-parent-row-${t.key}`}>
-                  {/* Review C 024: die ganze Zeile schaltet, nicht nur der Schalter. */}
-                  <button
-                    type="button"
-                    class="live__switch-row"
-                    role="switch"
-                    aria-checked={on}
-                    data-testid={`parent-allow-${t.key}`}
-                    onClick={() => onParent(t.key, !on)}
-                  >
-                    <Mark color={t.homeColor} />
-                    <span class="live__row-text">
-                      <strong>{shortTeamName(t.name)}</strong>
-                    </span>
-                    <span class="switch" aria-hidden="true" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
         <PlanCard live={live} />
         <section class="field card">
           <span class="t-label card__title">VERWALTEN</span>
@@ -809,25 +795,28 @@ function EndButton({ onDialog }: { onDialog: (d: Dialog) => void }) {
 function LeadInfo({
   live,
   onShare,
+  onMsg,
   onPaste,
   onDialog,
 }: {
   live: LiveSpieltag;
   onShare: (p: Promise<ShareResult>) => Promise<void>;
+  onMsg: (text: string) => void;
   onPaste: () => void;
   onDialog: (d: Dialog) => void;
 }) {
   const sending = live.teams.filter((t) => t.sends);
   return (
     <div class="form live">
-      <ShareViewer onClick={() => void onShare(shareViewerLink(live))} />
+      {/* Spec 028 FR-C41: Lead-Handys bekommen "Eltern einladen" (Link und QR-Code), aber nicht "Eltern dürfen tickern". */}
+      <InviteCard live={live} onShare={() => void onShare(shareViewerLink(live))} onMsg={onMsg} />
       <div class="live__box card" data-testid="live-lead-info">
         <span class="t-label card__title">DIESES HANDY SENDET LIVE</span>
         <strong class="live__teams">{sending.map((t) => shortTeamName(t.name)).join(', ')}</strong>
         <span>an „{titleOf(live)}“</span>
       </div>
       <p class="live__text">
-        Jedes Spiel dieser Mannschaft geht ab dem Anlegen automatisch aufs Dashboard. Einzelne Spiele lassen sich im
+        Jedes Spiel dieser Mannschaft geht ab dem Anlegen automatisch in den Spieltag. Einzelne Spiele lassen sich im
         Spiel über „…“ ausnehmen, z. B. ein Testspiel.
       </p>
       <p class="live__text">Mit dem Trainer-Link eurer Trainergruppe sendet dieses Handy für alle Mannschaften.</p>
@@ -919,7 +908,7 @@ function TitleSheet({
           )}
         </div>
         <p class="field__help">
-          Das Dashboard zeigt den neuen Titel, sobald dieses Handy Netz hat. Die Links bleiben gleich.
+          Der Spieltag zeigt den neuen Titel, sobald dieses Handy Netz hat. Die Links bleiben gleich.
         </p>
         <button type="submit" class="btn btn--primary" data-testid="title-save" disabled={busy}>
           Speichern

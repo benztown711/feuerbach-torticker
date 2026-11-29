@@ -1,0 +1,141 @@
+/* Spec 028 US4, US5: Karten "Eltern einladen" und "Eltern dürfen tickern" auf "Live für Eltern", QR-Blatt.
+   Nur Tokens aus tokens.css, keine eigenen Farbwerte. */
+
+/*
+ * QR-Code in beiden Themes dunkle Module auf hellem Grund (research.md R-Q3): im hellen Theme Tinte auf Fläche, im
+ * dunklen Theme die Rollen getauscht (Fläche auf Tinte). Kein neuer Farbwert; das Paar steht in der Kontrastmatrix.
+ * Aufgelöst wird am Wurzelelement, damit die Karten-Umkehrung innerhalb von Blättern nicht eingreift.
+ */
+:root {
+  --qr-dark: var(--color-ink);
+  --qr-light: var(--color-surface);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --qr-dark: var(--color-surface);
+    --qr-light: var(--color-ink);
+  }
+}
+
+:root[data-theme='dark'] {
+  --qr-dark: var(--color-surface);
+  --qr-light: var(--color-ink);
+}
+
+/* Karte "Eltern einladen": Haupt- und Zweitknopf mindestens 64 pt (Constitution I) */
+.invite {
+  gap: var(--space-2);
+}
+
+.invite__qr {
+  gap: var(--space-2);
+}
+
+/* Blatt "Eltern scannen und sind dabei" */
+.qr {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.qr__code {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.qr__ground {
+  fill: var(--qr-light);
+}
+
+.qr__modules {
+  fill: var(--qr-dark);
+}
+
+.qr-sheet__text {
+  text-align: center;
+}
+
+.qr-sheet__close {
+  min-height: 64px;
+}
+
+/* Karte "Eltern dürfen tickern": je Mannschaft eine ganze Zeile als Schalter (mindestens 64 pt) mit Status */
+.parent {
+  gap: var(--space-2);
+}
+
+.parent__rows {
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+  list-style: none;
+}
+
+.parent__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-1) 0 var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.parent__row:last-child {
+  border-bottom: 0;
+}
+
+.parent__switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.parent__switch[aria-checked='true'] .switch {
+  background: var(--color-ink);
+}
+
+.parent__switch[aria-checked='true'] .switch::after {
+  background: var(--color-surface);
+  transform: translateX(24px);
+}
+
+.parent__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.parent__status {
+  color: var(--color-ink-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* "Kader verteilen": eigener Knopf unter der Zeile, nicht in der Zeile */
+.parent__share {
+  width: 100%;
+  min-height: 64px;
+}
+
+.parent__help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.parent__switch .team__mark {
+  margin-top: 0;
+}

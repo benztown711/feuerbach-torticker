@@ -1,4 +1,3 @@
-import { dayKey, formatClockTime } from './live-board';
 import type { ViewerSquad } from './viewer-squad';
 
 /**
@@ -8,8 +7,13 @@ import type { ViewerSquad } from './viewer-squad';
 
 const MIN_MS = 60_000;
 
-const dayFormat = (timeZone?: string) =>
+// Bewusst nicht aus `live-board.ts`: Die Seite "Live für Eltern" soll den Empfangs-Code nicht mitladen.
+const dayMonth = (timeZone?: string) =>
   new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', timeZone });
+const clock = (timeZone?: string) => new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', timeZone });
+/** Kalendertag "JJJJ-MM-TT" in der Zeitzone. */
+const dayKey = (ms: number, timeZone?: string): string =>
+  new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(ms);
 
 /** Zeitpunkt der Kopie vor dem Wort "verteilt": "gerade eben", "vor 2 Min", "heute 09:14 Uhr", "gestern", "am 21.11.". */
 export function distributedAt(at: number, now: number, timeZone?: string): string {
@@ -18,10 +22,10 @@ export function distributedAt(at: number, now: number, timeZone?: string): strin
   if (ago < 60 * MIN_MS) return `vor ${Math.floor(ago / MIN_MS)} Min`;
   const day = dayKey(at, timeZone);
   const today = dayKey(now, timeZone);
-  if (day === today) return `heute ${formatClockTime(at, timeZone)} Uhr`;
+  if (day === today) return `heute ${clock(timeZone).format(at)} Uhr`;
   // Kalendertag davor, unabhängig von Zeitumstellungen (der Schlüssel ist "JJJJ-MM-TT").
   if (day === new Date(Date.parse(today) - 24 * 60 * MIN_MS).toISOString().slice(0, 10)) return 'gestern';
-  return `am ${dayFormat(timeZone).format(at)}`;
+  return `am ${dayMonth(timeZone).format(at)}`;
 }
 
 export interface KaderStatusInput {
