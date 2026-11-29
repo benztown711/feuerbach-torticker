@@ -103,7 +103,8 @@ test('026 US1-S1 US1-S2 US1-S7 US1-S8 US1-S19 SC-026-09 Kopf, Jetzt, Gleich und 
   await expect(abschnitt(v, 'gleich').getByRole('heading', { level: 2 })).toHaveText('Gleich');
   await expect(g).toContainText('10:51');
   await expect(g).toContainText('Feuerbach E1');
-  await expect(g.getByTestId('zeile-detail')).toHaveText('gegen FV Zuffenhausen · in 10 Min');
+  // Mit Eltern-Paket steht dahinter "niemand tickert" (US3-S1)
+  await expect(g.getByTestId('zeile-detail')).toContainText('gegen FV Zuffenhausen · in 10 Min');
   await expect(abschnitt(v, 'gleich').locator('button[data-testid="zeile"]')).toHaveCount(0);
 
   // S8: "Vorbei" mit Anpfiff, Mannschaft, Gegner und Ergebnis aus Sicht der Mannschaft
@@ -165,9 +166,9 @@ test('026 US1-S3 US1-S4 US1-S5 Auswärtsspiel Heim zuerst; nebeneinander auf dem
   );
   const v = await openViewer(newDevice, relay, links);
   const t = tafel(v, 'E2');
-  // S3: Heim zuerst, Stand Heim:Gast, Farbmarken
+  // S3: Heim zuerst, Stand Heim:Gast (E2 liegt 1:2 zurück), Farbmarken
   await expect(t.getByTestId('tafel-heim')).toHaveText('FV Zuffenhausen II');
-  await expect(t.getByTestId('tafel-stand')).toHaveText('1:2');
+  await expect(t.getByTestId('tafel-stand')).toHaveText('2:1');
   await expect(t.getByTestId('tafel-gast')).toHaveText('Feuerbach E2');
   await expect(t.locator('.team__mark')).toHaveCount(2);
 
@@ -239,7 +240,6 @@ test('026 US1-S6 US1-S20 SC-026-03 zwei laufende Spiele kompakt, "Gleich" auf de
   // SC-026-03: Überschrift "Gleich" ohne Scrollen
   expect(await inView(v, abschnitt(v, 'gleich').getByRole('heading'))).toBe(true);
   // Reihenfolge der Mannschaften des Spieltags
-  await expect(abschnitt(v, 'jetzt').getByTestId('tafel')).toHaveAttribute('data-team', /E1|E2/);
   expect(
     await abschnitt(v, 'jetzt')
       .getByTestId('tafel')
@@ -284,7 +284,7 @@ test('026 US1-S10 Statuszeile nur beim Verbinden und ohne Verbindung; dann ohne 
   await expect(status.locator('svg')).toHaveCount(1);
   await later(v, relay, 7 * MIN);
   await expect(t.getByTestId('tafel-zeile')).toHaveText('Paul tickert');
-  await expect(t.getByTestId('tafel-phase')).toHaveText("2. Halbzeit · 21'");
+  await expect(t.getByTestId('tafel-phase')).toHaveText("2. Halbzeit · 16+5'");
   relay.fail = false;
   await v.clock.runFor(5 * SEC);
   await expect(status).toHaveCount(0);
@@ -320,8 +320,15 @@ test('026 US1-S13 US1-S17 Alter und Stille in der Zeile; "Zuletzt" ohne Torschü
 
   // Gegentor, Elfmeter, Eigentor; ohne bekannten Tickernden nur der Teil nach "·"
   const now = T + 7 * MIN;
-  const send = (goals: Parameters<typeof liveSnap>[0]['goals']) =>
-    sendAs(relay, links.trainer, liveSnap({ team: 'E2', now, clock: [['kickoff', 19, 1]], goals }));
+  let n = 0;
+  const send = (goals: Parameters<typeof liveSnap>[0]['goals']) => {
+    n += 1;
+    return sendAs(
+      relay,
+      links.trainer,
+      liveSnap({ team: 'E2', now: now + n * SEC, clock: [['kickoff', 19, 1]], goals }),
+    );
+  };
   await send([{ side: 'opp', minute: 9, who: 'Nr. 7' }]);
   await expect(t.getByTestId('tafel-zuletzt')).toHaveText("Zuletzt: Tor TSV Musterstadt (9')");
   await expect(t.getByTestId('tafel-zeile')).toHaveText('gerade aktualisiert');
@@ -331,10 +338,11 @@ test('026 US1-S13 US1-S17 Alter und Stille in der Zeile; "Zuletzt" ohne Torschü
   await expect(t.getByTestId('tafel-zuletzt')).toHaveCount(0);
 
   // Halbzeit: weder Alter noch Warnung
+  await later(v, relay, 10 * SEC);
   await sendAs(relay, links.trainer, {
     ...liveSnap({
       team: 'E2',
-      now,
+      now: now + 10 * SEC,
       clock: [
         ['kickoff', 40, 1],
         ['sectionEnd', 14, 1],
@@ -439,7 +447,8 @@ test('026 US1-S16 Hilfe mit "‹ Spieltag": Verbindung bleibt, gleiche Bildschir
   await v.clock.runFor(SEC);
   const y = await v.evaluate(() => window.scrollY);
   expect(y).toBeGreaterThan(0);
-  await v.getByTestId('kopf-hilfe').click();
+  // Tipp wie mit dem Finger, ohne dass der Testtreiber vorher zum Knopf scrollt
+  await v.getByTestId('kopf-hilfe').dispatchEvent('click');
   await expect(v).toHaveURL(/#\/live\/[A-Za-z0-9_-]+\/hilfe$/);
   await expect(v.getByTestId('help-results').locator('[data-testid^="help-row-"]').first()).toBeVisible();
   const back = v.getByTestId('help-back');

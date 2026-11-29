@@ -311,6 +311,7 @@ test('006 US2-S10 am Vorabend angelegtes Spiel geht am Spieltag beim Öffnen ern
   // Ein erst jetzt geöffnetes Dashboard zeigt das Spiel als heutiges.
   const v = await newDevice();
   await v.goto(asPath(links.viewer));
-  await expect(v.getByTestId('dash-phase-E1')).toHaveText('noch nicht angepfiffen');
-  await expect(v.getByTestId('dash-empty')).toHaveCount(0);
+  // 026 US1-S7: als Zeile unter "Gleich"
+  await expect(v.getByTestId('abschnitt-gleich').locator('[data-testid="zeile"][data-team="E1"]')).toBeVisible();
+  await expect(v.getByTestId('spieltag-leer')).toHaveCount(0);
 });

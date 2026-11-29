@@ -238,6 +238,8 @@ export function torliste(snap: LiveGameSnapshot): { rows: TorZeile[]; shootout: 
     .filter(([type, , section]) => type === 'sectionEnd' && section < snap.schema.sections)
     .map(([, , section]) => section);
   const rows: TorZeile[] = [];
+  // US2-S5: ohne Tor auch kein Trenner ("Noch keine Tore.").
+  if (goals.length === 0) done.length = 0;
   for (const n of [...new Set(done)].sort((a, b) => a - b)) {
     const before = goals.filter((g) => g.section <= n);
     const goalsBefore = snap.goals.filter((g) => g.pre || g.section <= n);

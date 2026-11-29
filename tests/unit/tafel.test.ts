@@ -617,7 +617,8 @@ describe('026 US2 Torliste der Spielseite', () => {
     ]);
   });
 
-  it('026 US2-S5 ohne Tore eine leere Liste', () => {
+  it('026 US2-S5 ohne Tore eine leere Liste, auch in der Halbzeit', () => {
     expect(torliste(snap()).rows).toEqual([]);
+    expect(torliste(snap({ clock: secondHalf(0).slice(0, 2) })).rows).toEqual([]);
   });
 });

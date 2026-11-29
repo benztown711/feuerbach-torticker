@@ -49,7 +49,7 @@ async function open(
   onMatchday(relay);
   await sendAs(relay, links.trainer, e1WithGoals());
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('2:1');
+  await expect(v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-stand')).toHaveText('2:1');
   let seq = 0;
   const goal: Ctx['goal'] = async (n, tweak) => {
     const elapsed = relay.nowMs() - T;
@@ -228,11 +228,11 @@ test('020 US3-S6 Schalter bleibt nach Neuladen an; "Ton aus · tippen" bis zur n
   await expect(v.getByTestId('dash-sound-locked')).toHaveCount(0);
 
   await v.reload();
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('2:1');
+  await expect(v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-stand')).toHaveText('2:1');
   await expect(sound(v)).toHaveAttribute('aria-checked', 'true');
   await expect(v.getByTestId('dash-sound-locked')).toHaveText('Ton aus · tippen');
   // jede Berührung der Seite schaltet den Ton frei
-  await v.getByTestId('dash-title').click();
+  await v.getByTestId('spieltag-kopf').getByRole('heading').click();
   await expect(v.getByTestId('dash-sound-locked')).toHaveCount(0);
   await goal(1);
   await expect.poll(async () => (await rec()).sounds).toBe(1);
@@ -241,7 +241,7 @@ test('020 US3-S6 Schalter bleibt nach Neuladen an; "Ton aus · tippen" bis zur n
   await visibility(v, 'hidden');
   await visibility(v, 'visible');
   await expect(v.getByTestId('dash-sound-locked')).toBeVisible();
-  await v.getByTestId('dash-title').click();
+  await v.getByTestId('spieltag-kopf').getByRole('heading').click();
   await expect(v.getByTestId('dash-sound-locked')).toHaveCount(0);
 });
 
@@ -256,8 +256,8 @@ test('020 US3-S7 FR-E21 erstes Laden und nachgeholte ältere Meldungen: kein Tit
   await expect(sound(v)).toHaveAttribute('aria-checked', 'true');
   // Neu laden: die Spiele haben schon Tore
   await v.reload();
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('2:1');
-  await v.getByTestId('dash-title').click();
+  await expect(v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-stand')).toHaveText('2:1');
+  await v.getByTestId('spieltag-kopf').getByRole('heading').click();
   await v.clock.runFor(2 * SEC);
   expect(await v.title()).toBe(APP_TITLE);
   await expect(announce(v)).toHaveText('');
@@ -265,12 +265,12 @@ test('020 US3-S7 FR-E21 erstes Laden und nachgeholte ältere Meldungen: kein Tit
 
   // Verbindung weg, Tor fällt, Verbindung nach zwei Minuten zurück: Meldung ist älter als 1 Minute
   relay.fail = true;
-  await expect(v.getByTestId('dash-status')).toHaveAttribute('data-state', 'offline');
+  await expect(v.getByTestId('spieltag-status')).toHaveAttribute('data-state', 'offline');
   await goal(1);
   await later(v, relay, 2 * MIN);
   relay.fail = false;
   await v.clock.runFor(5 * SEC);
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('3:1');
+  await expect(v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-stand')).toHaveText('3:1');
   await v.clock.runFor(2 * SEC);
   expect(await v.title()).toBe(APP_TITLE);
   await expect(announce(v)).toHaveText('');
@@ -295,11 +295,13 @@ test('020 US3-S8 Korrektur und Entfernen eines Tores: kein Hinweis, der Stand ä
   await goal(1, (s) => {
     s.goals[s.goals.length - 1] = { ...s.goals[s.goals.length - 1]!, who: 'Leo' };
   });
-  await v.getByTestId('dash-toggle-E1').click();
-  await expect(v.getByTestId('dash-goal').first()).toContainText('Leo');
+  // 026 US2-S2: Torverlauf auf der Spielseite "Alle Tore"
+  await v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('alle-tore').click();
+  await expect(v.getByTestId('tor').first()).toContainText('Leo');
+  await v.getByTestId('spielseite-zurueck').click();
   // Tor entfernt: nur noch 2:1
   await goal(0);
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('2:1');
+  await expect(v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-stand')).toHaveText('2:1');
   await v.clock.runFor(2 * SEC);
   expect(await v.title()).toBe(APP_TITLE);
   await expect(announce(v)).toHaveText('');
@@ -342,8 +344,8 @@ test('020 US3-S10 FR-E21 Tor kurz vor dem Öffnen (gemerkter Stand älter): kein
   await goal(1);
   // Wieder öffnen: zuerst der gemerkte Stand 2:1, dann vom Dienst das 3:1 (Meldung jünger als 1 Minute)
   await v.goto(asPath(links.viewer));
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('3:1');
-  await v.getByTestId('dash-title').click();
+  await expect(v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-stand')).toHaveText('3:1');
+  await v.getByTestId('spieltag-kopf').getByRole('heading').click();
   await v.clock.runFor(2 * SEC);
   expect(await v.title()).toBe(APP_TITLE);
   await expect(announce(v)).toHaveText('');
@@ -356,8 +358,8 @@ test('020 US3-S10 FR-E21 Tor kurz vor dem Öffnen (gemerkter Stand älter): kein
 
 test('020 US3-S11 FR-E23 Ansage auch bei offener Eltern-Hilfe', async ({ page, recorded, relay, newDevice }) => {
   const { v, goal } = await open(page, recorded, relay, newDevice);
-  await v.getByTestId('viewer-nav-help').click();
-  await expect(v.getByTestId('dashboard')).toBeHidden();
+  await v.getByTestId('kopf-hilfe').click();
+  await expect(v.getByTestId('spieltag')).toBeHidden();
   await goal(1);
   await expect.poll(() => v.title()).toBe('Tor! Feuerbach E1 3:1');
   await expect(announce(v)).toHaveText('Tor für Feuerbach E1, 3 zu 1, Tom');
@@ -377,7 +379,7 @@ test('020 US3-S12 FR-E26 "Ton aus · tippen" verschwindet sofort nach dem Freisc
   await expect(v.getByTestId('dash-sound-locked')).toHaveText('Ton aus · tippen');
   // Uhr anhalten: kein Sekundentakt, der die Seite ohnehin neu zeichnet
   await v.clock.pauseAt(await v.evaluate(() => Date.now() + 1000));
-  await v.getByTestId('dash-title').click();
+  await v.getByTestId('spieltag-kopf').getByRole('heading').click();
   await expect(v.getByTestId('dash-sound-locked')).toHaveCount(0);
   await expect(sound(v)).toHaveAttribute('aria-checked', 'true');
 });

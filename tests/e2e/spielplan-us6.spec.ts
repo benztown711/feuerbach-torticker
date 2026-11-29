@@ -207,8 +207,8 @@ test('015 US6-S7 Vormerkungen erscheinen nicht auf dem Dashboard', async ({ page
   await claim(page, 'SV Morgen');
   await sync(page);
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-phase-E1')).toHaveText('heute 12:00');
+  await expect(v.locator('[data-testid="zeile"][data-team="E1"]').first()).toContainText('12:00');
   await expect(v.getByTestId('dash-plan')).toBeVisible();
-  await expect(v.getByTestId('dashboard')).not.toContainText('Jonas');
-  await expect(v.getByTestId('dashboard')).not.toContainText('Tickert');
+  await expect(v.getByTestId('spieltag')).not.toContainText('Jonas');
+  await expect(v.getByTestId('spieltag')).not.toContainText('Tickert');
 });

@@ -60,15 +60,20 @@ test.describe('Visueller Vergleich Spielbildschirm (T083)', () => {
   });
 });
 
-test.describe('Visueller Vergleich Dashboard (006 US3)', () => {
+test.describe('Visueller Vergleich Eltern-Spieltag und Spielseite (006 US3, 026 US1, US2)', () => {
   // Relay-Nachbau braucht blockierte Service Worker (fixtures.ts).
   test.use({ serviceWorkers: 'block' });
   for (const scheme of ['light', 'dark'] as const) {
     const name = scheme === 'light' ? 'hell' : 'dunkel';
-    test(`Dashboard, ${name} (E1 aufgeklappt)`, async ({ page, recorded, relay, newDevice }) => {
+    test(`Spieltag, ${name}`, async ({ page, recorded, relay, newDevice }) => {
       const v = await sampleDashboard(page, recorded, relay, newDevice, scheme);
       await ready(v);
-      await expect(v).toHaveScreenshot(`dashboard-${name}.png`, shot);
+      await expect(v).toHaveScreenshot(`spieltag-${name}.png`, shot);
+    });
+    test(`Spielseite "Alle Tore", ${name}`, async ({ page, recorded, relay, newDevice }) => {
+      const v = await sampleDashboard(page, recorded, relay, newDevice, scheme, { goals: true });
+      await ready(v);
+      await expect(v).toHaveScreenshot(`spielseite-${name}.png`, shot);
     });
   }
 });

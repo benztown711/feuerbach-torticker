@@ -18,6 +18,16 @@ export const spieltag = (p: Page) => p.getByTestId('spieltag');
 export const abschnitt = (p: Page, id: 'jetzt' | 'gleich' | 'vorbei') => p.getByTestId(`abschnitt-${id}`);
 export const tafel = (p: Page, team: string): Locator => p.locator(`[data-testid="tafel"][data-team="${team}"]`);
 export const zeile = (p: Page, team: string): Locator => p.locator(`[data-testid="zeile"][data-team="${team}"]`);
+/** Stand und Phase der Tafel eines laufenden Spiels, Ergebnis der Zeile eines beendeten Spiels. */
+export const stand = (p: Page, team: string): Locator => tafel(p, team).getByTestId('tafel-stand');
+export const phase = (p: Page, team: string): Locator => tafel(p, team).getByTestId('tafel-phase');
+export const ergebnis = (p: Page, team: string): Locator => zeile(p, team).getByTestId('zeile-ergebnis');
+/** "Ich tickere dieses Spiel" unter der "Gleich"-Zeile einer Mannschaft (US3-S1). */
+export const tickButton = (p: Page, team: string): Locator =>
+  p
+    .locator('[data-testid^="tick-karte-"]')
+    .filter({ has: zeile(p, team) })
+    .locator('.zeile-karte__tick');
 
 /** Schmale Seite (320 pt) und iPhone SE bei 200 % Schrift (188 × 333 CSS-Pixel, research.md R-W4). */
 export const schmal = (p: Page) => p.setViewportSize({ width: 320, height: 640 });
@@ -43,22 +53,25 @@ export async function inView(p: Page, l: Locator): Promise<boolean> {
   return !!box && box.y >= 0 && box.y + box.height <= vh;
 }
 
-/** E2 läuft (Heim) 2:1 in der 2. Halbzeit, 14' (2 × 10 Minuten), Max 12' mit Vorlage Ben, Paul tickert. */
+/**
+ * E2 läuft (Heim) 2:1 in der 2. Halbzeit, 14' (2 × 8 Minuten), Tore 4' Tom (Vorlage Leo), 9' Gegentor, 12' Max
+ * (Vorlage Ben), Halbzeit 1:0; Paul tickert.
+ */
 export const e2Running = (now: number, extra: Json = {}): Json => ({
   ...liveSnap({
     team: 'E2',
     now,
     gameId: 'spiel-e2',
     sections: 2,
-    minutes: 10,
+    minutes: 8,
     clock: [
-      ['kickoff', 18, 1],
-      ['sectionEnd', 8, 1],
-      ['kickoff', 3.5, 2],
+      ['kickoff', 15, 1],
+      ['sectionEnd', 7, 1],
+      ['kickoff', 5.5, 2],
     ],
     goals: [
       { side: 'own', minute: 4, who: 'Tom', assist: 'Leo' },
-      { side: 'opp', minute: 9, section: 1 },
+      { side: 'opp', minute: 9, section: 2 },
       { side: 'own', minute: 12, section: 2, who: 'Max', assist: 'Ben' },
     ],
   }),

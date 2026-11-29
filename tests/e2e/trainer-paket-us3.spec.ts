@@ -157,7 +157,7 @@ test('016 US3-S8 SC-B03 mit dem Zuschauer-Link lassen sich keine Kader lesen; be
   for (const text of relay.posts) expect(text).not.toMatch(/Max|Paul|Maxi|E1\/E2/);
   const v = await newDevice();
   await v.goto(links.viewer.slice(links.viewer.indexOf('#')).replace(/^/, './'));
-  await expect(v.getByTestId('dashboard')).toBeVisible();
+  await expect(v.getByTestId('spieltag')).toBeVisible();
   await v.clock.runFor(3_000);
   await expect(v.locator('body')).not.toContainText('Paul');
 });

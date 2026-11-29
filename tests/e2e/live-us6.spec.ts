@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 import { forward, MIN, startGame } from './helpers';
 import { asPath, createLive, latestState, liveStates, pasteLink } from './live-helpers';
 import type { FakeRelay } from './relay';
+import { stand } from './spieltag-helpers';
 
 /**
  * Spec 006 US6: Spiel übernehmen. Handy A (Organisator, Trainer-Handy) überträgt E2, Handy B fügt den
@@ -94,10 +95,10 @@ test('006 US6-S1 US6-S2 US6-S3 B übernimmt das laufende E2-Spiel von A mit Stan
 
   const v = await newDevice();
   await v.goto(asPath(links.viewer));
-  await expect(v.getByTestId('dash-score-E2')).toHaveText('2:0');
-  await expect(v.locator('[data-testid^="dash-card-"]')).toHaveCount(1);
-  await v.getByTestId('dash-toggle-E2').click();
-  await expect(v.getByTestId('dash-earlier-E2')).toHaveCount(0);
+  await expect(stand(v, 'E2')).toHaveText('2:0');
+  // 026: eine Tafel, keine zweite Zeile für dasselbe Spiel
+  await expect(v.getByTestId('tafel')).toHaveCount(1);
+  await expect(v.getByTestId('zeile')).toHaveCount(0);
 });
 
 test('006 US6-S4 "Nur hier erfassen" legt das Spiel an, ohne es zu senden', async ({
