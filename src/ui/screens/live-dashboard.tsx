@@ -18,7 +18,7 @@ import {
 } from '../../domain/live-board';
 import { linkUrl, parseLinkPath, viewerShareText } from '../../domain/live-link';
 import { configOf, DEFAULT_LIVE_TITLE, viewerOf } from '../../domain/live-spieltag';
-import { allowedTeams, tickerLine, type TickerLine } from '../../domain/live-parent';
+import { allowedTeams, tickerLine, tickerWho, type TickerLine } from '../../domain/live-parent';
 import type { LiveConfig, PlanEntry, ViewerLink } from '../../domain/types';
 import {
   busyWith,
@@ -807,6 +807,8 @@ function useTicker(view: View, state: ReceiverState, serverNow: number, parentPa
   const [own, setOwn] = useState<string[]>([]);
   const [trainer, setTrainer] = useState(true);
   const [me, setMe] = useState('');
+  /** Spec 025 FR-F34: "Trainer Jonas" bzw. "Trainer" als Name dieses Trainer-Handys. */
+  const [trainerMe, setTrainerMe] = useState('Trainer');
   const [sheet, setSheet] = useState<TickerSheet | null>(null);
   const [error, setError] = useState('');
   /** Gegen Doppeltipps: ein Anlegen bzw. Übernehmen zur Zeit. */
@@ -820,12 +822,13 @@ function useTicker(view: View, state: ReceiverState, serverNow: number, parentPa
   };
   useEffect(() => {
     let alive = true;
-    void Promise.all([ownLiveIds(), isTrainerDevice(), tickerName()])
-      .then(([ids, t, name]) => {
+    void Promise.all([ownLiveIds(), isTrainerDevice(), tickerName(), getSettings()])
+      .then(([ids, t, name, s]) => {
         if (!alive) return;
         setOwn(ids);
         setTrainer(t);
         setMe(name);
+        setTrainerMe(tickerWho({ name: s.trainerName || null, trainer: true }) ?? 'Trainer');
       })
       .catch(() => undefined);
     return () => {
@@ -907,7 +910,7 @@ function useTicker(view: View, state: ReceiverState, serverNow: number, parentPa
         data-testid={`dash-takeover-${c.key}`}
         onClick={() =>
           trainerApp
-            ? setSheet({ kind: 'takeover', entry, card: c, name: 'Trainer' })
+            ? setSheet({ kind: 'takeover', entry, card: c, name: trainerMe })
             : needName((name) => setSheet({ kind: 'takeover', entry, card: c, name }))
         }
       >
@@ -978,13 +981,13 @@ function useTicker(view: View, state: ReceiverState, serverNow: number, parentPa
   }
   if (sheet?.kind === 'takeover') {
     const { entry, card, name } = sheet;
-    const who = tickerLine(card.ticker ?? { name: null, trainer: false }, { own: false, ended: false })?.tag;
     node = (
       <TakeoverSheet
-        who={who ?? 'Ein anderes Handy'}
+        who={tickerWho(card.ticker)}
         state={`${card.score}, ${card.phase}`}
         staleMinutes={card.staleMinutes !== null && card.staleMinutes >= 5 ? card.staleMinutes : null}
         me={name}
+        team={entry.snap.team}
         onNo={close}
         onYes={() =>
           trainerApp

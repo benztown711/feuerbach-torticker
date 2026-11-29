@@ -55,7 +55,7 @@ test.describe('019 US1 Rückgängig sicher treffen', () => {
     await forward(page, 14 * MIN);
     await page.getByTestId('btn-goal-opp').click();
     const band = page.getByTestId('undo-bar');
-    await expect(band).toContainText("Tor TSV Musterstadt 15' erfasst");
+    await expect(band).toContainText('Tor TSV Musterstadt, 0:1. Nur auf diesem Handy.');
     await expect(band).toHaveCSS('background-color', INK.light);
     await expect(band.locator('.band__text')).toHaveCSS('color', SURFACE.light);
     await expect(page.getByTestId('btn-undo')).toHaveCSS('background-color', SURFACE.light);

@@ -1,8 +1,9 @@
 import { cardText, subText } from '../../domain/events';
 import { goalRows, goalWho, type GoalRow } from '../../domain/goals';
 import { formatMinute } from '../../domain/minute';
+import type { GoalMark } from '../../domain/ticker-status';
 import type { Game, GameEvent, Goal, Player } from '../../domain/types';
-import { BookmarkIcon, CardGlyph, SubIcon } from './event-icons';
+import { BookmarkIcon, CardGlyph, PhoneIcon, SubIcon } from './event-icons';
 
 export { BookmarkIcon } from './event-icons';
 
@@ -13,6 +14,25 @@ interface Props {
   /** Spec 003 FR-E06: Lesezeichen, Karten und Wechsel erscheinen mit in der Liste. */
   events?: GameEvent[];
   onOpenEvent?: (ev: GameEvent) => void;
+  /** Spec 025 FR-F05: Marke je Tor-Kennung (z. B. "nur hier"), nicht klickbarer Teil der Zeile. */
+  marks?: Record<string, GoalMark>;
+}
+
+/** Wie Screenreader die Marke lesen ("nur hier" allein wäre ohne die Sicht auf die Zeile unklar). */
+const MARK_SPOKEN: Record<GoalMark, string> = { 'nur hier': 'nur auf diesem Handy' };
+
+/** Spec 025 FR-F05: Symbol und Wort, für Screenreader als "nur auf diesem Handy" (kein Bedienelement). */
+function Mark({ id, mark }: { id: string; mark: GoalMark | undefined }) {
+  if (mark === undefined) return null;
+  return (
+    <span class="goal-mark" data-testid={`goal-mark-${id}`}>
+      <PhoneIcon size={16} />
+      <span class="goal-mark__word" aria-hidden="true">
+        {mark}
+      </span>
+      <span class="visually-hidden">{MARK_SPOKEN[mark]}</span>
+    </span>
+  );
 }
 
 type Item = { at: number; row: GoalRow; ev?: undefined } | { at: number; ev: GameEvent; row?: undefined };
@@ -61,7 +81,7 @@ function EventRow({
 }
 
 /** Tore und Ereignisse, neuestes oben, in sich scrollbar (FR-034, FR-E06); entfernte Tore durchgestrichen (FR-008). */
-export function GoalList({ game, players, onOpen, events = [], onOpenEvent }: Props) {
+export function GoalList({ game, players, onOpen, events = [], onOpenEvent, marks = {} }: Props) {
   const items: Item[] = [
     ...goalRows(game).map((row) => ({ at: row.goal.at, row })),
     ...events.map((ev) => ({ at: ev.at, ev })),
@@ -90,6 +110,7 @@ export function GoalList({ game, players, onOpen, events = [], onOpenEvent }: Pr
             <span class="goal-row__score">{it.row.score}</span>
             {/* Spec 009 FR-V11: mit Torschütze ohne Mannschaftsnamen, z. B. "Max (Vorlage: Ben)". */}
             <span class="goal-row__team">{goalWho(game, it.row.goal, players)}</span>
+            <Mark id={it.row.goal.id} mark={marks[it.row.goal.id]} />
             {it.row.beforeTicker && <span class="goal-row__pre">vor Tickerbeginn</span>}
             {it.row.removed && <span class="goal-row__tag">entfernt</span>}
             <Chevron />

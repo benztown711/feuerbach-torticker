@@ -151,6 +151,19 @@ export function tickerLine(t: Ticker, at: { own: boolean; ended: boolean }, plai
   return { before: '', tag: who, after: at.own ? ' tickerst' : plain ? ' tickert' : ' tickert bereits' };
 }
 
+/** Wer das Spiel eines Live-Stands tickert; null, wenn der Stand weder Namen noch Trainer-Kennzeichen trägt. */
+export const tickerOf = (snap: { by?: string; tr?: 1 }): Ticker | null =>
+  snap.by !== undefined || snap.tr === 1 ? { name: snap.by ?? null, trainer: snap.tr === 1 } : null;
+
+/**
+ * Spec 025 FR-F34: `<Wer>` in Rückfragen und Hinweisen: der Name bei Eltern, "Trainer <Name>" bzw. "Trainer" bei
+ * Trainern; null, wenn der Stand keinen Tickernden nennt (der Wortlaut sagt dann "Ein anderes Handy").
+ */
+export function tickerWho(t: Ticker | null): string | null {
+  const tag = t ? tickerLine(t, { own: false, ended: false })?.tag : undefined;
+  return tag ?? null;
+}
+
 /** Kennung eines Kindes aus der Kader-Kopie (`viewerPlayers`). */
 export const isKaderId = (id: string): boolean => id.startsWith('kader:');
 

@@ -54,7 +54,7 @@ test('006 US6-S1 US6-S2 US6-S3 B übernimmt das laufende E2-Spiel von A mit Stan
   await pasteLink(b, links.trainer);
   await bCreatesE2(b);
   const dialog = b.getByTestId('takeover-dialog');
-  await expect(dialog).toContainText('Das Spiel der E2 überträgt bereits ein anderes Handy');
+  await expect(dialog).toContainText('Trainer tickert bereits das Spiel der E2');
   await expect(b.getByTestId('takeover-summary')).toHaveText("Feuerbach E2 1:0 TSV Musterstadt · 4'");
   await b.getByTestId('takeover-yes').click();
 
@@ -155,5 +155,5 @@ test('006 US6-S6 FR-L22 langsamer Empfang: "Weiter zum Anpfiff" wartet auf den L
   });
   await bCreatesE2(b);
   await expect(b.getByTestId('btn-create')).toBeDisabled();
-  await expect(b.getByTestId('takeover-dialog')).toContainText('Das Spiel der E2 überträgt bereits ein anderes Handy');
+  await expect(b.getByTestId('takeover-dialog')).toContainText('Trainer tickert bereits das Spiel der E2');
 });

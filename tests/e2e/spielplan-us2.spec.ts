@@ -156,7 +156,7 @@ test('015 US2-S5 anderes Handy überträgt dieselbe Mannschaft schon: Rückfrage
     .toBe(1);
   await pick(b, 'TSV Musterstadt').click();
   await b.getByTestId('btn-create').click();
-  await expect(b.getByTestId('takeover-dialog')).toContainText('Das Spiel der E2 überträgt bereits ein anderes Handy');
+  await expect(b.getByTestId('takeover-dialog')).toContainText('Trainer tickert bereits das Spiel der E2');
 });
 
 test('015 US2-S6 ohne passenden Eintrag: wie bisher von Hand, das Planspiel bleibt frei', async ({
