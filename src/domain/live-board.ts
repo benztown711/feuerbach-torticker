@@ -110,7 +110,7 @@ function kickoffOf(s: LiveGameSnapshot): number | null {
 }
 
 /** Erster Anpfiff, sonst Anlegezeit (wie in der Historie), in Serverzeit. */
-const startOf = (e: BoardEntry): number => real(e, kickoffOf(e.snap) ?? e.snap.createdAt);
+export const startOf = (e: BoardEntry): number => real(e, kickoffOf(e.snap) ?? e.snap.createdAt);
 
 /** Formate je Zeitzone nur einmal anlegen: das Dashboard rechnet jede Sekunde neu. */
 function perZone(make: (timeZone?: string) => Intl.DateTimeFormat): (timeZone?: string) => Intl.DateTimeFormat {
@@ -148,7 +148,7 @@ interface DateParts {
   year: string;
 }
 
-function dateParts(ms: number, timeZone?: string): DateParts {
+export function dateParts(ms: number, timeZone?: string): DateParts {
   const parts = dateFormat(timeZone).formatToParts(ms);
   return Object.fromEntries(parts.map((p) => [p.type, p.value])) as unknown as DateParts;
 }
@@ -160,7 +160,7 @@ export function formatDay(ms: number, timeZone?: string): string {
 }
 
 /** "07.11." */
-function shortDay(ms: number, timeZone?: string): string {
+export function shortDay(ms: number, timeZone?: string): string {
   const p = dateParts(ms, timeZone);
   return `${p.day}.${p.month}.`;
 }
@@ -375,7 +375,7 @@ export interface RecentTeam {
   rows: RecentRow[];
 }
 
-interface GameState {
+export interface GameState {
   entry: BoardEntry;
   group: CardGroup;
   live: boolean;
@@ -406,7 +406,7 @@ export function runningPhase(c: ClockState, schema: Schema): string {
   return schema.sections === 2 && c.kickoffSection === 2 ? 'Halbzeit' : 'Pause';
 }
 
-function stateOf(e: BoardEntry, serverNow: number, today: string, timeZone?: string): GameState {
+export function stateOf(e: BoardEntry, serverNow: number, today: string, timeZone?: string): GameState {
   const c = clockOfEntry(e, serverNow);
   const s = e.snap;
   const isToday = dayOf(e, serverNow, timeZone) === today;
@@ -568,9 +568,9 @@ function cardOf(
 /* ---------- Planspiele (Spec 015 US3, US7) ---------- */
 
 /** US3-S5, US7-S4: Planspiele ohne Gegner erscheinen nicht. */
-const onDashboard = (e: PlanEntry): boolean => !e.deleted && e.opponent !== '';
+export const onDashboard = (e: PlanEntry): boolean => !e.deleted && e.opponent !== '';
 
-const versus = (e: PlanEntry): string => `${e.venue === 'home' ? 'gegen' : 'bei'} ${e.opponent}`;
+export const versus = (e: PlanEntry): string => `${e.venue === 'home' ? 'gegen' : 'bei'} ${e.opponent}`;
 
 /**
  * FR-P13, FR-P29: "heute 12:00", "Sa 14.11., 12:00", ohne Anstoß nur der Tag; abgesagt statt Anstoß (als Karte

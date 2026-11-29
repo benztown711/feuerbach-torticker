@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LiveGameSnapshot, LiveGoal, LiveShootout } from '../../src/domain/live-snapshot';
-import { tafelLineText, tafelOf, tafelTicker, type TafelContext } from '../../src/domain/tafel';
+import { tafelLineText, tafelOf, tafelTicker, torliste, type TafelContext } from '../../src/domain/tafel';
 import type { ClockEventType } from '../../src/domain/types';
 
 /** Sa, 07.11.2026, 12:00 Uhr in Stuttgart. */
@@ -531,5 +531,93 @@ describe('026 FR-W10 tafelLineText (F9)', () => {
 
   it('hat ohne beides keine Zeile', () => {
     expect(tafelLineText(null, null)).toBeNull();
+  });
+});
+
+describe('026 US2 Torliste der Spielseite', () => {
+  const tore = (s: LiveGameSnapshot) => torliste(s).rows;
+
+  it('026 US2-S2 neueste zuerst mit Trenner "Halbzeit 1:0" und festen Feldern', () => {
+    const s = snap({
+      clock: secondHalf(3),
+      goals: [
+        goal('own', 4, { who: 'Tom', assist: 'Leo' }),
+        goal('opp', 9, { section: 2 }),
+        goal('own', 12, { section: 2, who: 'Max', assist: 'Ben' }),
+      ],
+    });
+    expect(tore(s)).toEqual([
+      { kind: 'tor', minute: "12'", who: 'Max', detail: 'Vorlage Ben', score: '2:1', side: 'own' },
+      { kind: 'tor', minute: "9'", who: 'TSV Musterstadt', detail: null, score: '1:1', side: 'opp' },
+      { kind: 'trenner', text: 'Halbzeit 1:0' },
+      { kind: 'tor', minute: "4'", who: 'Tom', detail: 'Vorlage Leo', score: '1:0', side: 'own' },
+    ]);
+    expect(torliste(s).shootout).toBeNull();
+  });
+
+  it('026 US2-S2 Stand Heim:Gast bei einem Auswärtsspiel', () => {
+    const s = snap({ venue: 'away', clock: firstHalf(10), goals: [goal('own', 4, { who: 'Tom' })] });
+    expect(tore(s)).toEqual([{ kind: 'tor', minute: "4'", who: 'Tom', detail: null, score: '0:1', side: 'own' }]);
+  });
+
+  it('026 US2-S3 Gegner mit Namen, Eigentor, Elfmeter, vor Tickerbeginn, ohne Torschütze', () => {
+    const s = snap({
+      clock: firstHalf(20),
+      goals: [
+        goal('own', 0, { who: 'Leo', pre: true }),
+        goal('opp', 3, { who: 'Nr. 7' }),
+        goal('own', 5, { ownGoal: true }),
+        goal('own', 8, { who: 'Max', penalty: true }),
+        goal('own', 11),
+      ],
+    });
+    expect(tore(s).map((r) => (r.kind === 'tor' ? [r.minute, r.who, r.detail] : r.text))).toEqual([
+      ["11'", 'Feuerbach E2', null],
+      ["8'", 'Max (Elfmeter)', null],
+      ["5'", 'Eigentor', null],
+      ["3'", 'Nr. 7 (Gegner)', null],
+      ['–', 'Leo', 'vor Tickerbeginn'],
+    ]);
+  });
+
+  it('026 US2-S3 Elfmeterschießen unter der Liste (Heim:Gast)', () => {
+    const shootout: LiveShootout = {
+      first: 'own',
+      done: true,
+      shots: [
+        ['own', true, null],
+        ['opp', false, null],
+        ['own', true, null],
+      ],
+    };
+    expect(torliste(snap({ venue: 'away', shootout })).shootout).toBe('Elfmeterschießen 0:2');
+    expect(torliste(snap({ shootout })).shootout).toBe('Elfmeterschießen 2:0');
+  });
+
+  it('026 US2-S4 kein Trenner in der ersten Halbzeit, "Abschnitt <n>" bei mehr Abschnitten', () => {
+    expect(tore(snap({ clock: firstHalf(5), goals: [goal('own', 3)] }))).toHaveLength(1);
+    const three = snap({
+      schema: { sections: 3, sectionMinutes: 10 },
+      clock: [
+        ['kickoff', T0 - min(40), 1],
+        ['sectionEnd', T0 - min(30), 1],
+        ['kickoff', T0 - min(28), 2],
+        ['sectionEnd', T0 - min(18), 2],
+        ['kickoff', T0 - min(16), 3],
+        ['sectionEnd', T0 - min(6), 3],
+      ],
+      goals: [goal('own', 2), goal('own', 12, { section: 2 }), goal('opp', 15, { section: 2 })],
+    });
+    expect(tore(three).map((r) => (r.kind === 'tor' ? r.minute : r.text))).toEqual([
+      'Abschnitt 2 2:1',
+      "15'",
+      "12'",
+      'Abschnitt 1 1:0',
+      "2'",
+    ]);
+  });
+
+  it('026 US2-S5 ohne Tore eine leere Liste', () => {
+    expect(torliste(snap()).rows).toEqual([]);
   });
 });

@@ -1,4 +1,5 @@
 import { deriveClock, type ClockState } from './clock';
+import { homeAway } from './goals';
 import {
   dayKey,
   dayOf,
@@ -85,7 +86,7 @@ function sectionName(c: ClockState, sections: number): string {
 }
 
 /** FR-W17: "Beginnt 12:30 · in 10 Min", "Beginnt 12:30", "Anstoß vor 5 Min", ohne Planzeit "Noch nicht angepfiffen". */
-function beginsText(plannedAt: number | null | undefined, serverNow: number, timeZone?: string): string {
+export function beginsText(plannedAt: number | null | undefined, serverNow: number, timeZone?: string): string {
   if (plannedAt === null || plannedAt === undefined) return 'Noch nicht angepfiffen';
   const text = `Beginnt ${formatClockTime(plannedAt, timeZone)}`;
   const left = plannedAt - serverNow;
@@ -123,7 +124,7 @@ function lastGoal(s: LiveGameSnapshot): string | null {
 }
 
 /** Wer den Stand sendet (wie `BoardCard.ticker`); `null` bei älteren Handys ohne Angabe. */
-const tickerOf = (s: LiveGameSnapshot): Ticker | null =>
+export const tickerOf = (s: LiveGameSnapshot): Ticker | null =>
   s.by !== undefined || s.tr === 1 ? { name: s.by ?? null, trainer: s.tr === 1 } : null;
 
 /**
@@ -194,4 +195,62 @@ export function tafelOf(snap: LiveGameSnapshot, ctx: TafelContext): TafelData {
     running,
     ended,
   };
+}
+
+/* ---------- Spielseite "Alle Tore" (US2) ---------- */
+
+/** Eine Zeile der Torliste (FR-W17) oder ein Trenner nach einem Abschnitt (FR-W18). */
+export type TorZeile =
+  | {
+      kind: 'tor';
+      /** "12'", vor Tickerbeginn "–". */
+      minute: string;
+      /** Torschütze, "<Name> (Gegner)", "Eigentor", ohne Torschütze der Mannschaftsname; Elfmeter mit "(Elfmeter)". */
+      who: string;
+      /** "Vorlage Ben", "vor Tickerbeginn" oder `null`. */
+      detail: string | null;
+      /** Stand nach dem Tor, Heim:Gast. */
+      score: string;
+      side: 'own' | 'opp';
+    }
+  | { kind: 'trenner'; text: string };
+
+/** US2-S2 bis S4: Torliste neueste zuerst mit Trennern je abgeschlossenem Abschnitt, Elfmeterschießen darunter. */
+export function torliste(snap: LiveGameSnapshot): { rows: TorZeile[]; shootout: string | null } {
+  const tally = { own: 0, opp: 0 };
+  const goals = snap.goals.map((g) => {
+    tally[g.side] += 1;
+    const ha = homeAway(snap.venue, tally);
+    const base =
+      g.side === 'opp' ? (g.who ? `${g.who} (Gegner)` : snap.opp) : g.ownGoal ? 'Eigentor' : (g.who ?? snap.own);
+    const row: TorZeile = {
+      kind: 'tor',
+      minute: g.pre ? '–' : formatMinute(g.minute, g.stoppage),
+      who: g.penalty ? `${base} (Elfmeter)` : base,
+      detail: g.pre ? 'vor Tickerbeginn' : g.assist ? `Vorlage ${g.assist}` : null,
+      score: `${ha.home}:${ha.away}`,
+      side: g.side,
+    };
+    return { row, section: g.pre ? 0 : g.section };
+  });
+  // FR-W18: abgeschlossene Abschnitte der regulären Spielzeit, außer dem letzten.
+  const done = snap.clock
+    .filter(([type, , section]) => type === 'sectionEnd' && section < snap.schema.sections)
+    .map(([, , section]) => section);
+  const rows: TorZeile[] = [];
+  for (const n of [...new Set(done)].sort((a, b) => a - b)) {
+    const before = goals.filter((g) => g.section <= n);
+    const goalsBefore = snap.goals.filter((g) => g.pre || g.section <= n);
+    const label = snap.schema.sections === 2 ? 'Halbzeit' : `Abschnitt ${n}`;
+    rows.push(...before.filter((g) => !rows.includes(g.row)).map((g) => g.row));
+    rows.push({ kind: 'trenner', text: `${label} ${scoreOf(snap, goalsBefore)}` });
+  }
+  rows.push(...goals.filter((g) => !rows.includes(g.row)).map((g) => g.row));
+  let shootout: string | null = null;
+  if (snap.shootout) {
+    const hits = (side: 'own' | 'opp'): number => snap.shootout!.shots.filter(([sd, hit]) => sd === side && hit).length;
+    const ha = homeAway(snap.venue, { own: hits('own'), opp: hits('opp') });
+    shootout = `Elfmeterschießen ${ha.home}:${ha.away}`;
+  }
+  return { rows: rows.reverse(), shootout };
 }
