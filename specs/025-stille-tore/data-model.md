@@ -15,7 +15,7 @@ Ergänzt `specs/006-live-spieltag/data-model.md` und `specs/024-eltern-tickern/d
 
 | Feld | Typ | Regel |
 |---|---|---|
-| `key` | `string` | Inhaltsschlüssel des zuletzt bestätigten Live-Stands: `JSON.stringify` des Stands ohne `sentAt`. |
+| `key` | `string` | Inhaltsschlüssel des zuletzt bestätigten Live-Stands (`tickerKey`): `JSON.stringify` des Stands ohne `sentAt` und ohne Namen, dazu die Verweise auf Torschützen und Vorlagen (Namen liest der Sender aus dem Kader, der sich ohne neue Sendung ändern kann). |
 | `firstAt` | `number` | Sendezeit (`snap.sentAt`) der ersten Bestätigung dieses Inhalts; ändert sich nicht bei Herzschlag oder Wiederholung (F16). |
 | `ackAt` | `number` | lokale Zeit dieser ersten Bestätigung (Start der 20-Sekunden-Grenze). |
 | `goals` | `string[]` | Kennungen der nicht entfernten Tore im bestätigten Stand (Reihenfolge wie im Spiel). |
@@ -24,7 +24,7 @@ Ergänzt `specs/006-live-spieltag/data-model.md` und `specs/024-eltern-tickern/d
 | `seenAt` | `number \| null` | lokale Zeit des ersten Echos des aktuellen Inhalts (Start der 60-Sekunden-Grenze „eben bestätigt“). |
 | `at` | `number` | letzte Änderung; Einträge älter als 48 Stunden oder ohne Spiel löscht der Senderstart. |
 
-## Abgeleitet (nicht gespeichert, `src/domain/ticker-status.ts`, 100 % Branch-Coverage)
+## Abgeleitet (nicht gespeichert, `src/domain/ticker-status.ts` bzw. nachgeladen `src/domain/ticker-view.ts` für `tickerView` (Bundle-Budget, R-09), 100 % Branch-Coverage)
 
 ### Eingabe `TickerInput`
 
