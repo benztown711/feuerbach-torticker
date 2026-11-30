@@ -91,12 +91,18 @@ test.describe('Visueller Vergleich "Live für Eltern" und QR-Blatt (028 US4, US5
   }
   for (const scheme of ['light', 'dark'] as const) {
     const name = scheme === 'light' ? 'hell' : 'dunkel';
-    test(`Live für Eltern, ${name}`, async ({ page, recorded }) => {
+    test(`Live für Eltern, ${name}`, async ({ page, recorded, relay }) => {
+      void relay; // Dienst-Attrappe einhängen: keine echte Verbindung
       await liveEltern(page, recorded, scheme);
       await expect(page).toHaveScreenshot(`live-eltern-${name}.png`, shot);
     });
 
-    test(`QR-Blatt, ${name} (Code maskiert: die Schlüssel des Links sind zufällig)`, async ({ page, recorded }) => {
+    test(`QR-Blatt, ${name} (Code maskiert: die Schlüssel des Links sind zufällig)`, async ({
+      page,
+      recorded,
+      relay,
+    }) => {
+      void relay; // Dienst-Attrappe einhängen: keine echte Verbindung
       await liveEltern(page, recorded, scheme);
       await page.getByTestId('btn-qr').click();
       await expect(page.getByTestId('qr-code')).toBeVisible();
