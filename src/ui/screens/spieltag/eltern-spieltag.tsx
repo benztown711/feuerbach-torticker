@@ -135,8 +135,9 @@ export function ElternSpieltag({
   onTouch?: () => void;
 }) {
   const offline = relay === 'offline';
-  // US7-S1, US7-S3: nur mit mindestens einer Tafel (auch "Dein Spiel").
-  const showHint = hint.show && v.now.length + own.length > 0;
+  // US7-S1, US7-S3: nur mit mindestens einer Tafel unter "Jetzt" (der Hinweis nennt "Alle Tore", das "Dein Spiel"
+  // nicht hat).
+  const showHint = hint.show && v.now.length > 0;
   return (
     <main
       class={showHint ? 'page spieltag spieltag--hinweis' : 'page spieltag'}
