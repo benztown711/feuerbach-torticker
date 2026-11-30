@@ -154,7 +154,14 @@ test('016 US3-S8 SC-B03 mit dem Zuschauer-Link lassen sich keine Kader lesen; be
 }) => {
   const { links } = await pair(page, recorded, newDevice);
   expect(writes(relay, 'squad').length).toBeGreaterThanOrEqual(2);
-  for (const text of relay.posts) expect(text).not.toMatch(/Max|Paul|Maxi|E1\/E2/);
+  for (const text of relay.posts) {
+    // Der verschlüsselte Inhalt (`body`) ist Base64url und kann zufällig Buchstabenfolgen wie "Max" enthalten.
+    // Darum: `body` darf nur aus dem Chiffrat-Alphabet bestehen (kein Klartext-JSON möglich), alles andere keine Namen.
+    const msg = JSON.parse(text) as Record<string, unknown>;
+    const { body, ...rest } = msg;
+    if (body !== undefined) expect(body).toMatch(/^[\w.-]+$/);
+    expect(JSON.stringify(rest)).not.toMatch(/Max|Paul|Maxi|E1\/E2/);
+  }
   const v = await newDevice();
   await v.goto(links.viewer.slice(links.viewer.indexOf('#')).replace(/^/, './'));
   await expect(v.getByTestId('spieltag')).toBeVisible();
