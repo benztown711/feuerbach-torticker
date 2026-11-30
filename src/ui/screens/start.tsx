@@ -4,6 +4,7 @@ import type { Game, Settings } from '../../domain/types';
 import { findOpenGame, getSettings, listGames } from '../../platform/db';
 import { onLiveSettings, onPlanChanged } from '../../platform/live-events';
 import type { PlanChoice } from '../../platform/live-setup';
+import { Ghosts } from '../components/start-ghosts';
 import { navigate, parseHash } from '../router';
 
 const base = import.meta.env.BASE_URL;
@@ -102,7 +103,7 @@ export function StartScreen() {
   return (
     <main class="start">
       <h1 class="start__bar t-kopfzeile">TORTICKER</h1>
-      <div class={coupled && !liveMod ? 'start__head start__head--wartet' : 'start__head'} data-testid="start-head">
+      <div class="start__head" data-testid="start-head">
         <div class="start__brand">
           <img
             class="start__wappen"
@@ -113,6 +114,7 @@ export function StartScreen() {
           />
           <p class="start__verein t-zwischentitel">Sportvg Feuerbach</p>
         </div>
+        {coupled && <Ghosts />}
         {coupled && liveMod && <liveMod.StartHead live={coupled} />}
       </div>
       <div class="start__actions">

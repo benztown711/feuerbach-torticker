@@ -61,15 +61,6 @@ button {
   margin-bottom: calc(-1 * var(--space-4));
 }
 
-/*
- * Gekoppeltes Handy, Live-Teil noch nicht geladen: Die Höhe und der Abstand oben von `.start__head:has(> .start__ghost)`
- * (start-head.css) sind schon reserviert, damit die Knöpfe beim Nachladen nicht springen (FR-C02, Spec 018 E3).
- */
-.start__head--wartet {
-  min-height: 212px;
-  margin-top: calc(-1 * var(--space-1));
-}
-
 .start__head > * {
   grid-area: 1 / 1;
   align-self: center;

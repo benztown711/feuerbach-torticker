@@ -239,27 +239,35 @@ test('028 US1-S10 FR-C08 endet das Spiel, verschwindet die Tafel ohne Neuladen u
   await expect(b.getByTestId('start-follow-line')).toHaveText('Unser Spieltag · E1, E2, E3');
 });
 
-test('028 US1-S10b FR-C02 lädt der Live-Teil langsam nach, springt "Neues Spiel" nicht', async ({
-  page,
-  recorded,
-  newDevice,
-}) => {
-  const { b } = await phones(page, recorded, newDevice);
-  let release!: () => void;
-  const gate = new Promise<void>((r) => (release = r));
-  await b.context().route(/live-start-.*\.js/, async (route) => {
-    await gate;
-    await route.continue();
+for (const { name, size } of [
+  { name: 'Standardschrift', size: iphoneSe },
+  { name: '200 % Schrift', size: zoom200 },
+]) {
+  test(`028 US1-S10b FR-C02 ${name}: lädt der Live-Teil langsam nach, springt "Neues Spiel" nicht`, async ({
+    page,
+    recorded,
+    newDevice,
+  }) => {
+    const { b } = await phones(page, recorded, newDevice);
+    await size(b);
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    await b.context().route(/live-start-.*\.js/, async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await b.goto('./');
+    await expect(b.getByTestId('btn-new-game')).toBeVisible();
+    // Platzhalter stehen schon, der Live-Teil (Knopf "Spiele verfolgen") fehlt noch
+    await expect(b.locator('.start__ghost')).toHaveCount(1);
+    await expect(b.getByTestId('start-follow')).toHaveCount(0);
+    const early = await b.getByTestId('btn-new-game').boundingBox();
+    release();
+    await expect(b.getByTestId('start-follow')).toBeVisible();
+    const late = await b.getByTestId('btn-new-game').boundingBox();
+    expect(late?.y).toBe(early?.y);
   });
-  await b.goto('./');
-  await expect(b.getByTestId('btn-new-game')).toBeVisible();
-  await expect(b.locator('.start__ghost')).toHaveCount(0);
-  const early = await b.getByTestId('btn-new-game').boundingBox();
-  release();
-  await expect(b.locator('.start__ghost')).toHaveCount(1);
-  const late = await b.getByTestId('btn-new-game').boundingBox();
-  expect(late?.y).toBe(early?.y);
-});
+}
 
 test('028 US1-S11 FR-C09 Netz weg: die Tafel bleibt mit "Keine Verbindung · Stand von …", "Zuschauen" bedienbar; Netz zurück', async ({
   page,

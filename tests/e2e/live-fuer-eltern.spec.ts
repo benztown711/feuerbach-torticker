@@ -455,6 +455,26 @@ test('028 US4-S10 Screenreader: Code mit Beschriftung, Blatt ist ein Dialog mit 
   await expect(page.getByTestId('btn-share-viewer')).toBeVisible();
 });
 
+test('028 US4-S10b Escape gleich beim Erscheinen des QR-Blatts schließt es und der Fokus kehrt zum Knopf zurück', async ({
+  page,
+  recorded,
+  relay,
+}) => {
+  await trainer(page, recorded, relay);
+  // Escape im selben Augenblick, in dem das Blatt im Dokument erscheint (vor dem ersten Bild).
+  await page.evaluate(() => {
+    const obs = new MutationObserver(() => {
+      if (!document.querySelector('[data-testid="qr-sheet"]')) return;
+      obs.disconnect();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByTestId('btn-qr').click();
+  await expect(page.getByTestId('qr-sheet')).toHaveCount(0);
+  await expect(page.getByTestId('btn-qr')).toBeFocused();
+});
+
 test('028 US4-S11 Lead-Handy der ersten Version: Karte "Eltern einladen" mit beiden Knöpfen, ohne "Eltern dürfen tickern", "Spieltag ansehen"', async ({
   page,
   recorded,
