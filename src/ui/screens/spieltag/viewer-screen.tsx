@@ -14,6 +14,7 @@ import { HelpView } from '../help';
 
 /** Ein Modul für beide Bildschirme des Live-Spieltags (eine Ladeliste im Einstieg, Bundle-Budget R-W8). */
 export { TrainerSpieltagScreen } from './trainer-spieltag';
+import { useDeinSpiel } from './dein-spiel';
 import { ElternSpieltag } from './eltern-spieltag';
 import { hinweisBestaetigt, saveHinweis } from './erster-hinweis';
 import { saveFilter, savedFilter } from './filter-leiste';
@@ -94,7 +95,20 @@ function Viewer({
   // FR-W25: Ist eine Spielseite offen, meldet ihr Spiel Tore auch, wenn der Filter eine andere Mannschaft zeigt.
   const ref = goals ? spielRef(state.board, goals.team, goals.id, serverNow) : null;
   const pinned = ref?.kind === 'game' ? { team: ref.entry.snap.team, gameId: ref.entry.snap.gameId } : undefined;
-  const v = spieltagView(state.board, serverNow, { own: ticker.own, filter, pinned });
+  // Spec 027 US4: "Dein Spiel" aus den lokalen Spielen; sie stehen nicht zusätzlich unter "Jetzt"/"Gleich" (FR-T31).
+  const own = useDeinSpiel({
+    board: state.board,
+    relay: state.relay,
+    serverNow,
+    topic: view.topic,
+    open: (id, trainer) => {
+      leave();
+      navigate(trainer ? `/spiel/${id}` : `${path}/spiel/${id}`);
+    },
+    lost: ticker.resume,
+  });
+  const mine = own?.map((o) => o.id) ?? [];
+  const v = spieltagView(state.board, serverNow, { own: ticker.own, mine, filter, pinned });
   const flash = useGoalFlash(v.alerts, now, serverNow);
 
   // US6, Spec 020 FR-E25, FR-E26: Knopf "Ton"; Tab-Titel, Ansage und Vibration unabhängig davon (US6-S9).
@@ -152,37 +166,43 @@ function Viewer({
 
   return (
     <>
-      <ElternSpieltag
-        v={v}
-        title={title}
-        relay={state.relay}
-        liveAt={state.liveAt}
-        hidden={hidden}
-        flash={flash}
-        ticker={ticker}
-        kopf={
-          <SpieltagKopf
-            date={v.head.date}
-            title={v.head.title}
-            helpHref={`${path}/hilfe`}
-            ton={{ shown: ton.shown, onToggle: ton.toggle }}
-            onShare={() => void share()}
-          />
-        }
-        onFilter={(key) => {
-          setFilter(key);
-          saveFilter(view.topic, key);
-        }}
-        hint={{
-          show: !hintDone,
-          onOk: () => {
-            setHintDone(true);
-            saveHinweis();
-          },
-        }}
-        onOpen={open}
-        onTouch={ton.unlock}
-      />
+      {/* Bis die lokalen Spiele gelesen sind, keine Tafeln: das eigene Spiel stünde sonst kurz unter "Jetzt". */}
+      {own === null ? (
+        <main class="page spieltag" aria-busy="true" hidden={hidden} />
+      ) : (
+        <ElternSpieltag
+          v={v}
+          title={title}
+          relay={state.relay}
+          liveAt={state.liveAt}
+          hidden={hidden}
+          flash={flash}
+          ticker={ticker}
+          kopf={
+            <SpieltagKopf
+              date={v.head.date}
+              title={v.head.title}
+              helpHref={`${path}/hilfe`}
+              ton={{ shown: ton.shown, onToggle: ton.toggle }}
+              onShare={() => void share()}
+            />
+          }
+          onFilter={(key) => {
+            setFilter(key);
+            saveFilter(view.topic, key);
+          }}
+          hint={{
+            show: !hintDone,
+            onOk: () => {
+              setHintDone(true);
+              saveHinweis();
+            },
+          }}
+          onOpen={open}
+          onTouch={ton.unlock}
+          own={own}
+        />
+      )}
       {goals && (
         <Spielseite
           key={`${goals.team}/${goals.id}`}

@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'preact/hooks';
 import { DEFAULT_LIVE_TITLE, viewerOf } from '../../../domain/live-spieltag';
 import { spieltagView } from '../../../domain/spieltag';
-import type { BoardEntry } from '../../../domain/live-board';
 import type { LiveSpieltag, ViewerLink } from '../../../domain/types';
-import { getSettings, listGames } from '../../../platform/db';
+import { getSettings } from '../../../platform/db';
 import { newReceiver, type LiveReceiver, type ReceiverState } from '../../../platform/live-receiver';
 import { useGoalFlash, useNow } from '../../hooks';
 import { navigate } from '../../router';
 import { useGoalAlert } from '../../use-goal-alert';
+import { useDeinSpiel } from './dein-spiel';
 import { ElternSpieltag } from './eltern-spieltag';
 import { saveFilter, savedFilter } from './filter-leiste';
 import '../../../styles/spieltag.css';
@@ -17,7 +17,7 @@ import '../../../styles/spieltag.css';
  * Trainer-Handys ("Spiele verfolgen" auf dem Start). Kopf "‹ Start" und "Spieltag" mit Datum und Anlass, ohne "Ton",
  * "Teilen" und Hilfe (Festlegung 12); unten die Leiste "Spiel · Historie · Mehr". Kein "Ich tickere dieses Spiel"
  * (Trainer starten über "Heute tickerst du" und "Neues Spiel"); "Spiel nicht dabei? Selbst tickern" öffnet "Neues
- * Spiel". Das eigene laufende Spiel steht als Tafel "Du tickerst" mit "Weiter tickern"; "Alle Tore" öffnet die
+ * Spiel". Das eigene laufende Spiel steht als "Dein Spiel" (Spec 027 US4) mit "Weiter tickern"; "Alle Tore" öffnet die
  * Spielseite "Zuschauen" mit "‹ Spieltag". Ersetzt den früheren Bildschirm "Spiele verfolgen" (Spec 006 FR-L17).
  */
 
@@ -32,6 +32,7 @@ const openWatch = (team: string, id: string): void =>
   navigate(`/live-spieltag/tore/${encodeURIComponent(team)}/${encodeURIComponent(id)}/spieltag`);
 
 const noTick = (): null => null;
+const noResume = (): null => null;
 
 /** Festlegung 12: Kopf mit "‹ Start", Wappen, "Spieltag" und Unterzeile; keine Knöpfe rechts. */
 function TrainerKopf({ date, title }: { date: string; title: string | null }) {
@@ -90,31 +91,27 @@ function Spieltag({
   const now = useNow(1000);
   const serverNow = now + state.skew;
 
-  // US3-S6: Spiele, die dieses Handy selbst sendet ("Du tickerst"); abgegebene zählen nicht (wie US2-S14, dieselbe
-  // Regel wie `trainer-watch.tsx`). `null`: noch nicht geladen; bis dahin keine Tafeln, damit das eigene Spiel nie kurz
-  // als fremdes mit "Alle Tore" erscheint. Neu gelesen nur, wenn sich die Spiele des Spieltags ändern.
-  const [own, setOwn] = useState<string[] | null>(null);
-  const boardIds = state.board.games.map((e) => e.snap.gameId).join('|');
-  useEffect(() => {
-    let alive = true;
-    listGames()
-      .then((gs) => alive && setOwn(gs.filter((g) => !g.liveHandedOver).map((g) => g.id)))
-      .catch(() => alive && setOwn([]));
-    return () => {
-      alive = false;
-    };
-  }, [boardIds]);
+  // US3-S6 (Festlegung 12) mit Spec 027 US4: das eigene laufende Spiel steht als "Dein Spiel" mit "Weiter tickern"
+  // (Spielbildschirm dieses Spiels). `null`: noch nicht geladen; bis dahin keine Tafeln, damit das eigene Spiel nie
+  // kurz als fremdes mit "Alle Tore" erscheint.
+  const own = useDeinSpiel({
+    board: state.board,
+    relay: state.relay,
+    serverNow,
+    topic,
+    open: (id) => navigate(`/spiel/${id}`),
+  });
 
   const [filter, setFilter] = useState(() => savedFilter(topic));
-  const v = spieltagView(state.board, serverNow, { own: own ?? [], filter });
+  const mine = own?.map((o) => o.id) ?? [];
+  const v = spieltagView(state.board, serverNow, { own: mine, mine, filter });
   const flash = useGoalFlash(v.alerts, now, serverNow);
   // Spec 020 US3, FR-E27: Tab-Titel und Ansage auch in der App, aber weder Vibration noch Ton (US3-S12).
   const announcement = useGoalAlert(v.alerts, serverNow, { feedback: false, sound: false, ready: state.loaded });
 
   const ticker = {
-    // US3-S6: eigenes laufendes Spiel mit "Weiter tickern" (Spielbildschirm dieses Spiels), ohne "Alle Tore".
-    resume: (e: BoardEntry): (() => void) | null =>
-      own?.includes(e.snap.gameId) ? () => navigate(`/spiel/${e.snap.gameId}`) : null,
+    // US3-S6: das eigene Spiel steht unter "Dein Spiel"; unter "Jetzt" gibt es kein "Weiter tickern".
+    resume: noResume,
     // US3-S3: kein "Ich tickere dieses Spiel" auf Trainer-Handys.
     tick: noTick,
     // US3-S4: "Spiel nicht dabei? Selbst tickern" öffnet "Neues Spiel" der Trainer.
@@ -140,6 +137,7 @@ function Spieltag({
         hidden={false}
         flash={flash}
         ticker={ticker}
+        own={own}
         kopf={<TrainerKopf date={v.head.date} title={v.head.title} />}
         retiredText={coupled ? retiredText(title) : undefined}
         onFilter={(key) => {

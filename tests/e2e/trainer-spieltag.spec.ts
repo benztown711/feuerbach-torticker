@@ -175,7 +175,7 @@ test('028 US3-S5 US2-S2 FR-C14 "Alle Tore" öffnet "Zuschauen" mit "‹ Spieltag
   await expect(b.getByRole('button', { name: 'Spielmenü' })).toHaveCount(0);
 });
 
-test('028 US3-S6 US3-S13 FR-C31 eigenes Spiel als Tafel "Du tickerst" mit "Weiter tickern"; im Spielbildschirm führt nur die Zeile "andere Spiele" zum Spieltag', async ({
+test('028 US3-S6 US3-S13 FR-C31 027 US4-S2 US4-S3 eigenes Spiel als Tafel "Du tickerst" mit "Weiter tickern"; im Spielbildschirm führt nur die Zeile "andere Spiele" zum Spieltag', async ({
   page,
   recorded,
   relay,
@@ -195,14 +195,17 @@ test('028 US3-S6 US3-S13 FR-C31 eigenes Spiel als Tafel "Du tickerst" mit "Weite
   await expect(spieltag(b)).toBeVisible();
   await settle(b);
 
-  // S6: eigene Tafel mit "Du tickerst" und "Weiter tickern", ohne "Alle Tore"
-  const own = tafel(b, 'E1');
-  await expect(own.getByTestId('tafel-zeile')).toHaveText('Du tickerst');
-  await expect(own.getByTestId('tafel-weiter')).toHaveText('Weiter tickern');
-  expect(await height(own.getByTestId('tafel-weiter'))).toBeGreaterThanOrEqual(64);
+  // S6 (Festlegung 12, mit 027 US4-S2): eigene Tafel unter "Dein Spiel" mit Marke "Du tickerst" und "Weiter
+  // tickern", ohne "Alle Tore"; nicht zusätzlich unter "Jetzt" (027 US4-S3)
+  const own = b.getByTestId('own-games').locator('[data-testid="tafel"][data-team="E1"]');
+  await expect(own.getByTestId('tafel-marke')).toHaveText('Du tickerst');
+  const weiter = own.getByRole('button', { name: 'Weiter tickern' });
+  await expect(weiter).toBeVisible();
+  expect(await height(weiter)).toBeGreaterThanOrEqual(64);
   await expect(own.getByTestId('alle-tore')).toHaveCount(0);
+  await expect(b.getByTestId('abschnitt-jetzt').locator('[data-team="E1"]')).toHaveCount(0);
   await expect(tafel(b, 'E2').getByTestId('alle-tore')).toBeVisible();
-  await own.getByTestId('tafel-weiter').click();
+  await weiter.click();
   await expect(b).toHaveURL(gameUrl);
   await expect(b.getByTestId('btn-goal-own')).toBeVisible();
 });

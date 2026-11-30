@@ -3,6 +3,7 @@ import { formatClockTime } from '../../../domain/live-board';
 import type { NowGame, SpieltagView } from '../../../domain/spieltag';
 import type { RelayState } from '../../../platform/relay';
 import { Tafel } from '../../components/tafel';
+import { DeinSpiel, type DeinItem } from './dein-spiel';
 import { ErsterHinweis } from './erster-hinweis';
 import { FilterLeiste } from './filter-leiste';
 import { PastZeile, SoonZeile } from './spiel-zeile';
@@ -13,7 +14,8 @@ import type { useTicker } from './use-ticker';
  * Spec 026 FR-W01: Eltern-Spieltag mit Kopf (Ton, Teilen, Hilfe), optionalem Hinweis (US7) und Filter (US4),
  * Statuszeile (nur ohne Verbindung), Zustand ohne Spiel (US5), "Jetzt" (Tafeln), "Gleich", fester Platz "Spiel nicht
  * dabei? Selbst tickern", "Vorbei", "Spielplan" und Fußzeile. Spec 028 US3: derselbe Aufbau in der App der Trainer
- * (`trainer-spieltag.tsx`) mit eigenem Kopf und eigenen Ticker-Wegen.
+ * (`trainer-spieltag.tsx`) mit eigenem Kopf und eigenen Ticker-Wegen. Spec 027 US4: "Dein Spiel" als erster
+ * Abschnitt unter Hinweis und Filter, über "Jetzt"; der Filter blendet ihn nie aus (FR-T30, FR-T31).
  */
 
 type Ticker = Pick<ReturnType<typeof useTicker>, 'resume' | 'tick' | 'selfTick'>;
@@ -102,6 +104,7 @@ export function ElternSpieltag({
   hidden,
   flash,
   ticker,
+  own,
   kopf,
   retiredText,
   onFilter,
@@ -117,6 +120,8 @@ export function ElternSpieltag({
   hidden: boolean;
   flash: Set<string>;
   ticker: Ticker;
+  /** Spec 027 US4: Spiele dieses Handys für "Dein Spiel" (stehen nicht zusätzlich unter "Jetzt"/"Gleich"). */
+  own: DeinItem[];
   /** Kopf: bei Eltern mit Ton, Teilen und Hilfe (`SpieltagKopf`), bei Trainern mit "‹ Start" (Spec 028 US3). */
   kopf: ComponentChildren;
   /** Hinweis bei "neu ausgestellt"; ohne Angabe der Satz für Eltern. */
@@ -130,8 +135,8 @@ export function ElternSpieltag({
   onTouch?: () => void;
 }) {
   const offline = relay === 'offline';
-  // US7-S1, US7-S3: nur mit mindestens einer Tafel.
-  const showHint = hint.show && v.now.length > 0;
+  // US7-S1, US7-S3: nur mit mindestens einer Tafel (auch "Dein Spiel").
+  const showHint = hint.show && v.now.length + own.length > 0;
   return (
     <main
       class={showHint ? 'page spieltag spieltag--hinweis' : 'page spieltag'}
@@ -155,6 +160,7 @@ export function ElternSpieltag({
         {/* US7-S1: im Quelltext zwischen Kopf und Filter, optisch unten angedockt. */}
         {showHint && <ErsterHinweis onOk={hint.onOk} />}
         <FilterLeiste teams={v.teams} value={v.filter} onPick={onFilter} />
+        <DeinSpiel items={own} />
         {v.empty && (
           <section class="spieltag-leer" data-testid="spieltag-leer">
             <h2 class={v.empty.next ? 'spieltag-leer__title spieltag-leer__title--ruhig' : 'spieltag-leer__title'}>

@@ -53,7 +53,7 @@ async function tick(p: Page, name: string | null): Promise<void> {
   if (name !== null) await p.getByTestId('ticker-start-name').fill(name);
 }
 
-test('024 US1-S1 US1-S2 US1-S3 US1-S4 US1-S5 US1-S6 026 US1-S11 US3-S1 US3-S8 027 US1-S3 US2-S3 Paul tickert das Planspiel, alle sehen es', async ({
+test('024 US1-S1 US1-S2 US1-S3 US1-S4 US1-S5 US1-S6 026 US1-S11 US3-S1 US3-S8 027 US1-S3 US2-S3 US4-S1 US4-S2 Paul tickert das Planspiel, alle sehen es', async ({
   page,
   recorded,
   relay,
@@ -115,12 +115,16 @@ test('024 US1-S1 US1-S2 US1-S3 US1-S4 US1-S5 US1-S6 026 US1-S11 US3-S1 US3-S8 02
   await settle(z);
   await expect(tafel(z, 'E2').getByTestId('tafel-stand')).toHaveText('1:0');
 
-  // S6 (026 US1-S11): "Zum Spieltag": "Du tickerst" und Hauptknopf "Weiter tickern" als Fuß der Tafel
-  await expect(p.getByTestId('parent-back')).toHaveText('Zum Spieltag');
+  // S6 (026 US1-S11, ersetzt durch 027 US4-S1 US4-S2): Zurück-Pfeil "‹ Spieltag", dort "Dein Spiel" mit Marke
+  // "Du tickerst" und Hauptknopf "Weiter tickern" als Fuß der Tafel
+  await expect(p.getByTestId('parent-back')).toHaveText('‹Spieltag');
+  await expect(p.getByTestId('parent-back')).toHaveAccessibleName('Zurück zum Spieltag');
   await p.getByTestId('parent-back').click();
-  await expect(tafel(p, 'E2').getByTestId('tafel-zeile')).toHaveText('Du tickerst');
-  await expect(tafel(p, 'E2').getByTestId('alle-tore')).toHaveCount(0);
-  const weiter = tafel(p, 'E2').getByTestId('tafel-weiter');
+  const own = p.getByTestId('own-games');
+  await expect(own.getByTestId('tafel-marke')).toHaveText('Du tickerst');
+  await expect(own.getByTestId('alle-tore')).toHaveCount(0);
+  await expect(p.getByTestId('abschnitt-jetzt').getByTestId('tafel')).toHaveCount(0);
+  const weiter = own.getByRole('button', { name: 'Weiter tickern' });
   await expect(weiter).toHaveText('Weiter tickern');
   await expect(weiter).toHaveClass(/tafel__foot--primary/);
   expect((await weiter.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(64);
@@ -234,7 +238,7 @@ test('024 US2-S6 027 US2-S8 zweites Handy startet später: "Paul tickert bereits
   await expect(zeile(a, 'E2').getByTestId('zeile-detail')).toContainText('Paul tickert');
 });
 
-test('024 US3-S1 US3-S2 US3-S4 026 US3-S10 027 US2-S11 Spiel nicht dabei? Selbst tickern (Nachholspiel)', async ({
+test('024 US3-S1 US3-S2 US3-S4 026 US3-S10 027 US2-S11 US4-S11 Spiel nicht dabei? Selbst tickern (Nachholspiel)', async ({
   page,
   recorded,
   relay,
@@ -253,7 +257,8 @@ test('024 US3-S1 US3-S2 US3-S4 026 US3-S10 027 US2-S11 Spiel nicht dabei? Selbst
   await p.getByTestId('parent-team-E2').click();
   await p.getByTestId('parent-opponent').fill('SV Beispielstadt');
   await expect(p.getByTestId('new-live-switch')).toHaveCount(0);
-  await expect(p.getByRole('button', { name: 'Zum Spieltag' })).toBeVisible();
+  // 027 US4-S11: Zurück-Pfeil mit dem Wort "Spieltag"
+  await expect(p.getByRole('button', { name: 'Zurück zum Spieltag' })).toHaveText('‹Spieltag');
   await expect(p.getByTestId('parent-go-help')).toHaveText('Das Spiel steht gleich live im Spieltag.');
   await p.getByTestId('parent-go').click();
   await p.getByTestId('ticker-start-name').fill('Paul');

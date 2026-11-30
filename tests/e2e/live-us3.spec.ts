@@ -455,11 +455,11 @@ test('006 FR-L17 028 US3-S2 US3-S6 Lead-Handy: Start "Spiele verfolgen" (025 F6)
   await b.getByTestId('nav-game').click();
   await b.getByTestId('start-follow').click();
   await expect(b).toHaveURL(/#\/live-spieltag\/dashboard$/);
-  // 028 US3-S6: das eigene Spiel steht als Tafel "Du tickerst"
-  const own = b.locator('[data-testid="tafel"][data-team="E1"]');
+  // 028 US3-S6 (027 US4-S2): das eigene Spiel steht unter "Dein Spiel" als Tafel "Du tickerst"
+  const own = b.getByTestId('own-games').locator('[data-testid="tafel"][data-team="E1"]');
   await expect(own).toBeVisible();
   await expect(own.getByTestId('tafel-phase')).toContainText("1'");
-  await expect(own.getByTestId('tafel-zeile')).toHaveText('Du tickerst');
+  await expect(own.getByTestId('tafel-marke')).toHaveText('Du tickerst');
   await expect(b.getByTestId('nav')).toBeVisible();
 });
 
