@@ -343,7 +343,7 @@ test('028 US2-S7 SC-028-02 FR-C21 Übernehmen in 4 Tipps: das Spiel läuft hier 
   await expect(b).toHaveURL(new RegExp(`#/spiel/${gameId}$`));
   await expect(b.getByTestId('team-away')).toHaveText('TSV Musterstadt');
   await expect(b.getByTestId('score')).toContainText('1');
-  await expect(b.getByTestId('live-pill')).toHaveAttribute('data-state', 'on');
+  await expect(b.getByTestId('ticker-status')).toBeVisible(); // 025 FR-F19: Statuszeile statt „Live“-Marke
   await b.getByTestId('btn-goal-own').click();
   await b.clock.runFor(6_000);
   await expect
