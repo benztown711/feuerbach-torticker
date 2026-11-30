@@ -73,8 +73,8 @@ test('007 US3-S1 026 US5-S5 US5-S6 "Vorbei" mit Datum, insgesamt 10 Zeilen; Filt
   // 026 F13: bei "Alle" zusammen 10 Zeilen (bisher bis zu 10 je Mannschaft)
   await expect(vorbei(v).getByRole('heading', { level: 2 })).toHaveText('Vorbei');
   await expect(rows(v)).toHaveCount(10);
-  await expect(rows(v).first()).toHaveText(/^04\.11\.\s*Feuerbach E2\s*gegen SV Beispielhausen · Ende\s*2:2$/);
-  await expect(rows(v).nth(1)).toHaveText(/^31\.10\.\s*Feuerbach E1\s*gegen TSV Musterstadt · Ende\s*1:1$/);
+  await expect(rows(v).first()).toHaveText(/^04\.11\.\s*Feuerbach E2\s*gegen SV Beispielhausen\s·\sEnde\s*2:2$/);
+  await expect(rows(v).nth(1)).toHaveText(/^31\.10\.\s*Feuerbach E1\s*gegen TSV Musterstadt\s·\sEnde\s*1:1$/);
 
   await filter(v, 'E1').click();
   await expect(vorbei(v).getByRole('heading', { level: 2 })).toHaveText('Vorbei · E1 · letzte 10');

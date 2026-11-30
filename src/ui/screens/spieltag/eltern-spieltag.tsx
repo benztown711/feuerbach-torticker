@@ -158,7 +158,9 @@ export function ElternSpieltag({
         <FilterLeiste teams={v.teams} value={v.filter} onPick={onFilter} />
         {v.empty && (
           <section class="spieltag-leer" data-testid="spieltag-leer">
-            <h2 class="spieltag-leer__title">{v.empty.title}</h2>
+            <h2 class={v.empty.next ? 'spieltag-leer__title spieltag-leer__title--ruhig' : 'spieltag-leer__title'}>
+              {v.empty.title}
+            </h2>
             {v.empty.next && (
               <div class="spieltag-leer__next" data-testid="naechstes-spiel">
                 <strong>{v.empty.next}</strong>

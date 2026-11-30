@@ -88,7 +88,7 @@ test('007 US1-S2 026 US5-S5 Endstand vom Samstag am Montag beim ersten Öffnen: 
   // 026 US5: ein Tag ohne Spiel zeigt "Heute kein Spiel", frühere Spiele stehen mit Datum unter "Vorbei"
   await expect(v.getByTestId('spieltag-leer')).toContainText('Heute kein Spiel');
   await expect(v.getByTestId('abschnitt-vorbei').getByTestId('zeile')).toHaveText(
-    /07\.11\.\s*Feuerbach E2\s*gegen TSV Musterstadt · Ende\s*2:1/,
+    /07\.11\.\s*Feuerbach E2\s*gegen TSV Musterstadt\s·\sEnde\s*2:1/,
   );
 });
 

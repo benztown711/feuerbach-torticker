@@ -43,6 +43,35 @@ export async function noHorizontalScroll(p: Page): Promise<void> {
   expect(scroll).toBeLessThanOrEqual(client);
 }
 
+/**
+ * Keine Zeile beginnt mit dem Trennpunkt "·": Jedes "·" steht in derselben Zeile wie das Zeichen davor (gemessen
+ * je Zeichen über die Rechtecke des Textes).
+ */
+export async function noLineStartsWithDot(l: Locator): Promise<void> {
+  const bad = await l.evaluateAll((els) => {
+    const out: string[] = [];
+    for (const el of els) {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let prevTop: number | null = null;
+      for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+        const range = document.createRange();
+        for (let i = 0; i < n.length; i++) {
+          const ch = n.data[i] as string;
+          if (/\s/.test(ch) && ch !== ' ') continue;
+          range.setStart(n, i);
+          range.setEnd(n, i + 1);
+          const top = range.getClientRects()[0]?.top;
+          if (top === undefined) continue;
+          if (ch === '·' && prevTop !== null && Math.abs(top - prevTop) > 2) out.push(el.textContent ?? '');
+          prevTop = top;
+        }
+      }
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
+}
+
 /** Höhe eines Elements (pt = CSS-Pixel). */
 export const height = async (l: Locator): Promise<number> => (await l.boundingBox())?.height ?? 0;
 

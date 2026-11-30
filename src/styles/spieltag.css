@@ -197,6 +197,12 @@
   font-size: 18px;
 }
 
+.spieltag-leer__title--ruhig {
+  color: var(--color-ink-muted);
+  font-size: 16px;
+  font-weight: 400;
+}
+
 .spieltag-leer__text {
   margin: 0;
   color: var(--color-ink-muted);
@@ -520,7 +526,7 @@
   stroke-linejoin: round;
 }
 
-/* Trennpunkt am Anfang des Folgesegments, nie hängend am Zeilenende. */
+/* Folgesegmente brechen nicht um; der Trennpunkt davor hängt am Segment davor (nie am Zeilenanfang). */
 .zeile__seg {
   white-space: nowrap;
 }

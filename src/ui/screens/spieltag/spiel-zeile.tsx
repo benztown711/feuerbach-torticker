@@ -29,22 +29,17 @@ function Chevron() {
 }
 
 /**
- * Segmente "gegen X · in 10 Min · niemand tickert": jedes Folgesegment beginnt mit dem Trennpunkt und bricht nicht
- * um, damit kein Punkt am Zeilenende hängt.
+ * Segmente "gegen X · in 10 Min · niemand tickert": Der Trennpunkt hängt mit festem Leerzeichen am Ende des Segments
+ * davor, damit keine Zeile mit "·" beginnt; Folgesegmente brechen nicht um ("in 10 Min" bleibt zusammen).
  */
 function Segments({ parts }: { parts: ComponentChildren[] }) {
   return (
     <>
       {parts.map((p, i) => (
         <Fragment key={i}>
-          {i === 0 ? (
-            <span>{p}</span>
-          ) : (
-            <>
-              {' '}
-              <span class="zeile__seg">· {p}</span>
-            </>
-          )}
+          {i > 0 && ' '}
+          {i === 0 ? <span>{p}</span> : <span class="zeile__seg">{p}</span>}
+          {i < parts.length - 1 && '\u00a0·'}
         </Fragment>
       ))}
     </>

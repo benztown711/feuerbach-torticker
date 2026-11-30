@@ -16,6 +16,7 @@ import type { FakeRelay } from './relay';
 import {
   abschnitt,
   noHorizontalScroll,
+  noLineStartsWithDot,
   parentTrainer,
   planGame,
   schmal,
@@ -100,6 +101,10 @@ test('026 US5-S1 US5-S5 US5-S8 Mittwoch, Filter "E2": Block mit nächstem Spiel,
   await expect(nextGame(v)).toContainText('Feuerbach E2 gegen SKV Rutesheim · Heimspiel');
   await expect(abschnitt(v, 'jetzt')).toHaveCount(0);
   await expect(abschnitt(v, 'gleich')).toHaveCount(0);
+  // "Nächstes Spiel" ist die Hauptzeile, "Heute kein Spiel für E2" steht ruhiger darüber
+  const weight = (l: ReturnType<typeof v.locator>) => l.evaluate((e) => Number(getComputedStyle(e).fontWeight));
+  expect(await weight(leer(v).getByRole('heading', { level: 2 }))).toBeLessThan(500);
+  expect(await weight(nextGame(v).locator('strong'))).toBeGreaterThanOrEqual(700);
 
   // S5: frühere Spiele mit Datum, Titel je Filter, Ergebnis rechts, neueste zuerst
   const vorbei = abschnitt(v, 'vorbei');
@@ -348,11 +353,14 @@ test('026 US5 FR-W29 Block und Zeilen bei 320 pt und 200 % ohne waagrechtes Scro
   ]);
   const v = await openViewer(newDevice, relay, links);
   await chip(v, 'E2').click();
+  await chip(v, 'all').click();
   for (const size of [schmal, zoom200]) {
     await size(v);
     await noHorizontalScroll(v);
     await expect(nextGame(v)).toBeVisible();
     await expect(zeile(v, 'E2').first()).toBeVisible();
+    // keine Zeile beginnt mit dem Trennpunkt "·" (z. B. "· Ende")
+    await noLineStartsWithDot(abschnitt(v, 'vorbei').getByTestId('zeile-detail'));
   }
 });
 
