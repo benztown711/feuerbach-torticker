@@ -392,9 +392,11 @@
   width: 100%;
 }
 
-/* Mit Erklärung (Spec 028): linksbündig lesen, die Beschriftung bleibt oben. */
+/* Mit Erklärung (Spec 028): Beschriftung und Erklärung linksbündig untereinander, die Spalte füllt den Knopf. */
 .spielmenue__item--detail {
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
+  padding-block: var(--space-2);
   text-align: left;
 }
 
@@ -402,6 +404,7 @@
   color: var(--color-ink-muted);
   font-size: 14px;
   font-weight: 400;
+  line-height: 20px;
 }
 
 .torliste {
