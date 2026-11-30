@@ -5,6 +5,7 @@ import {
   endLabel,
   formatClockTime,
   onDashboard,
+  shortDay,
   startOf,
   stateOf,
   versus,
@@ -12,17 +13,23 @@ import {
   type BoardEntry,
   type GameState,
   type GoalLine,
+  type PlanRow,
 } from './live-board';
 import { DEFAULT_LIVE_TITLE } from './live-spieltag';
 import type { LiveGameSnapshot } from './live-snapshot';
+import { compareEntries, formatPlanDate } from './plan';
 import { beginsText, tafelOf, tafelTicker, tickerOf, type TafelData, type TafelTicker } from './tafel';
 import { shortTeamName } from './team-name';
 import type { PlanEntry, Side } from './types';
 
 /**
- * Spec 026 US1 bis US3 (R-W3): Ansichtsmodell des Eltern-Spieltags je Spiel: "Jetzt" (Tafeln), "Gleich" (Zeilen
- * vor dem Anpfiff) und "Vorbei" (heute beendete Spiele). Quelle ist der vorhandene `Board`, nichts Neues im Dienst.
+ * Spec 026 US1 bis US7 (R-W3): Ansichtsmodell des Eltern-Spieltags je Spiel: "Jetzt" (Tafeln), "Gleich" (Zeilen
+ * vor dem Anpfiff) und "Vorbei" (heute beendete und frühere Spiele), Filter je Mannschaft (US4), Zustand ohne Spiel
+ * und "Nächstes Spiel" (US5). Quelle ist der vorhandene `Board`, nichts Neues im Dienst.
  */
+
+/** US4: Vorgabe des Filters, alle Mannschaften. */
+export const FILTER_ALL = 'all';
 
 export interface SoonRow {
   /** Schlüssel der Zeile: Planspiel- bzw. Spiel-ID. */
@@ -48,15 +55,32 @@ export interface SoonRow {
 export interface PastRow {
   team: string;
   gameId: string;
-  /** Anpfiffzeit "10:45". */
+  /** Heute die Anpfiffzeit "10:45", früher das Datum "07.11." (FR-W15). */
   lead: string;
-  /** "Feuerbach E1". */
+  /** "Feuerbach E1"; mit Filter "gegen TSV Weilimdorf" (US5-S5). */
   title: string;
-  /** "gegen TSV Weilimdorf · Ende", "… · Ende i. E. 4:3". */
+  /** "gegen TSV Weilimdorf · Ende", "… · Ende i. E. 4:3"; mit Filter nur "Ende", "Ende i. E. 4:3". */
   detail: string;
   /** Ergebnis aus Sicht der Mannschaft, "1:0". */
   result: string;
   today: boolean;
+}
+
+/** FR-W26, US1-S12, US5: Zustand ohne laufendes oder bevorstehendes Spiel heute. */
+export interface EmptyState {
+  /** "Heute kein Spiel [für E2]", "Heute kein weiteres Spiel [für E2]". */
+  title: string;
+  /** Satz unter dem Titel: "Sobald ein Trainer …" (nichts bekannt) bzw. "Kein weiteres Spiel im Spielplan."; sonst `null`. */
+  text: string | null;
+  /** "Nächstes Spiel: Sa, 14.11. · 10:00" (ohne Anstoß ohne Zeit). */
+  next: string | null;
+  /** "Feuerbach E2 gegen SKV Rutesheim · Heimspiel". */
+  nextMatch: string | null;
+}
+
+/** US5-S7: Abschnitt "Spielplan", Tage ab morgen. */
+export interface SpielplanView {
+  days: { date: string; head: string; rows: PlanRow[] }[];
 }
 
 export interface NowGame {
@@ -69,14 +93,21 @@ export interface NowGame {
 export interface SpieltagView {
   /** "Sa, 07.11."; Titel nur, wenn ihn die Trainer geändert haben (F6). */
   head: { date: string; title: string | null };
+  /** Mannschaften des Spieltags in ihrer Reihenfolge (Leiste des Filters). */
   teams: string[];
+  /** US4: gewählte Mannschaft oder `FILTER_ALL`; unbekannt oder bei nur einer Mannschaft `FILTER_ALL`. */
+  filter: string;
   now: NowGame[];
-  /** Ab zwei laufenden Spielen kompakt (F11). */
+  /** Ab zwei sichtbaren laufenden Spielen kompakt (F11). */
   compact: boolean;
   soon: SoonRow[];
+  /** Heute beendete Spiele, aufgefüllt mit früheren bis 10 Zeilen (F13). */
   past: PastRow[];
-  /** US1-S12: weder heute noch später ein Spiel. */
-  empty: null | { title: string; text: string };
+  /** "Vorbei" bzw. mit Filter "Vorbei · E2 · letzte 10" (FR-W16). */
+  pastTitle: string;
+  /** Nichts läuft und nichts steht bevor (FR-W26). */
+  empty: null | EmptyState;
+  spielplan: SpielplanView;
   /** Spiele für Tor-Hinweise (Tab-Titel, Ansage, Vibration, Ton). */
   alerts: { gameId: string; goals: GoalLine[]; updatedAt: number }[];
   retired: boolean;
@@ -85,6 +116,8 @@ export interface SpieltagView {
 export interface SpieltagOptions {
   /** Spiele, die dieses Handy sendet (Spec 024). */
   own: readonly string[];
+  /** US4: gemerkte Wahl (Kürzel oder `FILTER_ALL`). */
+  filter?: string;
   timeZone?: string;
 }
 
@@ -93,6 +126,8 @@ const MINUTE_MS = 60_000;
 const TICK_MS = 30 * MINUTE_MS;
 /** FR-W14: bis so viele Minuten vor dem Anstoß nennt die Zeile "in <n> Min". */
 const SOON_MINUTES = 59;
+/** F13: "Vorbei" zeigt insgesamt so viele Zeilen (heutige immer vollständig). */
+const PAST_ROWS = 10;
 
 /** US5-S9: "Sa, 07.11.", immer deutsch, ohne Jahr. */
 export function formatShortDay(ms: number, timeZone?: string): string {
@@ -170,6 +205,7 @@ function soonRows(
   board: Board,
   states: GameState[],
   teams: string[],
+  inScope: (team: string) => boolean,
   serverNow: number,
   opts: SpieltagOptions,
 ): SoonRow[] {
@@ -197,7 +233,9 @@ function soonRows(
       };
     });
   const planned = board.plan
-    .filter((e) => onDashboard(e) && e.date === today && teams.includes(e.team) && !planUsed(board, e))
+    .filter(
+      (e) => onDashboard(e) && e.date === today && teams.includes(e.team) && inScope(e.team) && !planUsed(board, e),
+    )
     .map((e): SoonRow => {
       const at = plannedAt(e, serverNow, opts.timeZone);
       const t = planTeam(board, e);
@@ -230,26 +268,82 @@ function soonRows(
   });
 }
 
-function pastRow(st: GameState, timeZone?: string): PastRow {
+/** FR-W15, US5-S5: Zeile eines beendeten Spiels; mit Filter steht der Gegner als Titel (die Mannschaft ist bekannt). */
+function pastRow(st: GameState, filtered: boolean, timeZone?: string): PastRow {
   const s = st.entry.snap;
   return {
     team: s.team,
     gameId: s.gameId,
-    lead: formatClockTime(startOf(st.entry), timeZone),
-    title: s.own,
-    detail: `${snapVersus(s)} · ${endText(s)}`,
+    lead: st.today ? formatClockTime(startOf(st.entry), timeZone) : shortDay(startOf(st.entry), timeZone),
+    title: filtered ? snapVersus(s) : s.own,
+    detail: filtered ? endText(s) : `${snapVersus(s)} · ${endText(s)}`,
     result: `${count(s, 'own')}:${count(s, 'opp')}`,
-    today: true,
+    today: st.today,
   };
 }
 
-/** Spec 026 US1 bis US3: Spieltag der Eltern (R-W3). */
+/** US5-S1, US5-S2: das früheste kommende, nicht abgesagte Planspiel (ab morgen). */
+function nextPlan(board: Board, today: string, teams: string[], inScope: (team: string) => boolean): PlanEntry | null {
+  return (
+    board.plan
+      .filter((e) => onDashboard(e) && !e.cancelled && e.date > today && teams.includes(e.team) && inScope(e.team))
+      .sort(compareEntries)[0] ?? null
+  );
+}
+
+/** FR-W26: Block ohne laufendes oder bevorstehendes Spiel heute. */
+function emptyState(
+  board: Board,
+  e: { next: PlanEntry | null; done: boolean; known: boolean; filter: string; teams: string[] },
+): EmptyState {
+  const title = `Heute kein ${e.done ? 'weiteres ' : ''}Spiel${e.filter === FILTER_ALL ? '' : ` für ${e.filter}`}`;
+  if (e.next) {
+    const day = formatPlanDate(e.next.date).replace(' ', ', ');
+    return {
+      title,
+      text: null,
+      next: `Nächstes Spiel: ${day}${e.next.time ? ` · ${e.next.time}` : ''}`,
+      nextMatch: `${planTeam(board, e.next).name} ${versus(e.next)} · ${e.next.venue === 'home' ? 'Heimspiel' : 'Auswärtsspiel'}`,
+    };
+  }
+  const who = e.filter === FILTER_ALL ? e.teams : [e.filter];
+  const text = e.known
+    ? 'Kein weiteres Spiel im Spielplan.'
+    : `Sobald ein Trainer ein Spiel${who.length > 0 ? ` von ${joinList(who, 'oder')}` : ''} anlegt, erscheint es hier.`;
+  return { title, text, next: null, nextMatch: null };
+}
+
+/** US5-S7: kommende Planspiele ab morgen je Datum, gefiltert (heute stehen sie unter "Gleich"). */
+function spielplanOf(board: Board, today: string, teams: string[], inScope: (team: string) => boolean): SpielplanView {
+  const days = new Map<string, PlanRow[]>();
+  const shown = board.plan.filter((e) => onDashboard(e) && e.date > today && teams.includes(e.team) && inScope(e.team));
+  for (const e of shown.sort(compareEntries)) {
+    const row: PlanRow = {
+      id: e.id,
+      lead: e.time ?? '–',
+      title: `${e.team} ${versus(e)}`,
+      detail: e.competition,
+      state: e.cancelled ? 'abgesagt' : '',
+      cancelled: e.cancelled,
+    };
+    days.set(e.date, [...(days.get(e.date) ?? []), row]);
+  }
+  return { days: [...days].map(([date, rows]) => ({ date, head: formatPlanDate(date), rows })) };
+}
+
+/** Spec 026 US1 bis US7: Spieltag der Eltern (R-W3). */
 export function spieltagView(board: Board, serverNow: number, opts: SpieltagOptions): SpieltagView {
   const tz = opts.timeZone;
   const plan = board.plan.filter(onDashboard);
   const teams = teamsOf(board, plan);
   const today = dayKey(serverNow, tz);
-  const states = board.games.filter((e) => teams.includes(e.snap.team)).map((e) => stateOf(e, serverNow, today, tz));
+  // US4-S4, US4-S5, F20: unbekannte Mannschaft oder nur eine Mannschaft gelten wie "Alle".
+  const filter =
+    opts.filter !== undefined && teams.length >= 2 && teams.includes(opts.filter) ? opts.filter : FILTER_ALL;
+  const inScope = (team: string): boolean => filter === FILTER_ALL || team === filter;
+  const states = board.games
+    .filter((e) => teams.includes(e.snap.team) && inScope(e.snap.team))
+    .map((e) => stateOf(e, serverNow, today, tz));
   const order = (a: GameState, b: GameState): number =>
     teams.indexOf(a.entry.snap.team) - teams.indexOf(b.entry.snap.team) || startOf(a.entry) - startOf(b.entry);
   const tafel = (e: BoardEntry): TafelData =>
@@ -265,27 +359,31 @@ export function spieltagView(board: Board, serverNow: number, opts: SpieltagOpti
         staleMinutes: silent >= 5 * MINUTE_MS ? Math.floor(silent / MINUTE_MS) : null,
       };
     });
-  const soon = soonRows(board, states, teams, serverNow, opts);
-  const finished = states
-    .filter((st) => st.group === 'finished' && st.today)
-    .sort((a, b) => startOf(b.entry) - startOf(a.entry));
-  const past = finished.map((st) => pastRow(st, tz));
+  const soon = soonRows(board, states, teams, inScope, serverNow, opts);
+  const newestFirst = (a: GameState, b: GameState): number => startOf(b.entry) - startOf(a.entry);
+  const finishedToday = states.filter((st) => st.group === 'finished' && st.today).sort(newestFirst);
+  const earlier = states.filter((st) => st.group === 'finished' && !st.today).sort(newestFirst);
+  // F13: heutige immer vollständig, aufgefüllt mit früheren Spielen auf 10 Zeilen.
+  const past = [...finishedToday, ...earlier.slice(0, Math.max(0, PAST_ROWS - finishedToday.length))].map((st) =>
+    pastRow(st, filter !== FILTER_ALL, tz),
+  );
+  const next = nextPlan(board, today, teams, inScope);
   const empty =
-    now.length + soon.length + past.length === 0
-      ? {
-          title: 'Heute kein Spiel',
-          text: `Sobald ein Trainer ein Spiel${teams.length > 0 ? ` von ${joinList(teams, 'oder')}` : ''} anlegt, erscheint es hier.`,
-        }
+    now.length + soon.length === 0
+      ? emptyState(board, { next, done: finishedToday.length > 0, known: past.length > 0, filter, teams })
       : null;
   const title = board.config?.title ?? null;
   return {
     head: { date: formatShortDay(serverNow, tz), title: title && title !== DEFAULT_LIVE_TITLE ? title : null },
     teams,
+    filter,
     now,
     compact: now.length >= 2,
     soon,
     past,
+    pastTitle: filter === FILTER_ALL ? 'Vorbei' : `Vorbei · ${filter} · letzte ${PAST_ROWS}`,
     empty,
+    spielplan: spielplanOf(board, today, teams, inScope),
     alerts: states
       .filter((st) => st.today)
       .map((st) => {
