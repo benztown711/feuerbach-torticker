@@ -114,7 +114,7 @@ Heute nutzt der Spielbildschirm die Konfiguration aus der Verbindung schon für 
 
 **Experiment** (Scratchpad, nicht im Repo): 019 US3-S4 nachgestellt (375 × 667, Karten, Wechsel und Lesezeichen an, drei Tore), ein Block von 56, 72 bzw. 88 px direkt unter die Kopfzeile eingefügt. Ergebnis: kein Seiten-Scroll (`scrollHeight` 667), beide Torzeilen ganz sichtbar, Tor-Knöpfe 150 px hoch, Unterkante bei 620, 636 bzw. 652 px. 019 US3-S5 (393 × 852): Tor-Bereich unverändert 281 px. Reserve bis zur Bildschirmkante ab 88 px Band nur noch 15 px.
 
-**Entscheidung**: Band bei Standardschrift höchstens 88 px hoch (Text links, Knopf rechts in einer Zeile, ab 200 % untereinander, US1-S13); Statuszeile höchstens 56 px (FR-F19). Die bestehenden Tests 019 US3-S4/S5 und `us2-layout-se.spec.ts` bleiben unverändert und müssen mit Band grün bleiben (kein Abschwächen). Die Meldebänder „wartet“ und „aus“ liegen im bestehenden Meldeplatz über den Tor-Knöpfen und brauchen keinen zusätzlichen Platz.
+**Entscheidung**: Band bei Standardschrift höchstens 88 px hoch (Text links, Knopf rechts in einer Zeile, ab 200 % untereinander, US1-S13); Statuszeile höchstens 64 pt (F23, Entscheidung Atti 30.11.2026; vorher 56 px) (FR-F19). Die bestehenden Tests 019 US3-S4/S5 und `us2-layout-se.spec.ts` bleiben unverändert und müssen mit Band grün bleiben (kein Abschwächen). Die Meldebänder „wartet“ und „aus“ liegen im bestehenden Meldeplatz über den Tor-Knöpfen und brauchen keinen zusätzlichen Platz.
 
 ## R-09 Bundle-Budget (Qualitätstor < 60 KB gzip)
 
@@ -138,3 +138,9 @@ Heute nutzt der Spielbildschirm die Konfiguration aus der Verbindung schon für 
 ## R-12 Kein Bedarf an neuen Abhängigkeiten
 
 Alles mit Bordmitteln (Preact, Web-APIs `navigator.onLine`, `localStorage`). Keine neue Laufzeit-Abhängigkeit, kein Eintrag nötig.
+
+## R-13 Nachgeladene Teile nach einem Fehlschlag (Review PR #113)
+
+**Befund** (CI WebKit, Traces): Schlägt der dynamische Import eines nachgeladenen Teils fehl (503 bzw. Abbruch), merkt sich WebKit den Fehlschlag unter der Adresse des Teils: weder ein erneutes `import()` noch ein Neuladen der Seite fragt ihn neu an (im ganzen Test nur eine Anfrage). Chromium fragt beim nächsten `import()` neu an. Im Betrieb liegen alle Teile im Precache des Service Workers (R-09), ein Fehlschlag ist also selten (z. B. unterbrochenes Update), auf echten iPhones aber ohne neue Adresse nicht mehr zu beheben.
+
+**Entscheidung**: Der erste Versuch bleibt der normale Import (ohne Query, Precache und offline wie bisher). Jeder weitere Versuch (automatisch alle 2 Sekunden und mit „Neu laden“) lädt den gebauten Teil unter neuer Adresse `<Teil>?r=<n>`; eine neue Adresse ist für WebKit ein neues Modul und eine neue Anfrage. Die Adresse des gebauten Teils schreibt ein kleines Build-Plugin in `chunk-map.json` (nicht im Precache, ein neuer Versuch braucht ohnehin Netz); fehlt die Liste (Entwicklung) oder das Netz, gilt wieder der normale Import. „Neu laden“ startet diesen Versuch sofort und lädt die Seite nicht neu. Der E2E-Test sperrt die erste Adresse dauerhaft (wie WebKit) und lässt nur die neue Adresse durch.

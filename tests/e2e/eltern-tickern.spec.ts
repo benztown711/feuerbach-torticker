@@ -106,7 +106,8 @@ test('024 US1-S1 US1-S2 US1-S3 US1-S4 US1-S5 US1-S6 026 US1-S11 US3-S1 US3-S8 Pa
 
   // S5: wie bei Trainern, aber ohne Navigation und ohne "Nicht live senden"; Kader zum Antippen (2B)
   await expect(p.getByTestId('nav')).toHaveCount(0);
-  await expect(p.getByTestId('parent-as')).toContainText('Du tickerst als Paul');
+  // Spec 025 US2-S1: die Statuszeile ersetzt "Du tickerst als Paul · live"
+  await expect(p.getByTestId('ticker-status-line2')).toContainText('du tickerst als Paul');
   await p.getByTestId('btn-kickoff').click();
   await p.clock.runFor(2 * MIN);
   await p.getByTestId('btn-goal-own').click();
@@ -222,7 +223,7 @@ test('024 US2-S1 US2-S2 US2-S3 US2-S4 US2-S5 026 US2-S12 Anna übernimmt von Pau
   await expect(p.getByTestId('live-handed-over')).toContainText(
     'Anna tickert jetzt E2. Hier wird nur noch lokal erfasst.',
   );
-  await expect(p.getByTestId('parent-as')).toContainText('Nur noch lokal erfasst');
+  await expect(p.getByTestId('ticker-status-line1')).toHaveText('Nur noch lokal erfasst');
 });
 
 test('024 US2-S6 zweites Handy startet später: "Paul tickert bereits." mit Zuschauen', async ({
@@ -347,12 +348,11 @@ test('024 US4-S1 US4-S2 US4-S3 US4-S4 026 US2-S16 Trainer schaltet "Eltern dürf
   await expect(page.getByTestId('parent-allow-E2')).toHaveAttribute('aria-checked', 'false');
   await settle(page);
 
-  // S3: Pauls Handy erfasst nur noch lokal
+  // S3: Pauls Handy erfasst nur noch lokal; Spec 025 F18, US4-S1, US4-S2: Rang 2 und Band statt des Hinweises
   await settle(p);
-  await expect(p.getByTestId('live-handed-over')).toContainText(
-    'Die Trainer haben das Tickern für Eltern ausgeschaltet. Hier wird nur noch lokal erfasst.',
-  );
-  await expect(p.getByTestId('parent-as')).toContainText('Nur noch lokal erfasst');
+  await expect(p.getByTestId('ticker-status-line1')).toHaveText('Deine Tore erscheinen nicht im Spieltag.');
+  await expect(p.getByTestId('ticker-status-line2')).toHaveText('Eltern-Tickern ist für E2 aus');
+  await expect(p.getByTestId('ticker-band')).toContainText('Eltern-Tickern für E2 ist aus. Sprich einen Trainer an.');
 
   // S2: weitere Tore von Paul ändern das Dashboard nicht; den Kader gibt es nicht mehr; keine Ticker-Knöpfe für E2
   await p.getByTestId('btn-goal-own').click();

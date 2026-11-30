@@ -49,6 +49,11 @@ function fakeDeps() {
       opts?.onMessage({ seq: ++seq, time, message: JSON.stringify(s) });
       await new Promise((r) => setTimeout(r, 0));
     },
+    /** `hello` des Dienstes (Serverzeit), danach sind die gespeicherten Meldungen geprüft. */
+    hello: async () => {
+      opts?.onServerTime?.((T0 + 2 * 60_000) / 1000);
+      await new Promise((r) => setTimeout(r, 0));
+    },
     sendRaw: async (message: string) => {
       opts?.onMessage({ seq: ++seq, time: (T0 + 60_000) / 1000, message });
       await new Promise((r) => setTimeout(r, 0));
@@ -115,6 +120,32 @@ describe('006 US6 Mithören', () => {
     expect(taken).toHaveBeenCalledTimes(2);
     w.stop();
     expect(f.stop).toHaveBeenCalled();
+  });
+});
+
+describe('025 US2 Echo im Spielbildschirm (research.md R-01)', () => {
+  const hooks = { team: () => 'E1', current: () => null, onTakenOver: () => undefined };
+
+  it('loaded: erst wahr, wenn "hello" samt Meldungen geprüft ist (Konfiguration bekannt)', async () => {
+    const f = fakeDeps();
+    const w = watchGame(live, hooks, f.deps);
+    expect(w.loaded()).toBe(false);
+    await f.send(snap());
+    expect(w.loaded()).toBe(false);
+    await f.hello();
+    expect(w.loaded()).toBe(true);
+    w.stop();
+  });
+
+  it('entry: Stand dieses Spiels nach dem Filter, je Spiel und Mannschaft', async () => {
+    const f = fakeDeps();
+    const w = watchGame(live, hooks, f.deps);
+    expect(w.entry('eigen', 'E1')).toBeNull();
+    await f.send(snap({ gameId: 'eigen', team: 'E1', sentAt: T0 + 61_000 }));
+    expect(w.entry('eigen', 'E1')?.snap.sentAt).toBe(T0 + 61_000);
+    expect(w.entry('eigen', 'E2')).toBeNull();
+    expect(w.entry('fremd', 'E1')).toBeNull();
+    w.stop();
   });
 });
 

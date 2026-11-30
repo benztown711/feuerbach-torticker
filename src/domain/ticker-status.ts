@@ -1,4 +1,6 @@
 import { homeAway, scorerLabel } from './goals';
+import type { Ticker } from './live-parent';
+import { buildSnapshot } from './live-snapshot';
 import { shortTeamName } from './team-name';
 import type { Game, Goal, Player } from './types';
 
@@ -10,8 +12,8 @@ import type { Game, Goal, Player } from './types';
 /** FR-F02: Band; FR-F06: kleine Kennzeichnung bei bewusst lokalem Spiel; sonst nichts. */
 export type LocalKind = 'local' | 'localChosen' | 'none';
 
-/** FR-F05: Marke an einem Tor (in PR 2 kommen die Marken der Statuszeile dazu). */
-export type GoalMark = 'nur hier';
+/** FR-F05, FR-F21: Marke an einem Tor (Statusmodell, "Zustand je Tor"). */
+export type GoalMark = 'nur hier' | 'wartet' | 'gesendet' | 'sichtbar' | 'nicht sichtbar';
 
 export const LOCAL_SENTENCE = 'Nur auf diesem Handy.';
 /** Wortlaut des Bands (fett, Rest) und der kleinen Kennzeichnung; gemeinsam für Band und Rückfall-Band. */
@@ -76,4 +78,158 @@ export function localMarks(game: Game, kind: LocalKind): Record<string, GoalMark
   if (kind !== 'local') return marks;
   for (const g of game.goals) if (g.deletedAt === null) marks[g.id] = 'nur hier';
   return marks;
+}
+
+/* ---------- PR 2: Ticker-Status in zwei Stufen (US2 bis US4, data-model.md) ---------- */
+
+/** Bestätigungs-Eintrag des Senders je Spiel (`torticker-ack:<gameId>`, research.md R-03, R-05). */
+export interface AckRecord {
+  /** Inhaltsschlüssel des zuletzt bestätigten Stands (`tickerKey`). */
+  key: string;
+  /** Sendezeit der ersten Bestätigung dieses Inhalts; Herzschlag und Wiederholung ändern sie nicht (F16). */
+  firstAt: number;
+  /** Lokale Zeit dieser ersten Bestätigung (Start der 20-Sekunden-Grenze). */
+  ackAt: number;
+  /** Kennungen der nicht entfernten Tore im bestätigten Stand. */
+  goals: string[];
+  /** Bestätigter Stand Heim:Gast (S). */
+  score: [number, number];
+  /** Tor-Kennungen des zuletzt im Spieltag gesehenen Stands (F4, F5). */
+  seenGoals: string[];
+  /** Lokale Zeit des ersten Echos des aktuellen Inhalts (Start von "eben bestätigt"). */
+  seenAt: number | null;
+  /** Letzte Änderung (Aufräumen nach 48 Stunden). */
+  at: number;
+}
+
+const liveGoals = (game: Game): Goal[] => game.goals.filter((g) => g.deletedAt === null);
+
+/**
+ * Inhaltsschlüssel eines Spiels, wie es gesendet würde, ohne Sendezeit und ohne Namen (die liest der Sender aus dem
+ * Kader, der sich ohne neue Sendung ändern kann); Torschützen und Vorlagen als Verweis. Gemerkte Signale, "zuletzt
+ * geteilt" und Lesezeichen gehören nicht zum Stand und ändern ihn nicht (F16).
+ */
+export function tickerKey(game: Game, team: string): string {
+  const refs = liveGoals(game).map((g) => [g.scorer, g.assist ?? null]);
+  return JSON.stringify([buildSnapshot(game, [], team, 0), refs]);
+}
+
+/** Neuer Bestätigungs-Eintrag für den Stand `game` mit Inhalt `key`; gesehene Tore bleiben. */
+export function ackRecord(game: Game, key: string, firstAt: number, now: number, prev: AckRecord | null): AckRecord {
+  const own = { own: 0, opp: 0 };
+  for (const g of liveGoals(game)) own[g.side] += 1;
+  const { home, away } = homeAway(game.venue, own);
+  return {
+    key,
+    firstAt,
+    ackAt: now,
+    goals: liveGoals(game).map((g) => g.id),
+    score: [home, away],
+    seenGoals: prev?.seenGoals ?? [],
+    seenAt: null,
+    at: now,
+  };
+}
+
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isIds = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
+
+/** Gemerkter Eintrag aus `localStorage`; Unvollständiges fällt weg. */
+export function parseAck(text: string | null): AckRecord | null {
+  if (text === null) return null;
+  let v: unknown;
+  try {
+    v = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (typeof v !== 'object' || v === null) return null;
+  const r = v as Record<string, unknown>;
+  const score = r.score;
+  const ok =
+    typeof r.key === 'string' &&
+    isNum(r.firstAt) &&
+    isNum(r.ackAt) &&
+    isNum(r.at) &&
+    isIds(r.goals) &&
+    isIds(r.seenGoals) &&
+    Array.isArray(score) &&
+    score.length === 2 &&
+    isNum(score[0]) &&
+    isNum(score[1]) &&
+    (r.seenAt === null || isNum(r.seenAt));
+  return ok ? (r as unknown as AckRecord) : null;
+}
+
+/** Eingabe der Statusberechnung (data-model.md `TickerInput`). */
+export interface TickerInput {
+  game: Game;
+  device: 'parent' | 'trainer' | 'none';
+  /** Dieses Handy sendet das Spiel (Mannschaft im Spieltag, nicht "Nicht live senden", nicht übernommen). */
+  sending: boolean;
+  /** Kurzlabel der Mannschaft im Spieltag (auch ausgeschaltet), sonst null. */
+  team: string | null;
+  handedOver: boolean;
+  handedBy: Ticker | null;
+  /** In dieser Sitzung vom Dienst erhalten? Eltern: erlaubt oder aus; Trainer immer erlaubt, sobald geladen. */
+  config: 'unknown' | 'allowed' | 'off';
+  /** Eltern: Mannschaft laut gemerkter Konfiguration aus (R-04a). */
+  rememberedOff: boolean;
+  online: boolean;
+  pending: { key: string; since: number } | null;
+  ack: AckRecord | null;
+  /** Sendezeit des Stands dieses Spiels im Spieltag dieses Handys (eigenes Echo). */
+  echoAt: number | null;
+  currentKey: string;
+  tickerName: string;
+  now: number;
+}
+
+export type TickerRank = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+/** Ausgabe (data-model.md `TickerView`). */
+export interface TickerView {
+  kind: 'local' | 'localChosen' | 'status' | 'none';
+  rank: TickerRank | null;
+  line1: string;
+  line2: string;
+  tone: 'alert' | 'neutral';
+  marks: Record<string, GoalMark>;
+  sentence: string;
+  /** FR-F30: nur noch "Eltern-Tickern … ist aus" (FR-F27: wartende Tore meldet allein die Statuszeile). */
+  band: 'off' | null;
+  waiting: number;
+  /** FR-F27: Zusatz für die einzeilige Statuszeile bei geringer Höhe ("· 1 Tor wartet"), sonst leer. */
+  short: string;
+  /** Rang 7 oder 2: nach dem Schlusspfiff darf die Verbindung enden (R-03). */
+  settled: boolean;
+  announce: 'polite' | 'assertive';
+  /** Echo des bestätigten Stands bei bekannter Konfiguration gesehen (der Sender merkt sich die gesehenen Tore). */
+  seen: boolean;
+  /** Mannschaft für die Wortlaute der Bänder. */
+  team: string;
+}
+
+/**
+ * FR-F01 bis FR-F06: Ansicht ohne Statuszeile (Band, kleine Kennzeichnung oder nichts). Gilt auch, solange der
+ * nachgeladene Teil mit `tickerView` fehlt: das Band eines lokalen Spiels steht dann trotzdem (nie still).
+ */
+export function localView(game: Game, sends: boolean, team: string): TickerView {
+  const kind = localKind({ game, sends });
+  return {
+    kind,
+    rank: null,
+    line1: '',
+    line2: '',
+    tone: 'neutral',
+    marks: localMarks(game, kind),
+    sentence: localSentence(kind),
+    band: null,
+    waiting: 0,
+    short: '',
+    settled: false,
+    announce: 'polite',
+    seen: false,
+    team,
+  };
 }
