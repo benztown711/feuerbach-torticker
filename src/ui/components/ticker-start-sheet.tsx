@@ -95,9 +95,10 @@ export function TickerStartSheet(p: TickerStartProps) {
           {title}
         </h2>
         {form && (
-          <form class="ticker-start__form" onSubmit={submit}>
+          <form class="ticker-start__form" id="ticker-start-form" onSubmit={submit}>
+            {/* Design-Check: kurze Beschriftung, die Klammer als eigene Zeile; der zugängliche Name bleibt ganz. */}
             <label class="ticker-start__label" for="ticker-start-name">
-              Dein Vorname (sehen alle, nicht den deines Kindes)
+              Dein Vorname <span class="ticker-start__hint">(sehen alle, nicht den deines Kindes)</span>
             </label>
             <div class="ticker-start__field">
               <input
@@ -134,49 +135,55 @@ export function TickerStartSheet(p: TickerStartProps) {
                 {p.error}
               </p>
             )}
+          </form>
+        )}
+        {k === 'off' && <p class="sheet__subtitle">Sprich einen Trainer an.</p>}
+        {k === 'busy' && <p class="sheet__subtitle">Meist reicht Zuschauen.</p>}
+        {/* Design-Check: Hauptknopf und "Abbrechen" stehen am Blattende fest, auch mit Tastatur bzw. großer Schrift. */}
+        <div class="ticker-start__foot">
+          {form && (
             <button
               type="submit"
+              form="ticker-start-form"
               class="btn ticker-start__go"
               data-testid="ticker-go"
               disabled={k !== 'form' || !check.ok}
             >
               {k === 'starting' ? 'Wird gestartet …' : 'Los geht’s'}
             </button>
-          </form>
-        )}
-        {k === 'off' && <p class="sheet__subtitle">Sprich einen Trainer an.</p>}
-        {k === 'busy' && <p class="sheet__subtitle">Meist reicht Zuschauen.</p>}
-        {k === 'busy' && (
-          <button type="button" class="btn ticker-start__go" data-testid="ticker-busy-watch" onClick={p.onWatch}>
-            Zuschauen
-          </button>
-        )}
-        {k === 'busy' && p.onNew && (
-          <button type="button" class="btn btn--secondary btn--tall" data-testid="ticker-busy-new" onClick={p.onNew}>
-            Trotzdem neues Spiel
-          </button>
-        )}
-        {(k === 'off' || k === 'gone') && (
-          <button
-            type="button"
-            class="btn ticker-start__go"
-            data-testid={k === 'off' ? 'ticker-off-ok' : 'ticker-gone-ok'}
-            onClick={p.onCancel}
-          >
-            OK
-          </button>
-        )}
-        {k !== 'off' && k !== 'gone' && (
-          <button
-            type="button"
-            class="btn btn--quiet btn--tall"
-            data-testid="ticker-cancel"
-            disabled={k === 'starting'}
-            onClick={p.onCancel}
-          >
-            Abbrechen
-          </button>
-        )}
+          )}
+          {k === 'busy' && (
+            <button type="button" class="btn ticker-start__go" data-testid="ticker-busy-watch" onClick={p.onWatch}>
+              Zuschauen
+            </button>
+          )}
+          {k === 'busy' && p.onNew && (
+            <button type="button" class="btn btn--secondary btn--tall" data-testid="ticker-busy-new" onClick={p.onNew}>
+              Trotzdem neues Spiel
+            </button>
+          )}
+          {(k === 'off' || k === 'gone') && (
+            <button
+              type="button"
+              class="btn ticker-start__go"
+              data-testid={k === 'off' ? 'ticker-off-ok' : 'ticker-gone-ok'}
+              onClick={p.onCancel}
+            >
+              OK
+            </button>
+          )}
+          {k !== 'off' && k !== 'gone' && (
+            <button
+              type="button"
+              class="btn ticker-start__cancel"
+              data-testid="ticker-cancel"
+              disabled={k === 'starting'}
+              onClick={p.onCancel}
+            >
+              Abbrechen
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

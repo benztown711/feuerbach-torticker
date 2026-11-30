@@ -315,10 +315,13 @@ test('027 US2-S12 SC-027-05 SC-027-06 iPhone SE ohne Scrollen, mit Tastatur, 64 
 
   // offene Tastatur (375 × 407), Name leer: Feld und "Los geht’s" sichtbar
   await p.setViewportSize({ width: 375, height: 407 });
+  await p.getByTestId('ticker-start-name').focus();
   for (const id of ['ticker-start-name', 'ticker-go']) expect(await inView(p, p.getByTestId(id)), id).toBe(true);
 
   // 200 %: kein Wort bricht mitten im Wort
   await zoom200(p);
   await noMidWordBreak(sheet(p).locator('h2, label, p, button'));
-  await expect(p.getByTestId('ticker-go')).toBeVisible();
+  // Design-Check P1: das Blatt scrollt, "Los geht’s" bleibt am Blattende sichtbar
+  await p.getByTestId('ticker-start-name').focus();
+  expect(await inView(p, p.getByTestId('ticker-go'))).toBe(true);
 });

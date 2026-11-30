@@ -28,9 +28,18 @@
 
 .ticker-start__label {
   color: var(--color-ink);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
-  line-height: 20px;
+  line-height: 22px;
+}
+
+/* Design-Check P1: die Klammer als eigene Hilfszeile, mindestens 16 px. */
+.ticker-start__hint {
+  display: block;
+  color: var(--color-ink-muted);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 21px;
 }
 
 .ticker-start__field {
@@ -50,9 +59,10 @@
   right: var(--space-2);
   padding: 2px var(--space-2);
   border-radius: var(--radius-sm);
-  background: var(--color-tonal);
+  border: 1px solid var(--color-rot-text);
+  background: var(--color-rot-hell);
   color: var(--color-ink);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   pointer-events: none;
 }
@@ -73,8 +83,8 @@
   border-radius: var(--radius-sm);
   background: var(--color-tonal);
   color: var(--color-ink);
-  font-size: 14px;
-  line-height: 19px;
+  font-size: 16px;
+  line-height: 22px;
 }
 
 .ticker-start__go,
@@ -88,8 +98,25 @@
   font-weight: 700;
 }
 
-.ticker-start .btn--quiet {
+/* Design-Check P1: Hauptknopf am Blattende fest (das Blatt scrollt bei großer Schrift bzw. offener Tastatur). */
+.ticker-start__foot {
+  position: sticky;
+  bottom: calc(-1 * (var(--space-6) + env(safe-area-inset-bottom)));
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 calc(-1 * var(--space-4)) calc(-1 * (var(--space-6) + env(safe-area-inset-bottom)));
+  padding: var(--space-2) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  background: var(--color-card);
+}
+
+/* "Abbrechen" als ruhiger Textknopf ohne Fläche, Ziel weiter mindestens 64 pt. */
+.ticker-start__cancel {
   width: 100%;
+  min-height: 64px;
+  border-color: transparent;
+  background: none;
+  color: var(--color-ink);
+  font-weight: 700;
 }
 
 /* ---------- Freie Spielseite (US1): Block scrollt, Hauptknopf steht unten fest ---------- */
@@ -97,10 +124,7 @@
 .free-game {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-4);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--color-card);
+  padding: 0 var(--space-1);
 }
 
 .free-game__title {
