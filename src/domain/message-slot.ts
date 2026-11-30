@@ -1,11 +1,11 @@
 /**
  * Spec 019 FR-A03, FR-A04 (research.md R-A1): Der Spielbildschirm hat genau einen Meldeplatz.
  * Aus den offenen Meldungen wird höchstens eine gezeigt, dazu höchstens ein kurzer Hinweis.
- * Spec 025 FR-F27, FR-F30: Die Bänder "<n> Tor wartet" und "Eltern-Tickern … ist aus" stehen im selben Platz, solange
+ * Spec 025 FR-F27, FR-F30: Das Band "Eltern-Tickern … ist aus" steht im selben Platz, solange
  * keine Meldung und kein kurzer Hinweis Vorrang hat (US4-S2).
  */
 export type SlotMessage = 'goal' | 'entry' | 'mark' | 'event' | 'reshare';
-export type SlotHint = 'handedOver' | 'shareResult' | 'doubleTap' | 'parentOff' | 'waiting';
+export type SlotHint = 'handedOver' | 'shareResult' | 'doubleTap' | 'parentOff';
 
 export interface SlotInput {
   /** Tor, das noch rückgängig gemacht werden kann (10 s). */
@@ -26,8 +26,6 @@ export interface SlotInput {
   shareResult: boolean;
   /** Zweiter Tipp in der Doppeltipp-Sperre. */
   doubleTap: boolean;
-  /** Spec 025 FR-F27: Tore warten auf Netz bzw. auf den Dienst. */
-  waiting: boolean;
   /** Spec 025 FR-F30: Eltern-Tickern für die Mannschaft ist aus (Rang 2). */
   parentOff: boolean;
 }
@@ -50,8 +48,8 @@ export function messageSlot(s: SlotInput): Slot {
             : s.reshare
               ? 'reshare'
               : null;
-  // Die Bänder stehen, solange der Zustand gilt; eine Meldung (z. B. "Tor …, Rückgängig") hat Vorrang.
-  const band: SlotHint | null = message !== null ? null : s.parentOff ? 'parentOff' : s.waiting ? 'waiting' : null;
+  // Das Band steht, solange der Zustand gilt; eine Meldung (z. B. "Tor …, Rückgängig") hat Vorrang.
+  const band: SlotHint | null = message !== null ? null : s.parentOff ? 'parentOff' : null;
   const hint: SlotHint | null = s.handedOver
     ? 'handedOver'
     : s.shareResult

@@ -276,6 +276,7 @@ describe('025 US2 FR-F19 FR-F20 tickerView: Ränge 5 bis 7', () => {
       sentence: 'Im Spieltag sichtbar.',
       settled: true,
       seen: true,
+      short: '',
     });
     expect(v.marks).toEqual({ [id1]: 'sichtbar' });
     const seen = { ...ack, seenAt: T0 + sec(2), seenGoals: [id1] };
@@ -397,7 +398,7 @@ describe('025 US3 FR-F26 FR-F27 tickerView: kein Netz und Dienst antwortet nicht
   const g1 = goal(g0, 'own', T0 + sec(20));
   const g2 = goal(g1, 'own', T0 + sec(30));
 
-  it('US3-S1 Rang 3: "Kein Netz. Im Spieltag steht noch 0:0" / "1 Tor wartet, …", Band, Tor "wartet"', () => {
+  it('US3-S1 Rang 3: "Kein Netz. Im Spieltag steht noch 0:0" / "1 Tor wartet, …", kein Band, Tor "wartet"', () => {
     const v = tickerView(base(g1, { online: false, ack: acked(g0, T0), pending: { key: key(g1), since: T0 } }));
     expect(v).toMatchObject({
       rank: 3,
@@ -405,23 +406,19 @@ describe('025 US3 FR-F26 FR-F27 tickerView: kein Netz und Dienst antwortet nicht
       line2: '1 Tor wartet, geht automatisch raus',
       tone: 'alert',
       sentence: 'Wartet, kein Netz.',
-      band: 'waiting',
+      band: null,
       waiting: 1,
+      short: '· 1 Tor wartet',
     });
     expect(v.marks).toEqual({ [g1.goals[0]!.id]: 'wartet' });
-    expect(bandText(v)).toEqual({
-      lead: '1 Tor wartet.',
-      rest: ' Geht raus, sobald Netz da ist. Weiter tickern ist ok.',
-    });
+    expect(bandText(v)).toBeNull();
   });
 
-  it('US3-S2 Plural: "2 Tore warten, gehen automatisch raus" und Band "Sie gehen raus …"', () => {
+  it('US3-S2 Plural: "2 Tore warten, gehen automatisch raus", einzeilig "· 2 Tore warten"', () => {
     const v = tickerView(base(g2, { online: false, ack: acked(g0, T0), pending: { key: key(g2), since: T0 } }));
     expect(v.line2).toBe('2 Tore warten, gehen automatisch raus');
-    expect(bandText(v)).toEqual({
-      lead: '2 Tore warten.',
-      rest: ' Sie gehen raus, sobald Netz da ist. Weiter tickern ist ok.',
-    });
+    expect(v.short).toBe('· 2 Tore warten');
+    expect(v.band).toBeNull();
   });
 
   it('US3-S4 Änderung ohne Tor bei n = 0: "Änderungen warten, …" und kein Band', () => {
@@ -429,7 +426,7 @@ describe('025 US3 FR-F26 FR-F27 tickerView: kein Netz und Dienst antwortet nicht
     const v = tickerView(base(paused, { online: false, ack: acked(g1, T0), pending: { key: key(paused), since: T0 } }));
     expect(v.line2).toBe('Änderungen warten, gehen automatisch raus');
     expect(v.band).toBeNull();
-    expect(bandText(v)).toBeNull();
+    expect(v.short).toBe('· Änderungen warten');
   });
 
   it('US3-S3 alles zurückgenommen, nichts wartet: wieder der Rang des bestätigten Stands', () => {
@@ -446,12 +443,10 @@ describe('025 US3 FR-F26 FR-F27 tickerView: kein Netz und Dienst antwortet nicht
       line1: 'Senden klappt gerade nicht. Im Spieltag steht noch 0:0',
       line2: '1 Tor wartet, geht automatisch raus',
       tone: 'alert',
-      band: 'waitingService',
+      band: null,
+      short: '· 1 Tor wartet',
       sentence: 'Senden klappt gerade nicht.',
     });
-    expect(bandText(v)?.rest).toBe(' Geht raus, sobald es wieder klappt. Weiter tickern ist ok.');
-    const v2 = tickerView(base(g2, { ...p, pending: { key: key(g2), since: T0 }, now: T0 + 30_000 }));
-    expect(bandText(v2)?.rest).toBe(' Sie gehen raus, sobald es wieder klappt. Weiter tickern ist ok.');
   });
 
   it('US3-S7 nie gesendet, ohne Netz: "Kein Netz. Dieses Spiel ist noch nicht im Spieltag"', () => {
@@ -493,6 +488,7 @@ describe('025 US4 FR-F29 bis FR-F31 tickerView: verworfen', () => {
       announce: 'assertive',
     });
     expect(bandText(v)).toEqual({ lead: 'Eltern-Tickern für E1 ist aus.', rest: ' Sprich einen Trainer an.' });
+    expect(v.short).toBe('· Eltern-Tickern aus');
   });
 
   it('US4-S4 F5: Tore, die nicht im Spieltag stehen, tragen "nicht sichtbar"; gesehene behalten ihren Platz', () => {

@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import type { FakeRelay } from './relay';
-import { MIN, newGame, startGame } from './helpers';
-import { createLive, openViewer } from './live-helpers';
+import { MIN, newGame, seedRoster, startGame } from './helpers';
+import { createLive, e3Ended, onMatchday, openViewer, sendAs } from './live-helpers';
 import {
   E2,
   cardScore,
@@ -56,9 +56,10 @@ test('025 US3-S1 US3-S2 US3-S3 Kein Netz: Stand im Spieltag, wartende Tore, Band
   await expect(line2(p)).toHaveText('1 Tor wartet, geht automatisch raus');
   await expect(statusLine(p)).toHaveClass(/ticker-status--alert/);
   expect(await marks(p)).toEqual(['wartet']);
+  // FR-F27 (Design-Check PR #113): kein zusätzliches Band, die Statuszeile trägt die Aussage allein
   await afterUndo(p);
-  await expect(tickerBand(p)).toHaveText('1 Tor wartet. Geht raus, sobald Netz da ist. Weiter tickern ist ok.');
-  await expect(tickerBand(p).locator('strong')).toHaveText('1 Tor wartet.');
+  await expect(tickerBand(p)).toHaveCount(0);
+  await expect(p.getByTestId('message-band')).toHaveCount(0);
 
   // S2
   await ownGoal(p);
@@ -72,7 +73,8 @@ test('025 US3-S1 US3-S2 US3-S3 Kein Netz: Stand im Spieltag, wartende Tore, Band
   // S2: Band im Plural
   await ownGoal(p);
   await afterUndo(p);
-  await expect(tickerBand(p)).toHaveText('2 Tore warten. Sie gehen raus, sobald Netz da ist. Weiter tickern ist ok.');
+  await expect(line2(p)).toHaveText('2 Tore warten, gehen automatisch raus');
+  await expect(tickerBand(p)).toHaveCount(0);
 
   // S3: alle wartenden Tore zurückgenommen, nichts anderes wartet: wieder der Rang des bestätigten Stands
   for (let i = 0; i < 2; i++) {
@@ -123,7 +125,7 @@ test('025 US3-S5 SC-025-04 Netz zurück: alles geht automatisch raus, Z zeigt 2:
   await p.clock.runFor(3_000);
   await ownGoal(p);
   await afterUndo(p);
-  await expect(tickerBand(p)).toBeVisible();
+  await expect(line2(p)).toHaveText('2 Tore warten, gehen automatisch raus');
   await settle(z);
   await expect(cardScore(z)).toHaveText('0:0');
   await offline(relay, p, false);
@@ -153,7 +155,7 @@ test('025 US3-S6 Netz da, Dienst antwortet 30 Sekunden nicht: "Senden klappt ger
   await expect(line1(p)).toHaveText('Senden klappt gerade nicht. Im Spieltag steht noch 0:0');
   await expect(line2(p)).toHaveText('1 Tor wartet, geht automatisch raus');
   await expect(statusLine(p)).toHaveClass(/ticker-status--alert/);
-  await expect(tickerBand(p)).toHaveText('1 Tor wartet. Geht raus, sobald es wieder klappt. Weiter tickern ist ok.');
+  await expect(tickerBand(p)).toHaveCount(0);
   await expect(p.getByText(/Kein Netz/)).toHaveCount(0);
   relay.fail = false;
   await p.clock.runFor(31_000);
@@ -246,7 +248,7 @@ test('025 US3-S10 Trainer-Handy ohne Netz: dieselben Texte, kein "Wartet auf Net
   await expect(line1(page)).toHaveText('Kein Netz. Im Spieltag steht noch 0:0');
   await expect(line2(page)).toHaveText('1 Tor wartet, geht automatisch raus');
   await afterUndo(page);
-  await expect(tickerBand(page)).toHaveText('1 Tor wartet. Geht raus, sobald Netz da ist. Weiter tickern ist ok.');
+  await expect(tickerBand(page)).toHaveCount(0);
   await expect(page.getByText('Wartet auf Netz')).toHaveCount(0);
   await offline(relay, page, false);
 });
@@ -264,18 +266,19 @@ test('025 US3-S11 ohne Netz bleibt jeder Tor-Tipp sofort möglich, nichts verdec
   await ownGoal(p);
   await p.getByTestId('btn-goal-opp').click();
   await afterUndo(p);
-  await expect(tickerBand(p)).toBeVisible();
   await p.getByTestId('btn-goal-opp').click();
   await expect(p.getByTestId('score')).toContainText('1 : 2');
   await expect(p.getByTestId('confirm-dialog')).toHaveCount(0);
-  // Band und Statuszeile liegen nicht über den Tor-Flächen
-  const band = await box(tickerBand(p).or(p.getByTestId('undo-bar')).first());
+  // Statuszeile und Meldeband liegen nicht über den Tor-Flächen
   const goal = await box(p.getByTestId('btn-goal-opp'));
-  expect(band.y + band.height).toBeLessThanOrEqual(goal.y + 1);
+  for (const l of [statusLine(p), p.getByTestId('undo-bar')]) {
+    const b = await box(l);
+    expect(b.y + b.height).toBeLessThanOrEqual(goal.y + 1);
+  }
   await offline(relay, p, false);
 });
 
-test('025 US3-S12 iPhone SE und 200 %: Band über den Tor-Flächen, Tor-Flächen sichtbar, Umbruch zwischen Wörtern', async ({
+test('025 US3-S12 iPhone SE und 200 %: einzeilige Statuszeile "· 1 Tor wartet", Tor-Flächen ganz im Bild, Umbruch zwischen Wörtern', async ({
   page,
   recorded,
   relay,
@@ -288,21 +291,61 @@ test('025 US3-S12 iPhone SE und 200 %: Band über den Tor-Flächen, Tor-Flächen
   await offline(relay, p, true);
   await ownGoal(p);
   await afterUndo(p);
+  // FR-F27: bei geringer Höhe Zeile 1 und kurzer Zusatz statt Zeile 2
+  await expect(line1(p)).toHaveText('Kein Netz. Im Spieltag steht noch 0:0');
+  await expect(p.getByTestId('ticker-status-short')).toBeVisible();
+  await expect(p.getByTestId('ticker-status-short')).toHaveText('· 1 Tor wartet');
+  await expect(line2(p)).toBeHidden();
   for (const zoom of ['100%', '200%']) {
     if (zoom === '200%') await p.addStyleTag({ content: 'html { font-size: 200% !important; }' });
-    const b = tickerBand(p);
-    await expect(b).toBeVisible();
-    expect(await b.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-    expect(await b.evaluate((el) => getComputedStyle(el).overflowWrap)).not.toBe('anywhere');
-    const bb = await box(b);
+    const s = statusLine(p);
+    expect(await s.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    expect(await s.evaluate((el) => getComputedStyle(el).overflowWrap)).not.toBe('anywhere');
+    const sb = await box(s);
     for (const id of ['btn-goal-own', 'btn-goal-opp']) {
       const g = await box(p.getByTestId(id));
       expect(g.height).toBeGreaterThanOrEqual(64);
       expect(g.y + g.height).toBeLessThanOrEqual(667);
-      expect(bb.y + bb.height).toBeLessThanOrEqual(g.y + 1);
+      expect(sb.y + sb.height).toBeLessThanOrEqual(g.y + 1);
     }
     const sw = await p.evaluate(() => (document.scrollingElement as HTMLElement).scrollWidth);
     expect(sw).toBeLessThanOrEqual(375);
   }
   await offline(relay, p, false);
+});
+
+test('025 US3-S12 FR-F37 iPhone SE 375 × 667 mit Statuszeile, Zeile "andere Spiele" und Ereignis-Zeile: beide Tor-Knöpfe ganz im Bild, ohne Scrollen', async ({
+  page,
+  recorded,
+  relay,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const links = await createLive(page, recorded, { teams: ['E1', 'E2', 'E3'] });
+  onMatchday(relay);
+  await seedRoster(page, '7 Max\n9 Ben\n10 Tom\n5 Moritz');
+  await page.goto('./#/einstellungen');
+  for (const k of ['cards', 'subs', 'marks']) {
+    await page.getByTestId(`feature-${k}`).click();
+    await expect(page.getByTestId(`feature-${k}`)).toHaveAttribute('aria-checked', 'true');
+  }
+  await startGame(page, { ownTeam: 'Sportvg Feuerbach E1', opponent: 'TSV Musterstadt' });
+  await sendAs(relay, links.trainer, e3Ended());
+  await expect(page.getByTestId('live-other-E3')).toBeVisible();
+  await expect(page.getByTestId('event-row')).toBeVisible();
+  await settle(page);
+  await expect(statusLine(page)).toBeVisible();
+  const scroll = await page.evaluate(() => {
+    const g = document.querySelector('.game') as HTMLElement;
+    const d = document.scrollingElement as HTMLElement;
+    return { game: g.scrollHeight - g.clientHeight, doc: d.scrollHeight - window.innerHeight };
+  });
+  expect(scroll.game).toBeLessThanOrEqual(0);
+  expect(scroll.doc).toBeLessThanOrEqual(0);
+  const nav = await box(page.getByTestId('nav'));
+  for (const id of ['btn-goal-own', 'btn-goal-opp']) {
+    const g = await box(page.getByTestId(id));
+    expect(g.height).toBeGreaterThanOrEqual(64);
+    expect(g.y).toBeGreaterThanOrEqual(0);
+    expect(g.y + g.height).toBeLessThanOrEqual(nav.y + 0.5);
+  }
 });

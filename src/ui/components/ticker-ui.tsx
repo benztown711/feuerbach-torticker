@@ -71,6 +71,13 @@ export function StatusLine({ view }: { view: TickerView }) {
         <span aria-live={view.announce} aria-atomic="true" data-testid="ticker-status-live">
           <strong data-testid="ticker-status-line1">{view.line1}</strong>
         </span>
+        {/* FR-F27: bei geringer Höhe einzeilig; der Zusatz ersetzt dann Zeile 2 (per CSS, Zeile 2 bleibt im Baum). */}
+        {view.short !== '' && (
+          <span class="ticker-status__short" data-testid="ticker-status-short">
+            {' '}
+            {view.short}
+          </span>
+        )}
         <span class="ticker-status__line2" data-testid="ticker-status-line2">
           {view.line2}
         </span>
@@ -80,25 +87,22 @@ export function StatusLine({ view }: { view: TickerView }) {
 }
 
 /**
- * Spec 025 FR-F27, FR-F30: Band über den Tor-Flächen ("<n> Tor wartet …" bzw. "Eltern-Tickern für E1 ist aus …" mit
- * "Zum Spieltag"). Steht im Meldeplatz, blockiert nie die Tor-Flächen.
+ * Spec 025 FR-F30: Band "Eltern-Tickern für E1 ist aus …" mit "Zum Spieltag" (eigene Zeile, volle Breite) über den
+ * Tor-Flächen. Wartende Tore meldet allein die Statuszeile (FR-F27). Steht im Meldeplatz, blockiert nie die Tor-Flächen.
  */
 export function TickerBand({ view, onSpieltag }: { view: TickerView; onSpieltag: () => void }) {
   const text = bandText(view);
   if (!text) return null;
-  const off = view.band === 'off';
   return (
     <div class="band band--warn" data-testid="ticker-band" data-band={view.band} role="status">
-      <StateIcon name={view.band === 'waiting' ? 'off' : 'warn'} size={20} />
+      <StateIcon name="warn" size={20} />
       <p class="ticker-band__text">
         <strong>{text.lead}</strong>
         {text.rest}
       </p>
-      {off && (
-        <button type="button" class="band__btn" data-testid="ticker-band-spieltag" onClick={onSpieltag}>
-          Zum Spieltag
-        </button>
-      )}
+      <button type="button" class="band__btn" data-testid="ticker-band-spieltag" onClick={onSpieltag}>
+        Zum Spieltag
+      </button>
     </div>
   );
 }

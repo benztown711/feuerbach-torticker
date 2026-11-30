@@ -333,6 +333,13 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   /* Spec 025 US2 bis US4: Ticker-Status aus Sender-Fortschritt, eigenem Echo, Konfiguration und Netz. */
   const [online, setOnline] = useState(isOnline);
   useEffect(() => onNetChange(setOnline), []);
+  // Design-Check PR #113: Höhe eines Bands über den Tor-Flächen, damit die Torliste darunter frei scrollt.
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = mainRef.current;
+    const b = el?.querySelector<HTMLElement>('.goal-zone > .band');
+    el?.style.setProperty('--band-h', b ? `${b.offsetHeight}px` : '0px');
+  });
   const device: TickerInput['device'] = settings?.live ? 'trainer' : tickerLive ? 'parent' : 'none';
   const remembered = useMemo(
     () => (settings?.liveTicker ? configOf(settings.liveTicker.config) : null),
@@ -715,7 +722,6 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
     shareResult: !!shareMsg && now < shareUntil,
     doubleTap: now < hintUntil,
     // Spec 025 FR-F27, FR-F30: Bänder "wartet" und "aus" (ein Tor-Meldeband hat Vorrang, US4-S2).
-    waiting: view?.band === 'waiting' || view?.band === 'waitingService',
     parentOff: view?.band === 'off',
   });
   // Die Bänder gibt es nur mit dem nachgeladenen Teil (ohne ihn kennt der Bildschirm keinen Status).
@@ -729,10 +735,9 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
     },
     shareResult: { testId: 'share-result', text: shareMsg },
     doubleTap: { testId: 'double-tap-hint', text: 'Schon gezählt' },
-    waiting: tickerHint,
     parentOff: tickerHint,
   };
-  const tickerSlot = slot.hint === 'waiting' || slot.hint === 'parentOff';
+  const tickerSlot = slot.hint === 'parentOff';
   const bandHint = slot.hint && !(tickerSlot && tickerUi) ? hints[slot.hint] : null;
   const undoAction = (testId: string, onClick: () => void): BandAction => ({
     label: 'Rückgängig',
@@ -816,6 +821,7 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
 
   return (
     <main
+      ref={mainRef}
       class={docked ? 'game game--pick' : status === 'finished' && !shootoutActive ? 'game game--done' : 'game'}
       onPointerDown={reArmAudio}
     >
@@ -917,9 +923,20 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
         {shootoutActive && band && <div class="band-dock">{band}</div>}
         {shootoutActive ? (
           !shootoutUi ? (
-            <p class="shootout-loading" data-testid="shootout-loading" role="status">
-              Elfmeterschießen wird geladen …
-            </p>
+            <div class="shootout-loading" data-testid="shootout-loading" role="status">
+              <p>Elfmeterschießen wird geladen …</p>
+              {/* Ein fehlgeschlagener Import bleibt in manchen Browsern (WebKit) gemerkt: dann hilft nur Neuladen. */}
+              {shootoutTry > 0 && (
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--tall"
+                  data-testid="shootout-reload"
+                  onClick={() => location.reload()}
+                >
+                  Neu laden
+                </button>
+              )}
+            </div>
           ) : (
             <shootoutUi.ShootoutView
               game={game}

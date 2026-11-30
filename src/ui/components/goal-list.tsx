@@ -20,11 +20,11 @@ interface Props {
 
 /** Wie Screenreader die Marke lesen ("nur hier" allein wäre ohne die Sicht auf die Zeile unklar). */
 const MARK_SPOKEN: Record<GoalMark, string> = {
-  'nur hier': 'nur auf diesem Handy',
-  wartet: 'wartet, noch nicht gesendet',
-  gesendet: 'gesendet',
-  sichtbar: 'im Spieltag sichtbar',
-  'nicht sichtbar': 'nicht im Spieltag sichtbar',
+  'nur hier': ' nur auf diesem Handy',
+  wartet: ' wartet, noch nicht gesendet',
+  gesendet: ' gesendet',
+  sichtbar: ' sichtbar im Spieltag',
+  'nicht sichtbar': ' nicht sichtbar, nicht im Spieltag',
 };
 const MARK_ICON: Record<Exclude<GoalMark, 'nur hier'>, StateIconName> = {
   wartet: 'wait',

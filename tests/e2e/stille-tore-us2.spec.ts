@@ -367,7 +367,7 @@ test('025 US2-S16 Statuszeile ist eine höfliche Live-Region; je Stufe und Stand
 });
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`025 US2-S17 iPhone SE, 200 % Schrift (${scheme === 'light' ? 'hell' : 'dunkel'}): Statuszeile höchstens 56 px, Tor-Flächen sichtbar, axe ohne Verstöße`, async ({
+  test(`025 US2-S17 iPhone SE, 200 % Schrift (${scheme === 'light' ? 'hell' : 'dunkel'}): Statuszeile höchstens 64 pt (F23), Tor-Flächen sichtbar, axe ohne Verstöße`, async ({
     page,
     recorded,
     relay,
@@ -379,7 +379,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await p.emulateMedia({ colorScheme: scheme });
     await paulTicks(p);
     await expect(line1(p)).toHaveText('Im Spieltag sichtbar: 1:0');
-    expect((await box(statusLine(p))).height).toBeLessThanOrEqual(56);
+    expect((await box(statusLine(p))).height).toBeLessThanOrEqual(64);
     for (const id of ['btn-goal-own', 'btn-goal-opp']) {
       const g = await box(p.getByTestId(id));
       expect(g.height).toBeGreaterThanOrEqual(64);

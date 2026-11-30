@@ -196,8 +196,11 @@ export interface TickerView {
   tone: 'alert' | 'neutral';
   marks: Record<string, GoalMark>;
   sentence: string;
-  band: 'waiting' | 'waitingService' | 'off' | null;
+  /** FR-F30: nur noch "Eltern-Tickern … ist aus" (FR-F27: wartende Tore meldet allein die Statuszeile). */
+  band: 'off' | null;
   waiting: number;
+  /** FR-F27: Zusatz für die einzeilige Statuszeile bei geringer Höhe ("· 1 Tor wartet"), sonst leer. */
+  short: string;
   /** Rang 7 oder 2: nach dem Schlusspfiff darf die Verbindung enden (R-03). */
   settled: boolean;
   announce: 'polite' | 'assertive';
@@ -223,6 +226,7 @@ export function localView(game: Game, sends: boolean, team: string): TickerView 
     sentence: localSentence(kind),
     band: null,
     waiting: 0,
+    short: '',
     settled: false,
     announce: 'polite',
     seen: false,

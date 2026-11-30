@@ -645,7 +645,9 @@ body:has(.page:not(.dash, .lead-link)) {
   flex: 1 1 0;
   min-height: calc(2 * 48px + 2px);
   margin: var(--space-2) var(--space-4) 0;
-  padding: 0 var(--space-2);
+
+  /* Design-Check PR #113: ein Band über den Tor-Flächen verdeckt nie die letzten Zeilen (--band-h setzt das Spiel). */
+  padding: 0 var(--space-2) var(--band-h, 0);
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: var(--radius-md);
@@ -655,6 +657,7 @@ body:has(.page:not(.dash, .lead-link)) {
 /* Spec 021 FR-W34: Nach dem Schlusspfiff nur so hoch wie der Inhalt; der Rest bis "Nächstes Spiel" ist Seitenhintergrund. */
 .game--done .goal-list {
   flex: 0 1 auto;
+  padding-bottom: 0;
 }
 
 .goal-list__empty {
@@ -4457,7 +4460,10 @@ button.plan__row {
   border-bottom: 1px solid var(--color-line);
   background: var(--color-surface);
   color: var(--color-ink);
-  font-size: min(0.875rem, 20px);
+
+  /* F23 (Entscheidung Atti 30.11.2026): Typo-Skala t-text, 16 px, lesbar am Spielfeldrand; höchstens 64 pt hoch.
+     Bei großer Schrift wächst sie bis 20 px mit, damit die Tor-Flächen auf dem SE ganz im Bild bleiben. */
+  font-size: min(1rem, 20px);
   line-height: 1.25;
 }
 
@@ -4480,15 +4486,39 @@ button.plan__row {
 }
 
 .ticker-status__line2 {
-  color: var(--color-ink-muted);
-  font-size: 0.9em;
-}
-
-.ticker-status--alert .ticker-status__line2 {
   color: var(--color-ink);
 }
 
-/* FR-F27, FR-F30: Bänder "wartet" und "aus" im Meldeplatz über den Tor-Flächen (Mockup f5, f6). */
+.ticker-status__short {
+  display: none;
+}
+
+/* FR-F27: bei geringer Höhe (iPhone SE) einzeilig: Zeile 1 und kurzer Zusatz; die Tor-Flächen füllen den Rest. */
+@media (height <= 700px) {
+  .ticker-status__text {
+    display: block;
+  }
+
+  .ticker-status__line2 {
+    display: none;
+  }
+
+  .ticker-status__short {
+    display: inline;
+  }
+
+  /* Mit Statuszeile: erst schrumpft die Mitte bis auf ihr Minimum (Torliste mit zwei Zeilen), dann die
+     Tor-Flächen, nie unter 64 pt (FR-F27, FR-F37). Ohne Statuszeile gilt 019 FR-A23 (150 pt) unverändert. */
+  .game:has(.ticker-status) .game__body {
+    flex-shrink: 1000;
+  }
+
+  .game:has(.ticker-status) .goal-zone {
+    min-height: calc(64px + var(--space-2) + var(--space-4));
+  }
+}
+
+/* FR-F30: Band "aus" im Meldeplatz über den Tor-Flächen (Mockup f5); wartende Tore meldet allein die Statuszeile (FR-F27). */
 .band--warn {
   gap: var(--space-2);
   border: 2px solid var(--color-rot-text);
@@ -4496,8 +4526,9 @@ button.plan__row {
   color: var(--color-ink);
 }
 
+/* Design-Check PR #113: "Zum Spieltag" in eigener Zeile über die volle Breite, damit der Text zweizeilig bleibt. */
 .band--warn .band__btn {
-  margin-left: auto;
+  flex: 1 1 100%;
   background: var(--color-ink);
   color: var(--color-surface);
 }
@@ -4512,8 +4543,13 @@ button.plan__row {
 
 /* Review #113: Elfmeterschießen wird nachgeladen; bis dahin ein Ladehinweis statt einer leeren Fläche. */
 .shootout-loading {
-  margin: 0;
+  display: grid;
+  gap: var(--space-2);
   padding: var(--space-4);
   color: var(--color-ink-muted);
   text-align: center;
+}
+
+.shootout-loading p {
+  margin: 0;
 }

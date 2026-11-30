@@ -11,7 +11,6 @@ const none: SlotInput = {
   handedOver: false,
   shareResult: false,
   doubleTap: false,
-  waiting: false,
   parentOff: false,
 };
 
@@ -53,22 +52,19 @@ describe('019 FR-A03 FR-A04 ein Meldeplatz', () => {
   });
 });
 
-describe('025 FR-F27 FR-F30 Bänder "wartet" und "aus" im Meldeplatz', () => {
-  it('ohne andere Meldung steht das Band "aus" bzw. "wartet"; "aus" geht vor "wartet"', () => {
-    expect(messageSlot({ ...none, waiting: true })).toEqual({ message: null, hint: 'waiting' });
+describe('025 FR-F30 Band "aus" im Meldeplatz (FR-F27: kein Band für wartende Tore)', () => {
+  it('ohne andere Meldung steht das Band "aus"', () => {
     expect(messageSlot({ ...none, parentOff: true })).toEqual({ message: null, hint: 'parentOff' });
-    expect(messageSlot({ ...none, parentOff: true, waiting: true }).hint).toBe('parentOff');
   });
 
   it('US4-S2: ein Tor-Meldeband hat in den 10 Sekunden Vorrang, danach kehrt das Band zurück', () => {
     expect(messageSlot({ ...none, parentOff: true, goalUndo: true })).toEqual({ message: 'goal', hint: null });
-    expect(messageSlot({ ...none, waiting: true, goalUndo: true })).toEqual({ message: 'goal', hint: null });
-    expect(messageSlot({ ...none, waiting: true, markUndo: true }).hint).toBeNull();
+    expect(messageSlot({ ...none, parentOff: true, markUndo: true }).hint).toBeNull();
     expect(messageSlot({ ...none, parentOff: true, goalUndo: false }).hint).toBe('parentOff');
   });
 
   it('kurze Hinweise (Übergabe, Teilen-Ergebnis, Doppeltipp) gehen vor, das Band kehrt danach zurück', () => {
-    expect(messageSlot({ ...none, waiting: true, doubleTap: true }).hint).toBe('doubleTap');
+    expect(messageSlot({ ...none, parentOff: true, doubleTap: true }).hint).toBe('doubleTap');
     expect(messageSlot({ ...none, parentOff: true, handedOver: true }).hint).toBe('handedOver');
     expect(messageSlot({ ...none, parentOff: true, shareResult: true }).hint).toBe('shareResult');
   });

@@ -215,7 +215,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(line1(p)).toHaveText('Deine Tore erscheinen nicht im Spieltag.');
     await expect(statusLine(p).locator('svg')).toHaveCount(1);
     await expect(tickerBand(p).locator('svg')).toHaveCount(1);
-    expect((await box(statusLine(p))).height).toBeLessThanOrEqual(56);
+    expect((await box(statusLine(p))).height).toBeLessThanOrEqual(64);
     expect((await new AxeBuilder({ page: p }).analyze()).violations).toEqual([]);
     for (const zoom of ['100%', '200%']) {
       if (zoom === '200%') await p.addStyleTag({ content: 'html { font-size: 200% !important; }' });

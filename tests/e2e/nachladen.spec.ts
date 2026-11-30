@@ -25,8 +25,13 @@ test('025 R-09 Elfmeterschießen: fällt der nachgeladene Teil aus, steht ein La
   await page.getByTestId('first-own').click();
   await expect(page.getByTestId('section-label')).toHaveText('Elfmeterschießen');
   await expect(page.getByTestId('shootout-loading')).toHaveText('Elfmeterschießen wird geladen …');
-  blocked = false;
+  // nach dem ersten Fehlschlag: neuer Versuch und "Neu laden" (WebKit merkt sich einen fehlgeschlagenen Import)
   await page.clock.runFor(2_500);
+  const reload = page.getByTestId('shootout-reload');
+  await expect(reload).toHaveText('Neu laden');
+  expect((await reload.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(64);
+  blocked = false;
+  await reload.click();
   await expect(page.getByTestId('pen-score')).toHaveText('0 : 0');
   await expect(page.getByTestId('shootout-loading')).toHaveCount(0);
 });

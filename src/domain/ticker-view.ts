@@ -43,8 +43,17 @@ const waitLine = (n: number): string =>
 const youngest = (goals: Goal[]): Goal | undefined =>
   goals.reduce<Goal | undefined>((y, g) => (y === undefined || g.at >= y.at ? g : y), undefined);
 
-const bandFor = (rank: TickerRank, waiting: number): TickerView['band'] =>
-  rank === 2 ? 'off' : waiting === 0 ? null : rank === 3 ? 'waiting' : rank === 4 ? 'waitingService' : null;
+/** FR-F27: einzeiliger Zusatz bei geringer Höhe. */
+const shortFor = (rank: TickerRank, n: number): string =>
+  rank === 2
+    ? '· Eltern-Tickern aus'
+    : rank !== 3 && rank !== 4
+      ? ''
+      : n === 0
+        ? '· Änderungen warten'
+        : n === 1
+          ? '· 1 Tor wartet'
+          : `· ${n} Tore warten`;
 
 /**
  * FR-F18 bis FR-F33: Statuszeile, Marken, Satz des Meldebands und Bänder nach dem Statusmodell der Spec (erste
@@ -69,8 +78,9 @@ export function tickerView(i: TickerInput): TickerView {
     tone: rank <= 4 ? 'alert' : 'neutral',
     marks,
     sentence: SENTENCE[rank],
-    band: bandFor(rank, waiting),
+    band: rank === 2 ? 'off' : null,
     waiting,
+    short: shortFor(rank, waiting),
     settled: rank === 7 || rank === 2,
     announce: rank === 2 ? 'assertive' : 'polite',
     seen,
@@ -127,12 +137,7 @@ export function tickerView(i: TickerInput): TickerView {
   return view(7, `Im Spieltag sichtbar: ${stand}`, `${who}${just}`, marks);
 }
 
-/** FR-F27, FR-F30: Wortlaut des Bands über den Tor-Flächen (fetter Anfang, Rest); null ohne Band. */
+/** FR-F30: Wortlaut des Bands "aus" über den Tor-Flächen (fetter Anfang, Rest); null ohne Band. */
 export function bandText(v: TickerView): { lead: string; rest: string } | null {
-  if (v.band === 'off') return { lead: `Eltern-Tickern für ${v.team} ist aus.`, rest: ' Sprich einen Trainer an.' };
-  if (v.band === null) return null;
-  const when = v.band === 'waiting' ? 'sobald Netz da ist' : 'sobald es wieder klappt';
-  return v.waiting === 1
-    ? { lead: '1 Tor wartet.', rest: ` Geht raus, ${when}. Weiter tickern ist ok.` }
-    : { lead: `${v.waiting} Tore warten.`, rest: ` Sie gehen raus, ${when}. Weiter tickern ist ok.` };
+  return v.band === 'off' ? { lead: `Eltern-Tickern für ${v.team} ist aus.`, rest: ' Sprich einen Trainer an.' } : null;
 }
