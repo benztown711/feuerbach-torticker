@@ -84,8 +84,12 @@ test('025 US2-S1 US2-S2 US2-S3 US2-S6 US2-S4 US2-S5 Statuszeile in zwei Stufen: 
   await expect(p.getByText('Du tickerst als Paul · live')).toHaveCount(0);
   await expect(line1(p)).toHaveText('Im Spieltag sichtbar: 0:0');
 
-  // S2: sofort "Wird gesendet", das Tor "wartet" (Dienst hält die Antwort zurück)
-  relay.fail = true;
+  // Ab hier bleibt das eigene Echo aus (die Verbindung bleibt offen, der Dienst verteilt den Stand nicht).
+  relay.echo = false;
+  // S2: sofort "Wird gesendet", das Tor "wartet": direkt nach einer Sendung wartet die nächste bis zu 5 Sekunden
+  await p.getByTestId('btn-pause').click();
+  await p.getByTestId('confirm-yes').click();
+  await p.getByTestId('btn-resume').click();
   await ownGoal(p);
   await expect(line1(p)).toHaveText('Wird gesendet: 1:0');
   await expect(line2(p)).toHaveText('noch nicht im Spieltag');
@@ -93,9 +97,7 @@ test('025 US2-S1 US2-S2 US2-S3 US2-S6 US2-S4 US2-S5 Statuszeile in zwei Stufen: 
   await expect(statusLine(p)).not.toHaveClass(/ticker-status--alert/);
 
   // S3: gespeichert, aber das Echo bleibt aus: "Gesendet", Tor "gesendet"
-  relay.echo = false;
-  relay.fail = false;
-  await p.clock.runFor(11_000);
+  await p.clock.runFor(6_000);
   await expect(line1(p)).toHaveText('Gesendet: 1:0');
   await expect(line2(p)).toHaveText('wird gleich im Spieltag sichtbar');
   expect(await marks(p)).toEqual(['gesendet']);
@@ -108,7 +110,9 @@ test('025 US2-S1 US2-S2 US2-S3 US2-S6 US2-S4 US2-S5 Statuszeile in zwei Stufen: 
 
   // S4: das Echo kommt (Herzschlag), Konfiguration bekannt: "Im Spieltag sichtbar", Tor "sichtbar"
   relay.echo = true;
-  await p.clock.runFor(3 * MIN + 1_000);
+  // der nächste Herzschlag (spätestens nach 3 Minuten) bringt das Echo; in kleinen Schritten, damit "eben" noch gilt
+  for (let i = 0; i < 20 && !(await line1(p).textContent())?.startsWith('Im Spieltag'); i++)
+    await p.clock.runFor(10_000);
   await expect(line1(p)).toHaveText('Im Spieltag sichtbar: 1:0');
   await expect(line2(p)).toHaveText('du tickerst als Paul · eben bestätigt');
   expect(await marks(p)).toEqual(['sichtbar']);
@@ -214,6 +218,7 @@ test('025 US2-S11 "Uhr anhalten" und "Pausenpfiff": der neue Stand durchläuft d
   await paulTicks(p);
   relay.fail = true;
   await p.getByTestId('btn-pause').click();
+  await p.getByTestId('confirm-yes').click();
   await expect(line1(p)).toHaveText('Wird gesendet: 1:0');
   relay.fail = false;
   await p.clock.runFor(11_000);
@@ -327,10 +332,10 @@ test('025 US2-S15 kein Text sagt "bei allen", "angekommen" oder "alle sehen"', a
   relay.echo = true;
   await p.clock.runFor(3 * MIN + 1_000);
   await grab();
-  await p.context().setOffline(true);
+  await relay.setOffline(p.context(), true);
   await ownGoal(p);
   await grab();
-  await p.context().setOffline(false);
+  await relay.setOffline(p.context(), false);
   for (const t of seen) expect(t).not.toMatch(/bei allen|angekommen|alle sehen/i);
   expect(seen.join(' ')).toContain('Im Spieltag sichtbar');
 });

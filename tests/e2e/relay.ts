@@ -58,6 +58,7 @@ interface Socket {
   topic: string;
   name: string;
   ws: WebSocketRoute;
+  context: BrowserContext;
 }
 
 const CORS = { 'access-control-allow-origin': '*' };
@@ -106,6 +107,21 @@ export class FakeRelay {
     if (v) for (const s of [...this.sockets]) this.drop(s);
   }
 
+  /** Spec 025: Handys ohne Netz (abgefangene Anfragen erfasst `context.setOffline` nicht). */
+  private readonly offline = new Set<BrowserContext>();
+
+  /**
+   * Spec 025 (R-10): ein Handy meldet kein Netz (`navigator.onLine`, Ereignis `offline`) und erreicht den Dienst nicht;
+   * die anderen Handys bleiben verbunden.
+   */
+  async setOffline(context: BrowserContext, v: boolean): Promise<void> {
+    if (v) {
+      this.offline.add(context);
+      for (const s of [...this.sockets]) if (s.context === context) this.drop(s);
+    } else this.offline.delete(context);
+    await context.setOffline(v);
+  }
+
   nowMs(): number {
     return Date.now() + this.offsetMs;
   }
@@ -143,10 +159,10 @@ export class FakeRelay {
   }
 
   async attach(context: BrowserContext): Promise<void> {
-    await context.route(`${RELAY_ORIGIN}/**`, (route) => this.handle(route));
+    await context.route(`${RELAY_ORIGIN}/**`, (route) => this.handle(route, context));
     await context.routeWebSocket(
       (url) => url.href.startsWith(`${WS_ORIGIN}/`),
-      (ws) => this.open(ws),
+      (ws) => this.open(ws, context),
     );
   }
 
@@ -169,24 +185,24 @@ export class FakeRelay {
     s.ws.close({ code: 1011, reason: 'Netz weg' }).catch(() => undefined);
   }
 
-  private async open(ws: WebSocketRoute): Promise<void> {
+  private async open(ws: WebSocketRoute, context: BrowserContext): Promise<void> {
     const url = new URL(ws.url());
     const m = PATH.exec(url.pathname);
     const name = m ? objectName(m[1], m[2]) : null;
-    if (this.failing || !m?.[3] || !name) {
+    if (this.failing || this.offline.has(context) || !m?.[3] || !name) {
       await ws.close({ code: 1011, reason: 'nicht erreichbar' }).catch(() => undefined);
       return;
     }
     const topic = m[1] as string;
     const sinceText = url.searchParams.get('since');
     const since = sinceText !== null && /^\d{1,15}$/.test(sinceText) ? Number(sinceText) : 0;
-    const socket: Socket = { topic, name, ws };
+    const socket: Socket = { topic, name, ws, context };
     ws.onMessage((msg) => {
       if (msg === 'ping') ws.send('pong');
     });
     ws.onClose(() => this.sockets.delete(socket));
     if (this.delayMs > 0) await new Promise((r) => setTimeout(r, this.delayMs));
-    if (this.failing) {
+    if (this.failing || this.offline.has(context)) {
       await ws.close({ code: 1011, reason: 'Netz weg' }).catch(() => undefined);
       return;
     }
@@ -198,9 +214,9 @@ export class FakeRelay {
     this.sockets.add(socket);
   }
 
-  private async handle(route: Route): Promise<void> {
+  private async handle(route: Route, context: BrowserContext): Promise<void> {
     const req = route.request();
-    if (this.failing) return route.abort('internetdisconnected');
+    if (this.failing || this.offline.has(context)) return route.abort('internetdisconnected');
     if (req.method() === 'OPTIONS') {
       return route.fulfill({
         status: 204,

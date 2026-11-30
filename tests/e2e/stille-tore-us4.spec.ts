@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import type { FakeRelay } from './relay';
 import { MIN, startGame } from './helpers';
 import { openTrainerSection, openViewer } from './live-helpers';
 import {
@@ -32,7 +33,7 @@ const box = async (l: Locator) => {
   return b;
 };
 
-const offline = (p: Page, v: boolean) => p.context().setOffline(v);
+const offline = (relay: FakeRelay, p: Page, v: boolean) => relay.setOffline(p.context(), v);
 
 /** T schaltet "Eltern dürfen tickern" für eine Mannschaft um (unter "Für Trainer"). */
 async function toggleParents(t: Page, team: string): Promise<void> {
@@ -101,11 +102,11 @@ test('025 US4-S5 "aus" während das Eltern-Handy ohne Netz ist: zuerst gilt die 
   const p = await parentPhone(newDevice, relay, links);
   const z = await openViewer(newDevice, relay, links);
   await paulTicks(p);
-  await offline(p, true);
+  await offline(relay, p, true);
   await toggleParents(page, 'E2');
   await ownGoal(p);
   await expect(line1(p)).toHaveText('Kein Netz. Im Spieltag steht noch 1:0');
-  await offline(p, false);
+  await offline(relay, p, false);
   await p.clock.runFor(31_000);
   await expect(line1(p)).toHaveText('Deine Tore erscheinen nicht im Spieltag.');
   expect(await marks(p)).toEqual(['nicht sichtbar']);
@@ -122,18 +123,19 @@ test('025 US4-S6 Konfiguration unbekannt (Neustart ohne Netz): weder "sichtbar" 
   const links = await parentsTrainer(page, recorded, relay, { plan: true });
   const p = await parentPhone(newDevice, relay, links);
   await paulTicks(p);
-  await offline(p, true);
+  await offline(relay, p, true);
   await toggleParents(page, 'E2');
   await ownGoal(p);
-  relay.fail = true;
-  await offline(p, false);
+  await p.context().setOffline(false);
   await p.reload();
-  await offline(p, true);
+  // nachgeladene Teile liegen auf dem Handy im Precache; ohne Service Worker im Test erst laden lassen
+  await expect(statusLine(p).locator('svg')).toHaveCount(1);
+  await p.waitForLoadState('networkidle');
+  await p.context().setOffline(true);
   await expect(line1(p)).toHaveText('Kein Netz. Im Spieltag steht noch 1:0');
   await expect(p.getByText('Im Spieltag sichtbar')).toHaveCount(0);
   await expect(p.getByText('Deine Tore erscheinen nicht im Spieltag.')).toHaveCount(0);
-  relay.fail = false;
-  await offline(p, false);
+  await offline(relay, p, false);
   await p.clock.runFor(31_000);
   await expect(line1(p)).toHaveText('Deine Tore erscheinen nicht im Spieltag.');
 });

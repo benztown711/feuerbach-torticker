@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import type { FakeRelay } from './relay';
 import { MIN, newGame, startGame } from './helpers';
 import { createLive, openViewer } from './live-helpers';
 import {
@@ -32,7 +33,7 @@ const box = async (l: Locator) => {
   return b;
 };
 
-const offline = (p: Page, v: boolean) => p.context().setOffline(v);
+const offline = (relay: FakeRelay, p: Page, v: boolean) => relay.setOffline(p.context(), v);
 /** Nach dem Tor hat das Meldeband "Rückgängig" 10 Sekunden Vorrang, danach steht das Band (US4-S2). */
 const afterUndo = (p: Page) => p.clock.runFor(10_500);
 
@@ -49,7 +50,7 @@ test('025 US3-S1 US3-S2 US3-S3 Kein Netz: Stand im Spieltag, wartende Tore, Band
   await expect(line1(p)).toHaveText('Im Spieltag sichtbar: 0:0');
 
   // S1
-  await offline(p, true);
+  await offline(relay, p, true);
   await ownGoal(p);
   await expect(line1(p)).toHaveText('Kein Netz. Im Spieltag steht noch 0:0');
   await expect(line2(p)).toHaveText('1 Tor wartet, geht automatisch raus');
@@ -82,7 +83,7 @@ test('025 US3-S1 US3-S2 US3-S3 Kein Netz: Stand im Spieltag, wartende Tore, Band
   await expect(line1(p)).toHaveText('Im Spieltag sichtbar: 0:0');
   await expect(tickerBand(p)).toHaveCount(0);
   expect(await marks(p)).toEqual([]);
-  await offline(p, false);
+  await offline(relay, p, false);
 });
 
 test('025 US3-S4 Änderung ohne Tor bei n = 0: "Änderungen warten", kein Band', async ({
@@ -96,13 +97,14 @@ test('025 US3-S4 Änderung ohne Tor bei n = 0: "Änderungen warten", kein Band',
   await paulTicks(p);
   await expect(line1(p)).toHaveText('Im Spieltag sichtbar: 1:0');
   await p.clock.runFor(10_000);
-  await offline(p, true);
+  await offline(relay, p, true);
   await p.getByTestId('btn-pause').click();
+  await p.getByTestId('confirm-yes').click();
   await expect(line1(p)).toHaveText('Kein Netz. Im Spieltag steht noch 1:0');
   await expect(line2(p)).toHaveText('Änderungen warten, gehen automatisch raus');
   await p.clock.runFor(11_000);
   await expect(tickerBand(p)).toHaveCount(0);
-  await offline(p, false);
+  await offline(relay, p, false);
 });
 
 test('025 US3-S5 SC-025-04 Netz zurück: alles geht automatisch raus, Z zeigt 2:0, kein Tor doppelt', async ({
@@ -116,7 +118,7 @@ test('025 US3-S5 SC-025-04 Netz zurück: alles geht automatisch raus, Z zeigt 2:
   const z = await openViewer(newDevice, relay, links);
   await paulKicksOff(p);
   await settle(p);
-  await offline(p, true);
+  await offline(relay, p, true);
   await ownGoal(p);
   await p.clock.runFor(3_000);
   await ownGoal(p);
@@ -124,7 +126,7 @@ test('025 US3-S5 SC-025-04 Netz zurück: alles geht automatisch raus, Z zeigt 2:
   await expect(tickerBand(p)).toBeVisible();
   await settle(z);
   await expect(cardScore(z)).toHaveText('0:0');
-  await offline(p, false);
+  await offline(relay, p, false);
   await p.clock.runFor(30_000);
   await expect(line1(p)).toHaveText('Im Spieltag sichtbar: 2:0');
   await expect(tickerBand(p)).toHaveCount(0);
@@ -166,13 +168,13 @@ test('025 US3-S7 Spiel ohne Netz angelegt, nie gesendet: "Kein Netz. Dieses Spie
   await createLive(page, recorded, { teams: ['E1', 'E2'] });
   relay.fail = true;
   await newGame(page, { ownTeam: E2, opponent: 'TSV Musterstadt' });
-  await offline(page, true);
+  await offline(relay, page, true);
   await page.getByTestId('btn-kickoff').click();
   await page.clock.runFor(MIN);
   await ownGoal(page);
   await expect(line1(page)).toHaveText('Kein Netz. Dieses Spiel ist noch nicht im Spieltag');
   await expect(line2(page)).toHaveText('1 Tor wartet, geht automatisch raus');
-  await offline(page, false);
+  await offline(relay, page, false);
 });
 
 test('025 US3-S8 kurzer Aussetzer unter 30 Sekunden: kein rotes "Kein Netz", die Zeile steht bei "Wird gesendet"', async ({
@@ -207,19 +209,20 @@ test('025 US3-S9 Neustart mit wartenden Toren ohne Netz: sofort "Kein Netz …" 
   const z = await openViewer(newDevice, relay, links);
   await paulTicks(p);
   await expect(line1(p)).toHaveText('Im Spieltag sichtbar: 1:0');
-  await offline(p, true);
+  await offline(relay, p, true);
   await ownGoal(p);
   await expect(line1(p)).toHaveText('Kein Netz. Im Spieltag steht noch 1:0');
   // Neustart (die Seite selbst lädt vom Handy, der Dienst bleibt unerreichbar), danach wieder ohne Netz
-  relay.fail = true;
-  await offline(p, false);
+  await p.context().setOffline(false);
   await p.reload();
-  await offline(p, true);
+  // nachgeladene Teile liegen auf dem Handy im Precache; ohne Service Worker im Test erst laden lassen
+  await expect(statusLine(p).locator('svg')).toHaveCount(1);
+  await p.waitForLoadState('networkidle');
+  await p.context().setOffline(true);
   await expect(line1(p)).toHaveText('Kein Netz. Im Spieltag steht noch 1:0');
   await expect(line2(p)).toHaveText('1 Tor wartet, geht automatisch raus');
   expect(await marks(p)).toEqual(['wartet']);
-  relay.fail = false;
-  await offline(p, false);
+  await offline(relay, p, false);
   await p.clock.runFor(30_000);
   await expect(line1(p)).toHaveText('Im Spieltag sichtbar: 2:0');
   await settle(z);
@@ -236,7 +239,7 @@ test('025 US3-S10 Trainer-Handy ohne Netz: dieselben Texte, kein "Wartet auf Net
   await startGame(page, { ownTeam: E2, opponent: 'TSV Musterstadt' });
   await settle(page);
   await expect(line1(page)).toHaveText('Im Spieltag sichtbar: 0:0');
-  await offline(page, true);
+  await offline(relay, page, true);
   await page.clock.runFor(MIN);
   await ownGoal(page);
   await expect(line1(page)).toHaveText('Kein Netz. Im Spieltag steht noch 0:0');
@@ -244,7 +247,7 @@ test('025 US3-S10 Trainer-Handy ohne Netz: dieselben Texte, kein "Wartet auf Net
   await afterUndo(page);
   await expect(tickerBand(page)).toHaveText('1 Tor wartet. Geht raus, sobald Netz da ist. Weiter tickern ist ok.');
   await expect(page.getByText('Wartet auf Netz')).toHaveCount(0);
-  await offline(page, false);
+  await offline(relay, page, false);
 });
 
 test('025 US3-S11 ohne Netz bleibt jeder Tor-Tipp sofort möglich, nichts verdeckt oder fragt nach', async ({
@@ -256,7 +259,7 @@ test('025 US3-S11 ohne Netz bleibt jeder Tor-Tipp sofort möglich, nichts verdec
   const links = await parentsTrainer(page, recorded, relay, { plan: true });
   const p = await parentPhone(newDevice, relay, links);
   await paulKicksOff(p);
-  await offline(p, true);
+  await offline(relay, p, true);
   await ownGoal(p);
   await p.getByTestId('btn-goal-opp').click();
   await afterUndo(p);
@@ -268,7 +271,7 @@ test('025 US3-S11 ohne Netz bleibt jeder Tor-Tipp sofort möglich, nichts verdec
   const band = await box(tickerBand(p).or(p.getByTestId('undo-bar')).first());
   const goal = await box(p.getByTestId('btn-goal-opp'));
   expect(band.y + band.height).toBeLessThanOrEqual(goal.y + 1);
-  await offline(p, false);
+  await offline(relay, p, false);
 });
 
 test('025 US3-S12 iPhone SE und 200 %: Band über den Tor-Flächen, Tor-Flächen sichtbar, Umbruch zwischen Wörtern', async ({
@@ -281,7 +284,7 @@ test('025 US3-S12 iPhone SE und 200 %: Band über den Tor-Flächen, Tor-Flächen
   const p = await parentPhone(newDevice, relay, links);
   await p.setViewportSize({ width: 375, height: 667 });
   await paulKicksOff(p);
-  await offline(p, true);
+  await offline(relay, p, true);
   await ownGoal(p);
   await afterUndo(p);
   for (const zoom of ['100%', '200%']) {
@@ -300,5 +303,5 @@ test('025 US3-S12 iPhone SE und 200 %: Band über den Tor-Flächen, Tor-Flächen
     const sw = await p.evaluate(() => (document.scrollingElement as HTMLElement).scrollWidth);
     expect(sw).toBeLessThanOrEqual(375);
   }
-  await offline(p, false);
+  await offline(relay, p, false);
 });
