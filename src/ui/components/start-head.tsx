@@ -5,6 +5,7 @@ import type { StartView } from '../../platform/live-watch';
 import type { LiveSpieltag } from '../../domain/types';
 import '../../styles/start-head.css';
 import { navigate } from '../router';
+import { EyeIcon } from './eye-icon';
 import { NoSignal, Tafel, type TafelLine } from './tafel';
 import { useStartWatch } from './use-start-watch';
 
@@ -34,7 +35,7 @@ function GhostTafel() {
       mark={{ kind: 'live' }}
       phase="2. Halbzeit · 14'"
       line={{ kind: 'ticker', ticker: GHOST_TICKER, fresh: { kind: 'silent', minutes: 35 } }}
-      foot={{ kind: 'secondary', label: 'Zuschauen', onClick: noop }}
+      foot={{ kind: 'secondary', label: 'Zuschauen', icon: <EyeIcon class="tafel__foot-icon" />, onClick: noop }}
     />
   );
 }
@@ -99,11 +100,12 @@ function Sammeltafel({
       </div>
       <button
         type="button"
-        class="tafel__foot tafel__foot--secondary"
+        class="tafel__foot tafel__foot--secondary tafel__foot--icon"
         data-testid={id('start-zum-spieltag')}
         tabIndex={ghost ? -1 : undefined}
         onClick={() => navigate('/live-spieltag/dashboard')}
       >
+        <EyeIcon class="tafel__foot-icon" />
         Zum Spieltag
       </button>
     </section>
@@ -130,6 +132,7 @@ function SingleTafel({ game, view }: { game: StartGame; view: StartView }) {
       foot={{
         kind: 'secondary',
         label: 'Zuschauen',
+        icon: <EyeIcon class="tafel__foot-icon" />,
         ariaLabel: `Zuschauen: ${s.own} gegen ${s.opp}`,
         testId: 'start-zuschauen',
         onClick: () =>

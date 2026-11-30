@@ -144,6 +144,12 @@ export function Spielseite({
           team={t.team}
           gameId={t.gameId}
         />
+        {/* Spec 028: Der Satz der Trainer steht gleich unter der Tafel, damit er auf dem iPhone SE ohne Scrollen sichtbar ist. */}
+        {watch && hint && (
+          <p class="spielseite__hint" data-testid="spielseite-hinweis">
+            {hint}
+          </p>
+        )}
         {/* Spec 024: scheitert "Spiel übernehmen" aus dem Spielmenü, steht die Meldung hier, nicht im verborgenen Spieltag. */}
         {ticker.errorText}
         <section class="torliste" aria-labelledby="torliste-titel">
@@ -153,7 +159,7 @@ export function Spielseite({
           {list.rows.length === 0 ? (
             <div class="torliste__leer" data-testid="torliste-leer">
               <p>Noch keine Tore.</p>
-              {hint && <p data-testid="spielseite-hinweis">{hint}</p>}
+              {hint && !watch && <p data-testid="spielseite-hinweis">{hint}</p>}
             </div>
           ) : (
             <ol class="torliste__list" data-testid="torliste">
@@ -184,7 +190,7 @@ export function Spielseite({
               {list.shootout}
             </p>
           )}
-          {list.rows.length > 0 && hint && (
+          {list.rows.length > 0 && hint && !watch && (
             <p class="torliste__hint" data-testid="spielseite-hinweis">
               {hint}
             </p>

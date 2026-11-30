@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { getColor } from '../../domain/jersey-colors';
 import type { Freshness } from '../../domain/live-board';
 import { tafelLineText, type TafelMark, type TafelTeam, type TafelTicker } from '../../domain/tafel';
@@ -20,6 +21,8 @@ export interface TafelFoot {
   onClick: () => void;
   ariaLabel?: string;
   testId?: string;
+  /** Symbol links vom Text (Spec 028: Auge bei "Zuschauen"); der Text steht dann linksbündig daneben. */
+  icon?: ComponentChildren;
 }
 
 export interface TafelProps {
@@ -171,12 +174,13 @@ export function Tafel(p: TafelProps) {
       {p.foot && (
         <button
           type="button"
-          class={`tafel__foot tafel__foot--${p.foot.kind}`}
+          class={`tafel__foot tafel__foot--${p.foot.kind}${p.foot.icon ? ' tafel__foot--icon' : ''}`}
           data-testid={id(p.foot.testId ?? 'tafel-fuss')}
           aria-label={p.foot.ariaLabel}
           tabIndex={p.ghost ? -1 : undefined}
           onClick={p.foot.onClick}
         >
+          {p.foot.icon}
           {p.foot.label}
         </button>
       )}

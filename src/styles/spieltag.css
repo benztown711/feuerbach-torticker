@@ -504,3 +504,11 @@
 .zeile__seg {
   white-space: nowrap;
 }
+
+/* Spec 028: Satz "Du schaust zu. …" unter der Tafel, mindestens 16 px. */
+.spielseite__hint {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: 16px;
+  line-height: 24px;
+}

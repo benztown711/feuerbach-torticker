@@ -22,7 +22,30 @@
  */
 .start__head .tafel--compact .tafel__body {
   gap: var(--space-1);
-  padding: var(--space-1) var(--space-2) var(--space-2);
+  padding: var(--space-2);
+}
+
+/* Fuß ohne "Kasten im Kasten": dünnere Trennlinie, Symbol wie bei "Spiele verfolgen". */
+.start__head .tafel__foot--secondary {
+  border-top-width: 1px;
+  border-top-color: var(--color-line);
+}
+
+.tafel__foot-icon {
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--color-rot-text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/*
+ * Der Kopfbereich auf gekoppelten Handys hält die Höhe der höchsten Tafel; der größere Innenabstand oben kommt aus dem
+ * Abstand über der Karte, die Lage der Knöpfe bleibt (Spec 018 E3, FR-C02).
+ */
+.start__head:has(> .start__ghost) {
+  margin-top: calc(-1 * var(--space-1));
 }
 
 .start__head .tafel__mark--live {

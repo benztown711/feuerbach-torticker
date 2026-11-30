@@ -204,6 +204,11 @@ test('028 US2-S3 iPhone SE: "Schließen" im Menü ohne Scrollen sichtbar', async
   await iphoneSe(b);
   await transmit(relay, links, e2Live(relay));
   await watch(b);
+  // Der Satz steht gleich unter der Tafel: mindestens 16 px und ohne Scrollen sichtbar
+  expect(await inView(b, b.getByTestId('spielseite-hinweis'))).toBe(true);
+  expect(
+    await b.getByTestId('spielseite-hinweis').evaluate((e) => parseFloat(getComputedStyle(e).fontSize)),
+  ).toBeGreaterThanOrEqual(16);
   await menu(b).click();
   expect(await inView(b, sheet(b).getByRole('button', { name: 'Schließen' }))).toBe(true);
   expect(await inView(b, takeover(b))).toBe(true);

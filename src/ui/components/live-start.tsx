@@ -21,6 +21,7 @@ import type { ShareResult } from '../../platform/share';
 import { isStandalone } from '../../platform/storage';
 import { readClipboard } from '../clipboard';
 import { navigate } from '../router';
+import { EyeIcon } from './eye-icon';
 import { Sheet } from './sheet';
 import { StartCouple } from './start-couple';
 export { StartHead } from './start-head';
@@ -394,10 +395,7 @@ export function StartLive({
           data-testid="start-follow"
           onClick={() => navigate('/live-spieltag/dashboard')}
         >
-          <svg class="icon start__opt-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
+          <EyeIcon class="icon start__opt-icon" />
           <span class="start__opt-text">
             <strong>Spiele verfolgen</strong>
             <span data-testid="start-follow-line">
