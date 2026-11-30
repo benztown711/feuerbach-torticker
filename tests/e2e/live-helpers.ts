@@ -63,6 +63,36 @@ export async function createLive(
   return { viewer: urlIn(viewer?.text), trainer: urlIn(trainer?.text) };
 }
 
+/**
+ * Lead-Link der ersten Version (Spec 006, contracts/live-link.md) für eine Mannschaft, gebaut aus dem Trainer-Link:
+ * eigener Lead-Schlüssel, Zertifikat und Konfiguration mit dem Organisator-Schlüssel signiert.
+ */
+export async function leadLinkFor(trainerUrl: string, team: string): Promise<string> {
+  const subtle = webcrypto.subtle;
+  const link = linkData(trainerUrl) as Record<string, unknown> & { q: { d: string; x: string; y: string } };
+  const org = await subtle.importKey(
+    'jwk',
+    { kty: 'EC', crv: 'P-256', ...link.q },
+    { name: 'ECDSA', namedCurve: 'P-256' },
+    false,
+    ['sign'],
+  );
+  const sign = async (text: string): Promise<{ d: string; s: string }> => ({
+    d: text,
+    s: Buffer.from(await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, org, new TextEncoder().encode(text))).toString(
+      'base64url',
+    ),
+  });
+  const pair = (await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair;
+  const pub = Buffer.from(await subtle.exportKey('raw', pair.publicKey)).toString('base64url');
+  const jwk = await subtle.exportKey('jwk', pair.privateKey);
+  const [key, name, homeColor, awayColor] = (link.m as string[][]).find((t) => t[0] === team) as string[];
+  const c = await sign(JSON.stringify({ key, name, homeColor, awayColor, pub, iat: Date.now() }));
+  const g = await sign(JSON.stringify(link.config));
+  const data = { v: 1, t: link.t, k: link.k, o: link.o, n: link.n, c, p: { d: jwk.d, x: jwk.x, y: jwk.y }, g };
+  return `${trainerUrl.slice(0, trainerUrl.indexOf('#'))}#/lead/${Buffer.from(JSON.stringify(data)).toString('base64url')}`;
+}
+
 /** Fügt einen Trainer- oder Lead-Link im Torticker ein und bestätigt die Kopplung. */
 export async function pasteLink(page: Page, url: string, text = 'Hier der Link:'): Promise<void> {
   await page.goto('./#/live-spieltag');

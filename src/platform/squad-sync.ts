@@ -14,10 +14,12 @@ import {
 } from '../domain/squad-sync';
 import { inSquad, squadsOf } from '../domain/squads';
 import type { LiveSpieltag, Player, Settings, Squad } from '../domain/types';
+import { normalizeName } from '../domain/validation';
 import { getPlayers, getSettings, putPlayers, putSettings } from './db';
 import { sealMessage, sealSquad, squadSlot, unsealSquad } from './live-crypto';
 import { liveSettingsChanged, squadNotice, squadsChanged } from './live-events';
 import { newReceiver, type LiveReceiver } from './live-receiver';
+import type { RelayState } from './relay';
 import { adoptKit, adoptPlan, adoptReceived, ensureKit } from './live-setup';
 import { sendOrg } from './relay-write';
 
@@ -258,6 +260,60 @@ function stop(): void {
   receiver?.stop();
   receiver = null;
   topic = '';
+  notifyCopies();
+}
+
+/* ---------- Spec 028 US5: Kader-Status auf "Live für Eltern" (nur Lesen, research.md R-S4) ---------- */
+
+const copyListeners = new Set<() => void>();
+const notifyCopies = (): void => copyListeners.forEach((cb) => cb());
+
+/** Kopien, die der Dienst für Eltern hält (Echo des dauerhaften Empfängers), samt Verbindung; null ohne Empfänger. */
+export function copyView(): { copies: ViewerSquad[]; relay: RelayState } | null {
+  const state = receiver?.get();
+  return state ? { copies: state.board.squads, relay: state.relay } : null;
+}
+
+/** Meldet Änderungen der Kopien und der Verbindung (auch wenn der Empfänger neu aufgebaut wird). */
+export function onCopies(cb: () => void): () => void {
+  copyListeners.add(cb);
+  return () => copyListeners.delete(cb);
+}
+
+/** Je Mannschaft des Live-Spieltags: Kader auf diesem Handy und die Kopie, die der Dienst haben müsste. */
+export interface KaderLocal {
+  key: string;
+  /** Kader, der für die Mannschaft spielt (für "Kader verteilen"); null, wenn das Handy die Mannschaft nicht kennt. */
+  squadId: string | null;
+  local: { squad: boolean; shared: boolean; kids: number };
+  expected: ViewerSquad | null;
+}
+
+export async function kaderLocal(): Promise<KaderLocal[]> {
+  const s = await getSettings();
+  const live = trainerLive(s);
+  if (!live) return [];
+  const state = stateOf(s, await getPlayers());
+  const config = configOf(live.config);
+  const refs = liveTeams(live);
+  const now = Date.now();
+  return refs.map((ref): KaderLocal => {
+    const team = state.teams.find((t) => normalizeName(t.name) === normalizeName(ref.name));
+    // Vorgabe ist der erste Kader (Spec 004 FR-P21), wie `squadOfTeam`.
+    const squad = team && (state.squads.find((q) => q.id === team.squadId) ?? state.squads[0]);
+    if (!squad) return { key: ref.key, squadId: null, local: { squad: false, shared: false, kids: 0 }, expected: null };
+    const rec = buildRecord(state, squad.id, refs, now);
+    return {
+      key: ref.key,
+      squadId: squad.id,
+      local: {
+        squad: true,
+        shared: squad.shared === true,
+        kids: inSquad(state.squads, state.players, squad.id).length,
+      },
+      expected: rec ? viewerSquad(rec, config) : null,
+    };
+  });
 }
 
 /** R-B6: Trainer-Handys halten die Verbindung und übernehmen Konfiguration, Spielplan und Kader. */
@@ -280,6 +336,8 @@ export function syncTrainer(s: Settings, visible: boolean): void {
     configOf(live.config),
   );
   receiver = r;
+  r.onChange(notifyCopies);
+  notifyCopies();
   // Nach jedem Wiederverbinden nachsenden, was ohne Netz nicht hinausging (der Dienst schickt dann nur Neues).
   let relay = r.get().relay;
   r.onChange(() => {

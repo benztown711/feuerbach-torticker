@@ -8,11 +8,13 @@ import {
   e2AtHalf,
   firstManifest,
   later,
+  leadLinkFor,
   liveSnap,
   manifestOf,
   MATCHDAY,
   onMatchday,
   openViewer,
+  pasteLink,
   recordManifests,
   sendAs,
 } from './live-helpers';
@@ -417,26 +419,33 @@ test('006 FR-L16 Startbildschirm: erster Manifest-Verweis ist das Manifest der A
   await expect.poll(() => firstManifest(page)).toBe('/feuerbach-torticker/manifest.webmanifest');
 });
 
-test('006 FR-L17 Lead-Handy: "Live" und "Dashboard ansehen" öffnen das Dashboard mit Navigationsleiste', async ({
+test('006 FR-L17 Lead-Handy: "Live" und "Spieltag ansehen" (028 US6, vorher "Dashboard ansehen") öffnen den Spieltag mit Navigationsleiste', async ({
   page,
   recorded,
   relay,
+  newDevice,
 }) => {
   expect(relay.all()).toEqual([]);
-  await createLive(page, recorded, { teams: ['E1', 'E2'] });
-  await page.getByTestId('btn-live-dashboard').click();
-  await expect(page.getByTestId('dashboard')).toBeVisible();
-  await expect(page.getByTestId('nav')).toBeVisible();
-  await expect(page.getByTestId('nav-more')).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByTestId('dash-empty')).toBeVisible();
+  const links = await createLive(page, recorded, { teams: ['E1', 'E2'] });
+  // Spec 028 FR-C34: Organisator-Handys haben "Spieltag ansehen" nicht mehr (Weg: "Spiele verfolgen"), Lead-Handys schon.
+  await expect(page.getByTestId('btn-live-dashboard')).toHaveCount(0);
+  const b = await newDevice();
+  await pasteLink(b, await leadLinkFor(links.trainer, 'E1'));
+  await b.goto('./#/live-spieltag');
+  await expect(b.getByTestId('btn-live-dashboard')).toHaveText('Spieltag ansehen');
+  await b.getByTestId('btn-live-dashboard').click();
+  await expect(b.getByTestId('dashboard')).toBeVisible();
+  await expect(b.getByTestId('nav')).toBeVisible();
+  await expect(b.getByTestId('nav-more')).toHaveAttribute('aria-current', 'page');
+  await expect(b.getByTestId('dash-empty')).toBeVisible();
 
-  await startGame(page, { ownTeam: E1 });
-  await page.clock.runFor(6_000);
-  await page.getByTestId('live-pill').click();
-  await expect(page).toHaveURL(/#\/live-spieltag\/dashboard$/);
-  await expect(page.getByTestId('dash-card-E1')).toBeVisible();
-  await expect(page.getByTestId('dash-phase-E1')).toHaveText("1'");
-  await expect(page.getByTestId('nav')).toBeVisible();
+  await startGame(b, { ownTeam: E1 });
+  await b.clock.runFor(6_000);
+  await b.getByTestId('live-pill').click();
+  await expect(b).toHaveURL(/#\/live-spieltag\/dashboard$/);
+  await expect(b.getByTestId('dash-card-E1')).toBeVisible();
+  await expect(b.getByTestId('dash-phase-E1')).toHaveText("1'");
+  await expect(b.getByTestId('nav')).toBeVisible();
 });
 
 test('006 FR-L18 026 US1-S5 US2-S13 Tafel und Torliste ab 375 pt ohne waagrechtes Scrollen, auch mit langen Namen', async ({

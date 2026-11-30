@@ -32,7 +32,7 @@ export function LiveOthers({
       data-testid="live-others"
       data-flash={String(flashing)}
     >
-      <span class="visually-hidden">Andere Spiele, Dashboard öffnen: </span>
+      <span class="visually-hidden">Andere Spiele, Spieltag öffnen: </span>
       <span class="live-others__list">
         {others.map((c) => (
           <span class="live-others__game" key={c.gameId} data-testid={`live-other-${c.key}`}>

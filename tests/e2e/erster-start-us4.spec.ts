@@ -297,8 +297,9 @@ test('022 FR-F43 "Für Trainer" aufgeklappt: kein doppeltes Label "TRAINER" unte
   await expect(area).toBeVisible();
   const labels = await area.locator('.t-label').allInnerTexts();
   expect(labels).not.toContain('TRAINER');
-  // Spec 024 US4: "Eltern dürfen tickern" nach den Mannschaften.
-  expect(labels.slice(0, 4)).toEqual(['MANNSCHAFTEN', 'ELTERN DÜRFEN TICKERN', 'SPIELPLAN', 'VERWALTEN']);
+  // Spec 028 US5-S14: "Eltern dürfen tickern" steht nicht mehr unter "Für Trainer", sondern auf einer eigenen Karte darüber.
+  expect(labels.slice(0, 3)).toEqual(['MANNSCHAFTEN', 'SPIELPLAN', 'VERWALTEN']);
+  expect(labels).not.toContain('ELTERN DÜRFEN TICKERN');
   // Der erste Abschnitt beginnt gleich mit dem Erklärtext unter der Kopfzeile "Für Trainer".
   const first = page.getByTestId('live-trainer-card');
   await expect(first).toBeVisible();
