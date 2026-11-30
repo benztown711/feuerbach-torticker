@@ -150,14 +150,14 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'spiel',
     title: 'Wie lege ich ein Spiel aus dem Spielplan an?',
     answer:
-      'Unter „Neues Spiel“ stehen oben unter „Aus dem Spielplan“ die heutigen Spiele aller Mannschaften; „Weitere Spiele“ zeigt die nächsten 14 Tage. Ein Tipp füllt Mannschaft, Gegner, Heim oder Auswärts, Trikot und Spielzeit aus. Du kannst alles noch ändern, auch das Aufgebot; das gilt nur für dein Spiel, nicht für den Plan. Nach „Weiter zum Anpfiff“ steht das Spiel im Spielplan als „angelegt“. Fehlt ein Spiel, legst du es wie gewohnt von Hand an.',
+      'Unter „Neues Spiel“ stehen oben unter „Aus dem Spielplan“ die heutigen Spiele aller Mannschaften; „Weitere Spiele“ zeigt die nächsten 14 Tage. Ein Tipp füllt Mannschaft, Gegner, Heim oder Auswärts, Trikot und Spielzeit aus. Du kannst alles noch ändern, auch das Aufgebot; das gilt nur für dein Spiel, nicht für den Plan. Nach „Weiter zum Anpfiff“ steht das Spiel im Spielplan als „angelegt“. Fehlt ein Spiel, legst du es wie gewohnt von Hand an. Trainer starten immer hier, ohne Namensfrage und ohne das Blatt der Eltern.',
     steps: [
       '„Neues Spiel“ öffnen.',
       'Unter „Aus dem Spielplan“ das Spiel antippen.',
       'Bei Bedarf Aufgebot oder Angaben ändern, dann „Weiter zum Anpfiff“.',
     ],
     keywords: 'spielplan plan vorbelegt auswählen picken heute weitere spiele angelegt lead',
-    sources: ['015 US2'],
+    sources: ['015 US2', '027 US6'],
     open: { label: 'Neues Spiel', path: '/neu' },
     related: ['neues-spiel', 'spielplan', 'spielplan-fehlt'],
   },
@@ -891,15 +891,15 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie tickere ich ein Spiel als Elternteil?',
     answer:
-      "Beginnt ein Spiel in den nächsten 30 Minuten (auch ohne Anstoßzeit oder nach verpasstem Anstoß) und tickert niemand, steht unter der Zeile unter „Gleich“ der Knopf „Ich tickere dieses Spiel“. Beim ersten Mal fragt die App „Wie heißt du?“: nur dein Vorname, kein Kindername. Nach „Los geht's“ tippst du „Anpfiff“ oder „Spiel läuft schon“ und dann die Tore. Fehlt das Spiel, tippe nach „Jetzt“ und „Gleich“ auf „Spiel nicht dabei? Selbst tickern“. „Weiter tickern“ auf der Tafel deines Spiels führt zurück ins Spiel. Die Statuszeile zeigt „Gesendet“ und „Im Spieltag sichtbar“.",
+      'Beginnt ein Spiel in den nächsten 30 Minuten und tickert niemand, steht unter der Zeile unter „Gleich“ der Knopf „Ich tickere dieses Spiel“. Er öffnet die Spielseite mit „Noch niemand tickert“; tippe dort unten „Ich tickere dieses Spiel“. Im Blatt steht dein Vorname (sehen alle, nicht den deines Kindes), beim nächsten Mal „gemerkt“. Nach „Los geht’s“ folgen „Anpfiff“ oder „Spiel läuft schon“. Zum Starten braucht die App kurz Netz, danach nicht. Fehlt das Spiel: „Spiel nicht dabei? Selbst tickern“. „Weiter tickern“ führt zurück ins Spiel.',
     steps: [
       'Unter der Zeile „Ich tickere dieses Spiel“ tippen (oder „Spiel nicht dabei? Selbst tickern“).',
-      'Beim ersten Mal deinen Vornamen eingeben, „Weiter“.',
-      "„Los geht's“, dann „Anpfiff“ oder „Spiel läuft schon“.",
+      'Auf der Spielseite unten „Ich tickere dieses Spiel“ tippen.',
+      'Im Blatt deinen Vornamen prüfen, „Los geht’s“, dann „Anpfiff“ oder „Spiel läuft schon“.',
     ],
     keywords:
-      'eltern tickern selbst einspringen kein trainer nachholspiel turnier spiel fehlt nicht dabei ich tickere dieses spiel name vorname torschütze kader weiter tickern',
-    sources: ['024 US1', '024 US3', '026 US3', '025 US2', '025 US4'],
+      'eltern tickern selbst einspringen kein trainer nachholspiel turnier spiel fehlt nicht dabei ich tickere dieses spiel noch niemand tickert name vorname gemerkt los gehts kader weiter tickern kein netz',
+    sources: ['024 US1', '024 US3', '026 US3', '025 US2', '025 US4', '027 US1', '027 US2', '027 US5'],
     parents: true,
     related: ['ticker-status', 'wer-tickert', 'eltern-dashboard'],
   },
@@ -909,10 +909,10 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie sehe ich, ob schon jemand tickert?',
     answer:
-      'Auf der Tafel steht, wer tickert, etwa „Paul tickert · gerade aktualisiert“ oder „Trainer Jonas tickert“; auf deinem Handy „Du tickerst“, nach dem Spiel unter „Alle Tore“ „Getickert von Paul“. Muss Paul gehen, öffne „Alle Tore“ und tippe oben rechts auf „…“ und „Spiel übernehmen“, auch wenn seit 5 Minuten nichts kam. Die Rückfrage nennt Paul (ohne Namen „Ein anderes Handy“) und sagt, was danach passiert: Bei Paul steht „Anna tickert jetzt E2“, von dort kommt nichts mehr. Startet jemand kurz vor dir, fragt die App „Paul tickert bereits.“',
+      'Auf der Tafel steht, wer tickert, etwa „Paul tickert · gerade aktualisiert“; auf deinem Handy „Du tickerst“, danach „Getickert von Paul“. Muss Paul gehen, öffne „Alle Tore“ und tippe oben rechts auf „…“ und „Spiel übernehmen“ (nur mit Netz); die Rückfrage sagt, was danach passiert, und fragt nach deinem Vornamen, falls nötig. Startet jemand vor oder fast gleichzeitig mit dir, zeigt das Blatt „Paul tickert bereits.“ mit „Zuschauen“ und „Abbrechen“; zwei Handys geben nie zwei Spiele. Trainer starten über „Neues Spiel“.',
     keywords:
       'wer tickert schon bereits übernehmen spiel übernehmen doppelt zwei handys eltern menü getickert von ein anderes handy',
-    sources: ['024 US2', '025 US6', '026 US2'],
+    sources: ['024 US2', '025 US6', '026 US2', '027 US2', '027 US5', '027 US6'],
     parents: true,
     related: ['eltern-tickern', 'alle-tore'],
   },

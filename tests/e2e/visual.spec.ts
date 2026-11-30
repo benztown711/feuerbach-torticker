@@ -3,6 +3,7 @@ import { test, expect } from './fixtures';
 import { MIN, ROSTER_21, SEC, confirmYes, forward, seedRoster, startGame } from './helpers';
 import { createLive, onMatchday, pasteLink, sampleDashboard, sendAs } from './live-helpers';
 import { e2Running } from './spieltag-helpers';
+import { freeGameScene } from './tickern-helpers';
 
 /**
  * T083 Screenshot-Vergleich der Kernbildschirme in allen Profilen (iPhone, iPhone SE, Android).
@@ -160,6 +161,25 @@ test.describe('Visueller Vergleich Spieltag der Trainer (028 US3)', () => {
       await expect(b.getByTestId('spieltag-titel')).toHaveText('Spieltag');
       await ready(b);
       await expect(b).toHaveScreenshot(`spieltag-trainer-${name}.png`, shot);
+    });
+  }
+});
+
+test.describe('Visueller Vergleich freie Spielseite und Tickern-Blatt (027 US1, US2)', () => {
+  test.use({ serviceWorkers: 'block' });
+  for (const scheme of ['light', 'dark'] as const) {
+    const name = scheme === 'light' ? 'hell' : 'dunkel';
+    test(`Freie Spielseite, ${name}`, async ({ page, recorded, relay, newDevice }) => {
+      const { v } = await freeGameScene(page, recorded, relay, newDevice, scheme);
+      await ready(v);
+      await expect(v).toHaveScreenshot(`tickern-frei-${name}.png`, shot);
+    });
+    test(`Tickern-Blatt mit gemerktem Namen und 12 Kindern, ${name}`, async ({ page, recorded, relay, newDevice }) => {
+      const { v } = await freeGameScene(page, recorded, relay, newDevice, scheme);
+      await v.getByTestId('free-game-tick').click();
+      await expect(v.getByTestId('ticker-start-saved')).toBeVisible();
+      await ready(v);
+      await expect(v).toHaveScreenshot(`tickern-blatt-${name}.png`, shot);
     });
   }
 });
