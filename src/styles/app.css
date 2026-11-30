@@ -3892,14 +3892,20 @@ button.plan__row {
   gap: var(--space-1);
 }
 
+/* Design-Check #123: ruhiger Rahmen (Haarlinie); das Feld sitzt unten direkt über den Tor-Knöpfen, ohne Lücke
+   zwischen Raster und Fußzeile. */
 .pp--dock {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-height: 0;
   max-height: none;
   overflow: hidden;
   padding: var(--space-2);
-  border: 2px solid var(--color-ink);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
+}
+
+.goal-dock:has(> .pp--dock) {
+  justify-content: flex-end;
 }
 
 .pp__main {
@@ -3942,12 +3948,16 @@ button.plan__row {
   font-weight: 700;
 }
 
-/* FR-T18: "Rückgängig" 64 × 64 pt rechts in der Kopfzeile. */
+/* FR-T18: "Rückgängig" 64 × 64 pt rechts in der Kopfzeile, ruhiger Textknopf mit Symbol wie im Meldeband. */
 .pp__undo {
   flex: none;
+  gap: var(--space-1);
   min-width: 64px;
   min-height: 64px;
   padding: 0 var(--space-2);
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-ink);
 }
 
 .pp__question {
@@ -3990,9 +4000,11 @@ button.plan__row {
   min-width: 0;
   min-height: 64px;
   padding: var(--space-1);
-  border: 2px solid var(--color-ink);
+
+  /* Design-Check #123: Namen als ruhige gefüllte Flächen (Rahmen transparent, gleiche Maße). */
+  border: 2px solid transparent;
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: var(--color-tonal);
   color: var(--color-ink);
   font-size: 17px;
   font-weight: 700;
@@ -4027,14 +4039,21 @@ button.plan__row {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.pp--dock > .pp__foot {
-  margin-top: auto;
-}
-
+/* "Weiß nicht" und "Eigentor Gegner": Umriss statt Fläche, damit die Namen vorn stehen. */
 .pp__option--quiet {
-  background: var(--color-surface-alt);
+  border-color: var(--color-ink);
+  background: transparent;
   font-size: 15px;
   line-height: 19px;
+}
+
+/* Schritt 2: der Torschütze bleibt an seinem Platz, gesperrt und ausgegraut, Name lesbar (Raster positionsstabil). */
+.pp__option--off {
+  border-style: dashed;
+  border-color: var(--color-line);
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: default;
 }
 
 .pp__more {

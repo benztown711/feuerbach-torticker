@@ -10,8 +10,10 @@ interface Props {
   minute: string;
   /** Frage, bei Schritt 2 "Torschütze: Max · Wer hat vorgelegt?". */
   question: string;
-  /** Ganzer Kader in der Reihenfolge nach Spec 013 (bei Schritt 2 ohne den Torschützen). */
+  /** Ganzer Kader in der Reihenfolge nach Spec 013. */
   players: Player[];
+  /** Schritt 2: der Torschütze bleibt als gesperrte Zelle an seinem Platz (Raster positionsstabil). */
+  blocked?: (p: Player) => boolean;
   onPick: (scorer: Scorer) => void;
   onClose: () => void;
   /** Nur direkt nach dem Tor: verbleibende Sekunden; fehlt = Korrektur aus der Torliste (FR-T28). */
@@ -36,6 +38,7 @@ export function ParentPicker({
   minute,
   question,
   players,
+  blocked = () => false,
   onPick,
   onClose,
   countdown,
@@ -98,7 +101,11 @@ export function ParentPicker({
           </h2>
           {minute && <span class="pp__minute">{minute}</span>}
           {onUndo && (
-            <button type="button" class="btn btn--secondary pp__undo" data-testid="btn-undo" onClick={onUndo}>
+            <button type="button" class="btn pp__undo" data-testid="btn-undo" onClick={onUndo}>
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" class="icon">
+                <path d="M9 14 4 9l5-5" />
+                <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+              </svg>
               Rückgängig
             </button>
           )}
@@ -113,20 +120,26 @@ export function ParentPicker({
           aria-label={kind === 'scorer' ? 'Torschütze' : 'Vorlage'}
           data-testid="pick-grid"
         >
-          {players.map((p) => (
-            <button
-              type="button"
-              key={p.id}
-              class="pp__option"
-              data-testid={`${kind}-option-${p.id}`}
-              onClick={() => onPick({ kind: 'player', playerId: p.id })}
-            >
-              {/* Sichtbarer Text = zugänglicher Name "7 Max" (Leerzeichen trennt die Zeilen). */}
-              {p.number !== null && <span class="pp__number">{p.number}</span>}
-              {p.number !== null && ' '}
-              <span class="pp__name">{p.name}</span>
-            </button>
-          ))}
+          {players.map((p) => {
+            const off = blocked(p);
+            return (
+              <button
+                type="button"
+                key={p.id}
+                class={off ? 'pp__option pp__option--off' : 'pp__option'}
+                data-testid={`${kind}-option-${p.id}`}
+                {...(off ? { 'aria-disabled': 'true' as const } : {})}
+                onClick={() => {
+                  if (!off) onPick({ kind: 'player', playerId: p.id });
+                }}
+              >
+                {/* Sichtbarer Text = zugänglicher Name "7 Max" (Leerzeichen trennt die Zeilen). */}
+                {p.number !== null && <span class="pp__number">{p.number}</span>}
+                {p.number !== null && ' '}
+                <span class="pp__name">{p.name}</span>
+              </button>
+            );
+          })}
         </div>
         {more > 0 && (
           <p class="pp__more" data-testid="pick-more">

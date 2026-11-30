@@ -239,12 +239,20 @@ test('027 US3-S1 US3-S3 US3-S4 SC-027-03 SC-027-05 "TOR", "Max", "Ben": Tor 1:0 
   // ohne Abdunkler (angedockt)
   await expect(p.locator('.overlay__backdrop')).toHaveCount(0);
 
-  // S3: Schritt 2 im selben Feld, ohne Max
+  // S3: Schritt 2 im selben Feld, Max gesperrt
+  const gridBox = await grid(p).boundingBox();
   await option(f, 'Max').click();
   const a = assistField(p);
   await expect(a.getByTestId('pick-question')).toHaveText('Torschütze: Max · Wer hat vorgelegt?');
-  await expect(a.getByTestId('pick-grid').getByRole('button')).toHaveCount(11);
-  await expect(option(a, 'Max')).toHaveCount(0);
+  // Design-Check #123: Raster positionsstabil, Max gesperrt an seinem Platz, gleiche Höhe
+  await expect(a.getByTestId('pick-grid').getByRole('button')).toHaveCount(12);
+  await expect(option(a, 'Max')).toHaveAttribute('aria-disabled', 'true');
+  await expect(option(a, 'Max')).toHaveText('7 Max');
+  const box2 = await a.getByTestId('pick-grid').boundingBox();
+  for (const k of ['x', 'y', 'width', 'height'] as const)
+    expect(Math.abs((box2?.[k] ?? 0) - (gridBox?.[k] ?? 9))).toBeLessThan(1);
+  await option(a, 'Max').click({ force: true });
+  await expect(a).toBeVisible();
   await expect(a.getByTestId('assist-skip')).toHaveText('Keine / weiß nicht (5 s)');
   await expectTouchTarget(a.getByTestId('assist-skip'));
   await expect(a.getByTestId('scorer-own-goal')).toHaveCount(0);
@@ -452,7 +460,7 @@ test('027 US3-S12 "Torschütze ändern" und "Vorlage ändern" aus der Torliste: 
   await p.getByTestId('goal-edit-assist').click();
   const a = assistField(p);
   await expect(a.getByTestId('assist-clear')).toHaveText('Keine / weiß nicht');
-  await expect(option(a, 'Max')).toHaveCount(0);
+  await expect(option(a, 'Max')).toHaveAttribute('aria-disabled', 'true');
   await option(a, 'Tom').click();
   await expect(rows(p).first()).toContainText('Max (Vorlage: Tom)');
   await settle(p);

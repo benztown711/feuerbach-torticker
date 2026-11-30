@@ -277,7 +277,8 @@ export function GoalEditor({
               ? `Torschütze: ${scorerLabel(goal, players)} · Wer hat vorgelegt?`
               : 'Wer hat getroffen?'
           }
-          players={squadPlayers(players, game.squad, sort).filter(notScorer)}
+          players={squadPlayers(players, game.squad, sort)}
+          blocked={(p) => !notScorer(p)}
           onPick={pick}
           onClose={close}
           docked={docked && until !== undefined}
