@@ -56,6 +56,13 @@ describe('025 US1 FR-F01 FR-F04 localKind', () => {
     expect(localKind({ game: { ...running(), live: false, livePrivate: true }, sends: false })).toBe('localChosen');
   });
 
+  it('025 US1-S9 US5-S8 "Nur auf diesem Handy lassen" (localOnly) ist bewusst lokal: kein "nur hier", kein Satz', () => {
+    const g = { ...running(), localOnly: true as const };
+    expect(localKind({ game: g, sends: false })).toBe('localChosen');
+    // auch ein Spiel, das dieses Handy sonst senden würde (Eltern-Handy, Mannschaft wieder an)
+    expect(localKind({ game: g, sends: true })).toBe('localChosen');
+  });
+
   it('ein von einem anderen Handy übernommenes Spiel ist nicht lokal (dort gilt der Hinweis "tickert jetzt")', () => {
     expect(localKind({ game: { ...running(), live: false, liveHandedOver: true }, sends: false })).toBe('none');
   });

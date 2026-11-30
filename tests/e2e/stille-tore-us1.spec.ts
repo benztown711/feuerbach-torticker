@@ -20,7 +20,8 @@ import {
 } from './stille-tore-helpers';
 
 /**
- * Spec 025 US1 (Sofort-Fix, PR 1): Ein lokales Spiel sagt es laut. Band ohne Knopf (FR-F03, der Knopf kommt mit US5),
+ * Spec 025 US1 (Sofort-Fix, PR 1): Ein lokales Spiel sagt es laut. Band mit Knopf (FR-F03, seit US5 "Eltern-Link
+ * einfügen" bzw. "Live-Link für Eltern"),
  * kleine Kennzeichnung bei bewusst lokalem Spiel, Marke "nur hier" an jedem Tor, Meldeband mit Satz.
  * Fiktive Namen: Max, Ben, Paul, Anna.
  */
@@ -44,7 +45,7 @@ const box = async (l: Locator) => {
   return b;
 };
 
-test('025 US1-S1 Band unter der Kopfzeile: Telefon-Symbol, Satz mit fettem Anfang, rot-hell, Zweitknopf "Was kann ich tun?" (FR-F03 bis US5)', async ({
+test('025 US1-S1 Band unter der Kopfzeile: Telefon-Symbol, Satz mit fettem Anfang, rot-hell, Knopf "Eltern-Link einfügen" (FR-F03, ab US5)', async ({
   page,
 }) => {
   const sockets = countSockets(page);
@@ -53,7 +54,7 @@ test('025 US1-S1 Band unter der Kopfzeile: Telefon-Symbol, Satz mit fettem Anfan
   await expect(b).toBeVisible();
   await expect(b).toContainText('Nur auf diesem Handy. Eltern sehen dieses Spiel nicht.');
   await expect(b.locator('strong')).toHaveText('Nur auf diesem Handy.');
-  await expect(b.locator('svg')).toHaveCount(1);
+  await expect(b.locator('.local-band__icon svg')).toHaveCount(1);
   // Fläche rot-hell, Rand rot-text (nur Tokens)
   await expect(b).toHaveCSS('background-color', await token(page, 'rot-hell'));
   await expect(b).toHaveCSS('border-top-color', await token(page, 'rot-text'));
@@ -63,22 +64,19 @@ test('025 US1-S1 Band unter der Kopfzeile: Telefon-Symbol, Satz mit fettem Anfan
   const bb = await box(b);
   expect(bb.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
   expect(bb.y).toBeLessThanOrEqual(header.y + header.height + 2);
-  // FR-F03: bis US5 der Zweitknopf "Was kann ich tun?" (mindestens 64 pt, neben dem Text, F20), sonst nichts zum
-  // Schließen
-  const help = b.getByTestId('local-band-help');
-  await expect(help).toHaveText('Was kann ich tun?');
-  const hb = await box(help);
-  expect(hb.height).toBeGreaterThanOrEqual(64);
-  expect(hb.x).toBeGreaterThan((await box(b.locator('.local-band__text'))).x + 100);
+  // FR-F03 (US5 ersetzt "Was kann ich tun?" an derselben Stelle): "Eltern-Link einfügen", mindestens 64 pt, neben
+  // dem Text; sonst nichts zum Schließen
+  const action = b.getByTestId('local-band-action');
+  await expect(action).toHaveText('Eltern-Link einfügen');
+  await expect(b.getByText('Was kann ich tun?')).toHaveCount(0);
+  const ab = await box(action);
+  expect(ab.height).toBeGreaterThanOrEqual(64);
+  expect(ab.x).toBeGreaterThan((await box(b.locator('.local-band__text'))).x + 100);
   expect(bb.height).toBeLessThanOrEqual(88);
-  await expect(b.getByRole('button')).toHaveCount(0);
-  await help.click();
-  await expect(page).toHaveURL(/#\/hilfe\/nur-auf-diesem-handy$/);
-  await expect(
-    page.getByRole('heading', { name: 'Warum steht „Nur auf diesem Handy“ in meinem Spiel?' }),
-  ).toBeVisible();
-  await expect(page.getByTestId('help-entry')).toContainText('Link für Eltern aus der WhatsApp-Gruppe in Safari');
-  // Constitution II: ein Handy ohne Kopplung baut keine Verbindung auf
+  await expect(b.getByRole('button')).toHaveCount(1);
+  await action.click();
+  await expect(page.getByTestId('eltern-link-sheet-title')).toHaveText('Eltern-Link einfügen');
+  // Constitution II: ein Handy ohne Kopplung baut keine Verbindung auf (auch nicht beim Öffnen des Blatts)
   expect(sockets()).toBe(0);
 });
 
@@ -107,9 +105,10 @@ test('025 US1-S2 US1-S3 das Band bleibt in jedem Zustand und nach dem Neuladen, 
   await confirmYes(page);
   await expect(page.getByTestId('section-label')).toHaveText('Halbzeitpause');
   await expect(b).toBeVisible();
-  // kein Schließen, kein Wegwischen, keine Bestätigungsfrage
-  await expect(b.getByRole('button')).toHaveCount(0);
-  await b.click();
+  // kein Schließen, kein Wegwischen, keine Bestätigungsfrage (der einzige Knopf ist "Eltern-Link einfügen")
+  await expect(b.getByRole('button')).toHaveCount(1);
+  await expect(b.getByRole('button')).toHaveText('Eltern-Link einfügen');
+  await b.locator('.local-band__text').click();
   await expect(page.getByTestId('confirm-dialog')).toHaveCount(0);
   await expect(b).toBeVisible();
 });
@@ -212,16 +211,28 @@ test('025 US1-S5 nach dem Schlusspfiff entfällt das Band, "Nächstes Spiel" und
   await expect(page.getByTestId('btn-share')).toBeVisible();
 });
 
-test('025 US1-S6 Trainer-Handy mit Spieltag (E1, E2) und Spiel der E3: dasselbe Band, ohne Knopf', async ({
+test('025 US1-S6 US5-S19 Trainer-Handy mit Spieltag (E1, E2) und Spiel der E3: dasselbe Band, Knopf "Live-Link für Eltern"', async ({
   page,
   recorded,
   relay,
 }) => {
   void relay;
-  await createLive(page, recorded, { teams: ['E1', 'E2'] });
+  const links = await createLive(page, recorded, { teams: ['E1', 'E2'] });
   await localGame(page, { ownTeam: E3 });
   await expect(band(page)).toContainText('Nur auf diesem Handy. Eltern sehen dieses Spiel nicht.');
-  await expect(band(page).getByRole('button')).toHaveCount(0);
+  const action = band(page).getByTestId('local-band-action');
+  await expect(action).toHaveText('Live-Link für Eltern');
+  expect((await box(action)).height).toBeGreaterThanOrEqual(64);
+  // F9: das Blatt "Eltern-Link einfügen" gibt es hier nicht
+  await expect(page.getByText('Eltern-Link einfügen')).toHaveCount(0);
+  // der bestehende Weg (Spec 020 FR-E60): Link für Eltern teilen und die Mannschaft hinzufügen
+  const before = (await recorded()).shares.length;
+  await action.click();
+  await expect(page.getByTestId('eltern-link-sheet')).toHaveCount(0);
+  await expect.poll(async () => (await recorded()).shares.length).toBe(before + 1);
+  expect((await recorded()).shares.at(-1)?.text).toContain(links.viewer);
+  await expect(band(page)).toHaveCount(0);
+  await expect(page.getByTestId('ticker-status')).toBeVisible();
 });
 
 test('025 US1-S7 "Nicht live senden" und "Live aufs Dashboard" aus: kleine Kennzeichnung statt Band, kein "nur hier"', async ({
@@ -421,9 +432,15 @@ test('025 US1-S1 Der nachgeladene Teil lädt nicht: das Band steht trotzdem (nie
   const b = band(page);
   await expect(b).toBeVisible();
   await expect(b).toContainText('Nur auf diesem Handy. Eltern sehen dieses Spiel nicht.');
-  await expect(b.getByTestId('local-band-help')).toHaveText('Was kann ich tun?');
+  await expect(b.getByTestId('local-band-action')).toHaveText('Eltern-Link einfügen');
   await page.getByTestId('btn-kickoff').click();
   await page.getByTestId('btn-goal-own').click();
   await expect(page.getByTestId('undo-bar')).toContainText('Tor Feuerbach, 1:0. Nur auf diesem Handy.');
   await expect(band(page)).toBeVisible();
+  // der Knopf führt dann zur Hilfe statt ins Leere (Review #118)
+  await b.getByTestId('local-band-action').click();
+  await expect(page).toHaveURL(/#\/hilfe\/eltern-link-einfuegen$/);
+  await expect(
+    page.getByRole('heading', { name: 'Wie schalte ich ein Spiel live, das nur auf meinem Handy läuft?' }),
+  ).toBeVisible();
 });
