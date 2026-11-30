@@ -98,7 +98,7 @@ Ziel: Ehrliche Statuszeile in zwei Stufen mit Echo-Prüfung, „Kein Netz“, �
 ### Abschluss PR 2
 
 - [x] T044 Größe messen: `npm run build && npm run budget` < 60 KB gzip; Statusmodell schlank, Oberfläche nachgeladen; bei Überschreitung weitere Teile nachladen, nie das Budget anheben; Wert im PR vermerken [status]
-- [ ] T045 Lokale Prüfung: `npm run check`; `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed`; gezielt `stille-tore-us2/us3/us4.spec.ts`, `eltern-tickern.spec.ts`, `live-us2.spec.ts`, `dienst-us1.spec.ts`; wegen des gemeinsamen Senders zusätzlich die volle Suite `npm run e2e` (Profil `android`) [e2e]
+- [x] T045 Lokale Prüfung: `npm run check`; `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed`; gezielt `stille-tore-us2/us3/us4.spec.ts`, `eltern-tickern.spec.ts`, `live-us2.spec.ts`, `dienst-us1.spec.ts`; wegen des gemeinsamen Senders zusätzlich die volle Suite `npm run e2e` (Profil `android`) [e2e]
 
 ---
 
@@ -126,7 +126,7 @@ Ziel: Aus dem Band heraus den Link für Eltern einfügen und dasselbe Spiel mit 
 
 ### Abschluss PR 3
 
-- [ ] T056 [visual] Referenzbilder `spiel-*` erneut aus dem CI-Lauf (Band mit Knopf) [visual]
+- [x] T056 [visual] Referenzbilder `spiel-*` erneut aus dem CI-Lauf (Band mit Knopf) [visual] (entfällt: der Bildvergleich `spiel-*` zeigt kein Band, die Bilder blieben in der CI von #118 unverändert grün)
 - [x] T057 Größe messen: `npm run build && npm run budget` < 60 KB gzip; das Blatt muss im nachgeladenen Teil liegen (Einstiegs-Skripte unverändert bis auf den Ladehaken); Wert im PR vermerken [ui]
 - [x] T058 Lokale Prüfung: `npm run check`; `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed`; gezielt `stille-tore-us5.spec.ts`, `stille-tore-us1.spec.ts`, `eltern-tickern.spec.ts`, `offline.spec.ts` [e2e]
 

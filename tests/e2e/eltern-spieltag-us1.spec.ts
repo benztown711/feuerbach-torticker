@@ -61,7 +61,7 @@ async function scene(page: Page, recorded: () => Promise<Recorded>, relay: FakeR
   return links;
 }
 
-test('026 US1-S1 US1-S2 US1-S7 US1-S8 US1-S19 SC-026-09 Kopf, Jetzt, Gleich und Vorbei ohne Leiste', async ({
+test('026 US1-S1 US1-S2 US1-S7 US1-S8 US1-S19 SC-026-01 SC-026-09 Kopf, Jetzt, Gleich und Vorbei ohne Leiste', async ({
   page,
   recorded,
   relay,
