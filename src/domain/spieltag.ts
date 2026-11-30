@@ -396,8 +396,11 @@ export function spieltagView(board: Board, serverNow: number, opts: SpieltagOpti
         staleMinutes: silent >= 5 * MINUTE_MS ? Math.floor(silent / MINUTE_MS) : null,
       };
     });
+  // Ein Planspiel des eigenen Spiels (gleiche Kennung oder verknüpft) steht ebenfalls nicht unter "Gleich".
+  const minePlan = (id: string): boolean =>
+    mine.has(id) || board.plan.some((e) => e.id === id && e.gameId !== undefined && mine.has(e.gameId));
   const soon = soonRows(board, shown, teams, inScope, serverNow, opts).filter(
-    (r) => r.planId === null || !mine.has(r.planId),
+    (r) => r.planId === null || !minePlan(r.planId),
   );
   const newestFirst = (a: GameState, b: GameState): number => startOf(b.entry) - startOf(a.entry);
   const finishedToday = states.filter((st) => st.group === 'finished' && st.today).sort(newestFirst);

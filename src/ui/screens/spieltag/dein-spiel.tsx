@@ -25,8 +25,8 @@ export interface DeinItem {
   id: string;
   team: string;
   tafel: TafelData;
-  /** FR-T33: Zeile aus Spec 025 bei "Kein Netz" bzw. "verworfen", sonst `null`. */
-  note: string | null;
+  /** FR-T33: Zeile aus Spec 025 bei "Kein Netz" (mit Funkloch-Symbol) bzw. "verworfen", sonst `null`. */
+  note: { text: string; noNet: boolean } | null;
   onResume: () => void;
 }
 
@@ -49,6 +49,9 @@ interface Local {
  * kurz unter "Jetzt" erscheint.
  */
 function useLocal(board: Board): Local | null {
+  // Neu lesen nur, wenn sich die Spiele des Spieltags ändern (nicht bei jedem Stand); lokale Änderungen meldet
+  // `onGameWrite`.
+  const boardIds = board.games.map((e) => `${e.snap.team}/${e.snap.gameId}`).join('|');
   const [local, setLocal] = useState<Local | null>(null);
   const [rev, setRev] = useState(0);
   useEffect(() => onGameWrite(() => setRev((n) => n + 1)), []);
@@ -60,7 +63,7 @@ function useLocal(board: Board): Local | null {
     return () => {
       alive = false;
     };
-  }, [board, rev]);
+  }, [boardIds, rev]);
   return local;
 }
 
@@ -80,8 +83,14 @@ export interface OwnInput {
   timeZone?: string;
 }
 
+export interface Dein {
+  items: DeinItem[];
+  /** Alle hier liegenden, nicht abgegebenen Spiele (auch ohne "Dein Spiel", etwa bei anderer Kopplung). */
+  local: string[];
+}
+
 /** FR-T30 bis FR-T35: die Tafeln für "Dein Spiel"; `null`, solange die lokalen Spiele noch laden. */
-export function useDeinSpiel(o: OwnInput): DeinItem[] | null {
+export function useDeinSpiel(o: OwnInput): Dein | null {
   const local = useLocal(o.board);
   if (!local) return null;
   const s = local.settings;
@@ -115,14 +124,14 @@ export function useDeinSpiel(o: OwnInput): DeinItem[] | null {
     const resume = o.lost?.(g.entry) ?? null;
     if (resume) items.push({ ...base, note: null, onResume: resume });
   }
-  return items;
+  return { items, local: local.games.filter((g) => !g.liveHandedOver).map((g) => g.id) };
 }
 
 /** FR-T33: dieselbe Zeile wie die Statuszeile aus Spec 025, aber nur bei "Kein Netz" (Rang 3) und "verworfen" (2). */
 function noteOf(
   g: Extract<OwnGame, { kind: 'local' }>,
   c: { trainer: boolean; online: boolean; config: Board['config']; me: string; now: number },
-): string | null {
+): DeinItem['note'] {
   const progress = senderProgress(g.id);
   const view = tickerView({
     game: g.game,
@@ -141,7 +150,7 @@ function noteOf(
     tickerName: c.me,
     now: c.now,
   });
-  return view.rank === 2 || view.rank === 3 ? view.line1 : null;
+  return view.rank === 2 || view.rank === 3 ? { text: view.line1, noNet: view.rank === 3 } : null;
 }
 
 /** FR-T30, FR-T35: Abschnitt "Dein Spiel"; mehrere Spiele kompakt, neuestes zuerst. */
@@ -166,7 +175,11 @@ export function DeinSpiel({ items }: { items: DeinItem[] }) {
                 score={t.score}
                 mark={{ kind: 'custom', text: 'Du tickerst' }}
                 phase={phase}
-                line={i.note ? { kind: 'note', text: i.note, alert: true, icon: 'no-signal' } : null}
+                line={
+                  i.note
+                    ? { kind: 'note', text: i.note.text, alert: true, icon: i.note.noNet ? 'no-signal' : undefined }
+                    : null
+                }
                 foot={{
                   kind: 'primary',
                   label: 'Weiter tickern',

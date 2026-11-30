@@ -106,9 +106,18 @@ function Viewer({
       leave();
       navigate(trainer ? `/spiel/${id}` : `${path}/spiel/${id}`);
     },
-    lost: ticker.resume,
+    lost: (e) => {
+      const go = ticker.resume(e);
+      return (
+        go &&
+        (() => {
+          leave();
+          go();
+        })
+      );
+    },
   });
-  const mine = own?.map((o) => o.id) ?? [];
+  const mine = own?.items.map((o) => o.id) ?? [];
   const v = spieltagView(state.board, serverNow, { own: ticker.own, mine, filter, pinned });
   const flash = useGoalFlash(v.alerts, now, serverNow);
 
@@ -201,7 +210,7 @@ function Viewer({
           }}
           onOpen={open}
           onTouch={ton.unlock}
-          own={own}
+          own={own.items}
         />
       )}
       {goals && (

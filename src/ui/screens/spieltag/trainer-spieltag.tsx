@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import type { BoardEntry } from '../../../domain/live-board';
 import { DEFAULT_LIVE_TITLE, viewerOf } from '../../../domain/live-spieltag';
 import { spieltagView } from '../../../domain/spieltag';
 import type { LiveSpieltag, ViewerLink } from '../../../domain/types';
@@ -32,7 +33,6 @@ const openWatch = (team: string, id: string): void =>
   navigate(`/live-spieltag/tore/${encodeURIComponent(team)}/${encodeURIComponent(id)}/spieltag`);
 
 const noTick = (): null => null;
-const noResume = (): null => null;
 
 /** Festlegung 12: Kopf mit "‹ Start", Wappen, "Spieltag" und Unterzeile; keine Knöpfe rechts. */
 function TrainerKopf({ date, title }: { date: string; title: string | null }) {
@@ -103,15 +103,17 @@ function Spieltag({
   });
 
   const [filter, setFilter] = useState(() => savedFilter(topic));
-  const mine = own?.map((o) => o.id) ?? [];
-  const v = spieltagView(state.board, serverNow, { own: mine, mine, filter });
+  const mine = own?.items.map((o) => o.id) ?? [];
+  const v = spieltagView(state.board, serverNow, { own: own?.local ?? [], mine, filter });
   const flash = useGoalFlash(v.alerts, now, serverNow);
   // Spec 020 US3, FR-E27: Tab-Titel und Ansage auch in der App, aber weder Vibration noch Ton (US3-S12).
   const announcement = useGoalAlert(v.alerts, serverNow, { feedback: false, sound: false, ready: state.loaded });
 
   const ticker = {
-    // US3-S6: das eigene Spiel steht unter "Dein Spiel"; unter "Jetzt" gibt es kein "Weiter tickern".
-    resume: noResume,
+    // US3-S6: das eigene Spiel steht unter "Dein Spiel". Ein Spiel dieses Handys, das dort nicht steht (etwa bei
+    // anderer Kopplung), behält unter "Jetzt" "Weiter tickern" statt "Alle Tore".
+    resume: (e: BoardEntry): (() => void) | null =>
+      own?.local.includes(e.snap.gameId) ? () => navigate(`/spiel/${e.snap.gameId}`) : null,
     // US3-S3: kein "Ich tickere dieses Spiel" auf Trainer-Handys.
     tick: noTick,
     // US3-S4: "Spiel nicht dabei? Selbst tickern" öffnet "Neues Spiel" der Trainer.
@@ -137,7 +139,7 @@ function Spieltag({
         hidden={false}
         flash={flash}
         ticker={ticker}
-        own={own}
+        own={own.items}
         kopf={<TrainerKopf date={v.head.date} title={v.head.title} />}
         retiredText={coupled ? retiredText(title) : undefined}
         onFilter={(key) => {

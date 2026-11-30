@@ -826,6 +826,9 @@ describe('027 US4 "Dein Spiel": eigene Spiele nicht zusätzlich unter "Jetzt" un
     expect(mineView(b, []).soon.map((r) => r.key)).toEqual(['E1/p1', 'E2/p2', 'E2/g7']);
     // Lokal angelegt, im Dienst noch nicht angekommen (Kennung des Planspiels), und angelegtes Spiel im Dienst.
     expect(mineView(b, ['p1', 'g7']).soon.map((r) => r.key)).toEqual(['E2/p2']);
+    // Planspiel mit einem verknüpften eigenen Spiel anderer Kennung, das der Dienst noch nicht kennt
+    const linked = board({ plan: [plan({ id: 'p1', gameId: 'lokal' }), plan({ id: 'p2', team: 'E2', time: '12:40' })] });
+    expect(mineView(linked, ['lokal']).soon.map((r) => r.key)).toEqual(['E2/p2']);
   });
 
   it('027 US4-S2 nur das eigene Spiel: kein Zustand "leer"', () => {
