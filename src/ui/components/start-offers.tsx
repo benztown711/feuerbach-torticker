@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { teamShortLabel } from '../../domain/history';
 import type { BoardEntry, TakeoverOffer } from '../../domain/live-board';
+import { tickerWho } from '../../domain/live-parent';
+import { startSentence } from '../../domain/takeover-text';
 import type { LiveSpieltag, Team } from '../../domain/types';
 import { normalizeName } from '../../domain/validation';
 import { getPlayers, getSettings, listGames, putGame } from '../../platform/db';
@@ -8,6 +10,7 @@ import { markParentGameDone } from '../../platform/parent-ticker';
 import { watchStart, type StartWatch } from '../../platform/live-watch';
 import { useNow } from '../hooks';
 import { navigate } from '../router';
+import { Tagged } from './tagged';
 
 /**
  * Spec 018 US2: je laufendem Spiel eines anderen Handys "E2 übernehmen" auf dem Startbildschirm, mit Rückfrage.
@@ -176,19 +179,24 @@ export function StartOffers({ live, teams = [] }: { live: LiveSpieltag; teams?: 
               übernehmen?
             </h2>
             <p class="sheet__text">
-              <strong>{line(current)}</strong>. Ab dann sendet nur noch dieses Handy. Das andere Handy erfasst nur noch
-              für sich.
+              <strong>{line(current)}</strong>. Ab dann sendet nur noch dieses Handy.{' '}
+              <Tagged parts={startSentence(tickerWho(current.card.ticker))} />
             </p>
             <button
               type="button"
-              class="btn btn--primary"
+              class="btn btn--primary btn--tall"
               data-testid="start-take-yes"
               disabled={busy}
               onClick={() => void takeover(current)}
             >
               Spiel übernehmen
             </button>
-            <button type="button" class="btn btn--quiet" data-testid="start-take-cancel" onClick={() => setAsk(null)}>
+            <button
+              type="button"
+              class="btn btn--quiet btn--tall"
+              data-testid="start-take-cancel"
+              onClick={() => setAsk(null)}
+            >
               Abbrechen
             </button>
           </div>

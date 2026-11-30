@@ -123,9 +123,7 @@ test('018 US2-S1 US2-S2 US2-S3 US2-S5 B übernimmt das laufende E2-Spiel vom Sta
   await take.click();
   const dialog = b.getByTestId('start-take-dialog');
   await expect(dialog).toContainText('E2 gegen TSV Musterstadt übernehmen?');
-  await expect(dialog).toContainText(
-    'Ab dann sendet nur noch dieses Handy. Das andere Handy erfasst nur noch für sich.',
-  );
+  await expect(dialog).toContainText('Ab dann sendet nur noch dieses Handy. Trainer erfasst nur noch für sich.');
   await b.getByTestId('start-take-cancel').click();
   await expect(dialog).toHaveCount(0);
   await take.click();

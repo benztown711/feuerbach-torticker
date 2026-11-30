@@ -4,9 +4,7 @@ import { NavBar } from './components/nav-bar';
 import { UpdatePrompt } from './components/update-prompt';
 import { useRoute } from './router';
 import { onSquadNotice } from '../platform/live-events';
-import { GameDetailsScreen } from './screens/game-details';
 import { GameScreen } from './screens/game';
-import { HistoryScreen } from './screens/history';
 import { MoreScreen } from './screens/more';
 import { NewGameScreen } from './screens/new-game';
 import { StartScreen } from './screens/start';
@@ -37,6 +35,9 @@ function Lazy<P extends object>({ load, props }: { load: () => Promise<FunctionC
   return Comp ? <Comp {...props} /> : <main class="page" aria-busy="true" />;
 }
 
+/** Spec 025 R-09 (Bundle-Budget): Spieldetails sind selten und werden nachgeladen (liegen im Precache). */
+const loadDetails = () => import('./screens/game-details').then((m) => m.GameDetailsScreen);
+const loadHistory = () => import('./screens/history').then((m) => m.HistoryScreen);
 const loadLive = () => import('./screens/live').then((m) => m.LiveScreen);
 const loadPlan = () => import('./screens/spielplan').then((m) => m.PlanScreen);
 /** Spec 010: Hilfe mit rund 40 Einträgen wird nachgeladen (Bundle-Budget), offline aus dem Service Worker. */
@@ -60,12 +61,12 @@ export function App() {
         <NewGameScreen key={route.plan ?? route.after ?? ''} plan={route.plan} after={route.after} />
       )}
       {route.name === 'roster' && <Lazy load={loadRoster} props={{}} />}
-      {route.name === 'history' && <HistoryScreen />}
+      {route.name === 'history' && <Lazy load={loadHistory} props={{}} />}
       {route.name === 'more' && <MoreScreen />}
       {route.name === 'settings' && <Lazy load={loadSettings} props={{}} />}
       {route.name === 'help' && <Lazy load={loadHelp} props={{ entry: route.entry }} />}
       {route.name === 'game' && <GameScreen key={route.id} id={route.id} join={route.join === true} />}
-      {route.name === 'details' && <GameDetailsScreen key={route.id} id={route.id} />}
+      {route.name === 'details' && <Lazy key={route.id} load={loadDetails} props={{ id: route.id }} />}
       {route.name === 'live' && <Lazy load={loadLive} props={{}} />}
       {route.name === 'plan' && <Lazy load={loadPlan} props={{}} />}
       {route.name === 'leadLink' && <Lazy load={loadLeadLink} props={{ data: route.data, kind: route.kind }} />}
