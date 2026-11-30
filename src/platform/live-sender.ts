@@ -91,9 +91,12 @@ const endedAt = (game: Game): number => game.clockEvents.at(-1)?.at ?? game.crea
 const onlySharedAtChanged = (a: Game, b: Game): boolean =>
   a.sharedAt !== b.sharedAt && JSON.stringify({ ...a, sharedAt: 0 }) === JSON.stringify({ ...b, sharedAt: 0 });
 
-/** FR-L09: beim Anlegen ausgenommen und nie eingeschaltet; FR-L24: von einem anderen Handy übernommen. */
+/**
+ * FR-L09: beim Anlegen ausgenommen und nie eingeschaltet; FR-L24: von einem anderen Handy übernommen; Spec 025 FR-F06:
+ * "Nur auf diesem Handy lassen". Nie senden, auch kein "off" und beim Löschen kein Grabstein.
+ */
 const isPrivate = (game: Game): boolean =>
-  game.live === false && (game.livePrivate === true || game.liveHandedOver === true);
+  game.localOnly === true || (game.live === false && (game.livePrivate === true || game.liveHandedOver === true));
 
 export class LiveSender {
   private live: LiveSpieltag;
@@ -345,7 +348,7 @@ export class LiveSender {
   private resendActive(foreground = false): void {
     const now = this.deps.now();
     for (const { game, team } of this.games.values()) {
-      if (game.live === false || this.pending.has(game.id)) continue;
+      if (game.live === false || isPrivate(game) || this.pending.has(game.id)) continue;
       const stale = now - (this.sentAt.get(game.id) ?? Number.NEGATIVE_INFINITY) >= RESEND_CREATED_MS;
       if (ACTIVE.has(game.status) || (foreground && preparedAt(game, now) && stale)) this.enqueueGame(game, team);
     }

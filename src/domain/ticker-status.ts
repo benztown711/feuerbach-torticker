@@ -40,6 +40,8 @@ export function localKind({ game, sends }: LocalInput): LocalKind {
   const shootoutOpen = game.shootout !== undefined && !game.shootout.done;
   if (game.status === 'finished' && !shootoutOpen) return 'none';
   if (game.liveHandedOver && game.live === false) return 'none';
+  // FR-F06: "Nur auf diesem Handy lassen" (US5) gilt für dieses Spiel, auch wenn das Handy es senden könnte.
+  if (game.localOnly === true) return 'localChosen';
   if (sends) return 'none';
   return game.live === false ? 'localChosen' : 'local';
 }

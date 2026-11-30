@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Settings, SignedData } from '../../src/domain/types';
+import type { Board } from '../../src/domain/live-board';
+import type { Game, Settings, SignedData } from '../../src/domain/types';
 
 /**
  * Spec 025 R-06 (US4): Ein Eltern-Handy übernimmt eine jüngere Konfiguration desselben Spieltags nur, wenn sie
@@ -17,7 +18,8 @@ vi.mock('../../src/platform/db', () => ({
 }));
 vi.mock('../../src/platform/live-sender', () => ({ startLiveSender: vi.fn(async () => undefined) }));
 
-const { adoptTickerConfig } = await import('../../src/platform/parent-ticker');
+const { adoptTickerConfig, switchLive } = await import('../../src/platform/parent-ticker');
+const { getGame, getPlayers, putGame } = await import('../../src/platform/db');
 const { startLiveSender } = await import('../../src/platform/live-sender');
 
 const T0 = Date.UTC(2026, 10, 30, 10, 0, 0);
@@ -68,5 +70,65 @@ describe('025 US4 R-06 adoptTickerConfig', () => {
     store.settings = ticker({ d: '{', s: 's' });
     expect(await adoptTickerConfig(cfg(T0 + 1000, ['E1']))).toBe(false);
     expect(startLiveSender).not.toHaveBeenCalled();
+  });
+});
+
+describe('025 US5 FR-F10 FR-F11 switchLive', () => {
+  const view = { topic: 'abcdefghijklmnopqrstuv', viewKey: 'v', orgPub: 'o' };
+  const kitSigned: SignedData = { d: 'kit', s: 'k' };
+  const board = (x?: string[]) =>
+    ({
+      config: { title: 'Unser Spieltag', teams: ['E1', 'E2'], iat: T0, m, ...(x ? { x } : {}) },
+      signedConfig: cfg(T0, x),
+      kit: { kit: { k: { d: 'd', x: 'x', y: 'y' }, c: kitSigned, iat: 1 }, signed: kitSigned },
+      games: [],
+      removed: [],
+      plan: [],
+      squads: [],
+    }) as unknown as Board;
+  const local = {
+    id: 'g1',
+    ownTeam: 'Feuerbach',
+    createdAt: T0 - 60_000,
+    clockEvents: [{ type: 'kickoff', at: T0 - 30_000, section: 1 }],
+    goals: [
+      { id: 'a', side: 'own', scorer: { kind: 'player', playerId: 'max' }, deletedAt: null },
+      { id: 'b', side: 'opp', scorer: null, deletedAt: null },
+    ],
+    status: 'running',
+    localOnly: true,
+  } as unknown as Game;
+
+  beforeEach(() => {
+    store.settings = { live: null } as unknown as Settings;
+    vi.mocked(getGame).mockResolvedValue(local);
+    vi.mocked(getPlayers).mockResolvedValue([{ id: 'max', name: 'Max', number: 7, deletedAt: null }]);
+    vi.mocked(putGame).mockClear();
+  });
+
+  it('merkt Namen und Spieltag mit der aktuellen Konfiguration und schaltet dasselbe Spiel live', async () => {
+    expect(await switchLive(view, board(), 'g1', 'E1', '  Paul ')).toBe('g1');
+    expect(store.settings.tickerName).toBe('Paul');
+    expect(store.settings.liveTicker).toEqual({ ...view, kit: kitSigned, config: cfg(T0) });
+    expect(startLiveSender).toHaveBeenCalledWith(store.settings);
+    const saved = vi.mocked(putGame).mock.calls[0]![0];
+    expect(saved).toMatchObject({ id: 'g1', ownTeam: 'Sportvg Feuerbach E1', live: true, createdAt: T0 - 60_000 });
+    expect(saved.localOnly).toBeUndefined();
+    expect(saved.goals[0]!.scorer).toEqual({ kind: 'text', text: 'Max' });
+    expect(saved.clockEvents).toEqual(local.clockEvents);
+  });
+
+  it('verlangt canTick, einen gültigen Namen, ein nicht beendetes Spiel und kein Trainer-Handy', async () => {
+    await expect(switchLive(view, board(['E1']), 'g1', 'E1', 'Paul')).rejects.toThrow();
+    await expect(switchLive(view, board(), 'g1', 'E3', 'Paul')).rejects.toThrow();
+    await expect(switchLive(view, board(), 'g1', 'E1', 'P')).rejects.toThrow();
+    vi.mocked(getGame).mockResolvedValueOnce(undefined);
+    await expect(switchLive(view, board(), 'g1', 'E1', 'Paul')).rejects.toThrow();
+    vi.mocked(getGame).mockResolvedValueOnce({ ...local, status: 'finished' });
+    await expect(switchLive(view, board(), 'g1', 'E1', 'Paul')).rejects.toThrow();
+    store.settings = { live: {} } as unknown as Settings;
+    await expect(switchLive(view, board(), 'g1', 'E1', 'Paul')).rejects.toThrow();
+    expect(putGame).not.toHaveBeenCalled();
+    expect(store.settings.liveTicker).toBeUndefined();
   });
 });

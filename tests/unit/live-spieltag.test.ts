@@ -385,6 +385,8 @@ describe('006 FR-L06 FR-L09 Welche Spiele sendet dieses Gerät?', () => {
     expect(sendingTeamFor(game('  sportvg feuerbach   e1'), live)?.key).toBe('E1');
     expect(sendingTeamFor({ ...game('Sportvg Feuerbach E1'), live: true }, live)?.key).toBe('E1');
     expect(sendingTeamFor({ ...game('Sportvg Feuerbach E1'), live: false }, live)).toBeNull();
+    // Spec 025 FR-F06: "Nur auf diesem Handy lassen"
+    expect(sendingTeamFor({ ...game('Sportvg Feuerbach E1'), localOnly: true }, live)).toBeNull();
     expect(sendingTeamFor(game('Sportvg Feuerbach E2'), live)?.key).toBe('E2'); // FR-L04: je Spiel
     expect(sendingTeamFor(game('Sportvg Feuerbach D3'), live)).toBeNull();
     expect(sendingTeamFor(game('Sportvg Feuerbach E1'), null)).toBeNull();
