@@ -240,3 +240,34 @@ Umsetzung der Aufgaben T040 bis T060 auf dem Stand `main` mit den Specs 025 bis 
 - **Reihenfolge**: Der Hinweis "Neue Links ausgestellt" steht jetzt über dem Titel (FR-C34); bisher stand er darunter.
 - **Hilfe**: `eltern-tickern-aus` nennt weiter "Spiel übernehmen" als Weg, ein Spiel zurückzuholen; der neue Weg über "Zuschauen" kommt mit PR 1 (`spiel-uebernehmen`, `spiel-zuschauen`) und PR 3 (`spiele-verfolgen`, Titel).
 - **QR-Darstellung**: `integerModuleWidth` rundet nie über den Platz hinaus, außer um 260 pt zu erreichen; bei schmalem Fenster (200 %) hat der Code weniger als 260 pt, bleibt aber quadratisch und unbeschnitten.
+
+## Stand PR 1 (US1, US2)
+
+Umsetzung der Aufgaben T001 bis T026 auf dem Stand `main` nach 026 PR 1 und 2 (#107, #110), 025 PR 1 (#108) und 028 PR 2 (#109).
+
+### Abgleich mit `main` (T001, Tabelle "Nach Merge prüfen")
+
+| # | Annahme | Ergebnis |
+|---|---|---|
+| A1 | `Tafel` mit `compact`, `foot`, `line`, `label`, `phase`; `tafelOf` | stimmt. Neu ergänzt (klein): Eigenschaft `ghost` (Platzhalter ohne Kennungen, Name und Fokus) und `export` von `NoSignal`. Die Phasenzeile entfällt bei Stapelung nur im Start (`start-head.css`, Container-Abfrage); 026 tut es nicht |
+| A2 | `spielseite.tsx` als Komponente mit Props | teilweise: Daten und Empfänger kommen per Props, aber Pfeil "‹ Spieltag", Menütitel "Spiel" und der Satz "Tore kommen von selbst." waren fest. Erweitert um `watch?: WatchMode` (Pfeil, Menütitel, Satz) und den Typ `SpielTicker` statt `ReturnType<typeof useTicker>`; die Eltern-Fassung bleibt unverändert |
+| A3 | `spielmenue.tsx` mit `items`, Dialog mit Fokusrückgabe | `items` stimmt. Der Fokus fehlte (kein Fokus ins Blatt, keine Rückgabe), der Titel war fest "Spiel", `detail` nur Text. Neu: `title`, `detail` als `ComponentChildren`, Fokus ins Blatt und zurück zum Knopf "Spielmenü" (`dialog-focus.ts`, `Sheet` mit `dialogRef` und `tall`), "Schließen" im Menü 64 pt hoch |
+| A4 | `TakeoverSheet` mit Wortlaut nach FR-F35 Zeile 1 und 3 | nein: `TakeoverSheet` trägt Zeile 2 (Eltern). Die Rückfrage der Trainer ist `TakeoverAsk` in `trainer-watch.tsx` (Wortlaut der bisherigen Start-Rückfrage, Zeile 1); die Beschreibung im Menü (Zeile 3) ist `watchDescription` in `takeover-text.ts` |
+| A5 | `spieltag-helpers.ts` mit `zoom200` und `schmal` | stimmt (`zoom200` ist 188 × 333) |
+| A6 | 025 F6 (Kennzeichen "Live") und namentliche Rückfrage am Start | Rückfrage gemergt und in `trainer-watch.tsx` aufgegangen; F6 prüft PR 3 |
+
+Weitere Befunde: Auch `tests/e2e/stille-tore-us6.spec.ts` (vier Tests) nutzte `start-take-*` und ist auf Tafel, Menü und Rückfrage umgestellt (die Tabelle "Bestehende Tests" nannte nur `startbildschirm.spec.ts`). Der Start ist bei 200 % schon heute zu breit (Kopfzeile "TORTICKER" 196 pt bei 188 pt Breite); `base.css` setzt die Mindestgröße der Schrift der Kopfzeile von 40 px auf 28 px (nur unter etwa 200 pt Breite wirksam), sonst gilt FR-C57 nicht.
+
+### Höhe des Kopfbereichs (T002, research.md R-S1)
+
+Gemessen mit der echten Tafel, Chromium, 375 pt Breite: normale Kompakt-Tafel 182 pt, Platzhalter-Fall (Name "FV Zuffenhausen II" zweizeilig, Stand "10:9", zweizeilige Warnzeile) zunächst 236 pt, nach dichterem Aufbau im Start (`start-head.css`: Innenabstand 4/8/8, Warnzeile 14/20, Mannschaftsnamen 15/20, Marke ohne Innenabstand) **208 pt**, Sammeltafel mit zwei zweizeiligen Zeilen 188 pt. Der Knopf bleibt 64 pt hoch. Der Kopfbereich ist damit 208 pt hoch (16 pt Abstand oben und unten, zusammen 240 pt von der Kopfzeile bis "Neues Spiel"). **Abweichung von Festlegung 5:** Auf **gekoppelten** Handys ist der Bereich in jedem Zustand 24 pt höher als heute (240 statt 216 pt), weil der Platzhalter die höchste mögliche Tafel hält; Handys ohne Kopplung behalten 216 pt. Eine höchste Tafel von höchstens 184 pt (216 pt abzüglich der Abstände) ist mit dem 64 pt hohen Knopf und zwei Textzeilen nicht erreichbar. Auf dem iPhone SE steht die Unterkante von "Eltern live zuschauen lassen" bei etwa 540 pt (Seite 667 pt): alles ohne Scrollen sichtbar. Bei 200 % wird der Bereich 340 pt hoch (nur durch Scrollen erreichbar, wie schon heute "Neues Spiel").
+
+### Weitere Abweichungen und Entscheidungen
+
+- **"Spiele verfolgen" bei 200 %** (SC-028-01): Der Zusatz "· n läuft" ließ die Unterzeile bei 188 pt Breite umbrechen und schob die Knöpfe darunter. Der Platz des breitesten Zusatzes (" · 6 laufen") ist deshalb auf gekoppelten Handys immer reserviert (`.start__run`, `data-reserve`), der sichtbare Zusatz liegt darüber.
+- **Rückfragen-Wortlaut** (Nötige Spec-Änderung 1): Umgesetzt ist 025 Zeile 1 ("… Paul erfasst nur noch für sich."), wie Festlegung 8 bei Abweichung vorschreibt; die Beschreibung im Menü folgt 028 US2-S4.
+- **US1-S5, Zeile ohne Namen:** Ohne Namen und ohne Trainer-Kennzeichen steht nur der Teil nach "·" ("gerade aktualisiert"), wie in Spec 026 US1-S13 und FR-C04; US1-S5 ("Zeile entfällt") ist insoweit überholt.
+- **Pfeil der Spielseite:** "‹ Start" bzw. "‹ Spieltag" ersetzt die Seite im Verlauf durch das Ziel (`navigate(…, true)`), statt `history.back()` zu nutzen; die Zurück-Taste führt an dieselbe Stelle wie der Pfeil.
+- **Teilen-Text:** Die Kopfzeile trägt den Namen der Mannschaft aus "Meine Mannschaften" ("Sportvg Feuerbach E2"), wie bei einem eigenen Spiel.
+- **Einstieg:** Einstiegssumme 59 771 Byte vorher, 60 375 Byte nachher (Budget 61 440). `hooks` liegt seitdem in einem eigenen Einstiegs-Chunk (1,2 KB), weil die neuen nachgeladenen Module ihn mit dem Einstieg teilen. Der Dialog-Fokus (`dialog-focus.ts`) ist nachgeladen; `Sheet` hat nur zwei optionale Eigenschaften.
+- **Referenzbilder:** `visual.spec.ts` hat `start-tafel-{hell,dunkel}`; die Bilder (6) kommen nach dem ersten CI-Lauf aus dem Artefakt.

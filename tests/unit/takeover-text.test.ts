@@ -9,6 +9,7 @@ import {
   planAfter,
   plain,
   startSentence,
+  watchDescription,
   type Part,
 } from '../../src/domain/takeover-text';
 
@@ -36,6 +37,11 @@ const all = (): string[] => [
   plain(handedOverHint('Anna', 'E2')),
   plain(handedOverHint('Trainer Jonas', 'E2')),
   plain(handedOverHint(null, 'E2')),
+  plain(watchDescription('Paul', 'Trainer Jonas', null)),
+  plain(watchDescription('Trainer Kai', 'Trainer', null)),
+  plain(watchDescription(null, 'Trainer Jonas', null)),
+  plain(watchDescription('Paul', 'Trainer Jonas', 7)),
+  plain(watchDescription(null, 'Trainer Jonas', 7)),
 ];
 
 describe('025 US6 FR-F35 Zeile 1: Start-Rückfrage', () => {
@@ -131,5 +137,40 @@ describe('025 US6-S10 geschlechtsneutral, nie "Das andere Handy"', () => {
       expect(text).not.toContain('Das andere Handy');
       expect(text).not.toMatch(/ er | sie /);
     }
+  });
+});
+
+describe('028 US2-S4 FR-F35 Zeile 3: Beschreibung im Spielmenü der Trainer', () => {
+  const tail = 'Für einen falschen Torschützen reicht das Korrigieren nach dem Schlusspfiff.';
+
+  it('mit Name: "Paul tickert gerade. Bei Paul steht danach „Trainer Jonas tickert jetzt“, …"', () => {
+    const p = watchDescription('Paul', 'Trainer Jonas', null);
+    expect(plain(p)).toBe(
+      `Paul tickert gerade. Bei Paul steht danach „Trainer Jonas tickert jetzt“, von dort kommt nichts mehr. ${tail}`,
+    );
+    expect(tags(p)).toEqual(['Paul', 'Paul']);
+  });
+
+  it('tickert ein Trainer, steht "Trainer Kai"; ohne hinterlegten Namen dieses Handys "Trainer tickert jetzt"', () => {
+    expect(plain(watchDescription('Trainer Kai', 'Trainer', null))).toBe(
+      `Trainer Kai tickert gerade. Bei Trainer Kai steht danach „Trainer tickert jetzt“, von dort kommt nichts mehr. ${tail}`,
+    );
+  });
+
+  it('ohne bekannten Tickernden: "Ein anderes Handy tickert gerade. Dort steht danach …"', () => {
+    const p = watchDescription(null, 'Trainer Jonas', null);
+    expect(plain(p)).toBe(
+      `Ein anderes Handy tickert gerade. Dort steht danach „Trainer Jonas tickert jetzt“, von dort kommt nichts mehr. ${tail}`,
+    );
+    expect(tags(p)).toEqual([]);
+  });
+
+  it('nach 5 Minuten ohne Meldung beginnt sie mit "Von Paul kommt seit 7 Min nichts."', () => {
+    expect(plain(watchDescription('Paul', 'Trainer Jonas', 7))).toBe(
+      `Von Paul kommt seit 7 Min nichts. Bei Paul steht danach „Trainer Jonas tickert jetzt“, von dort kommt nichts mehr. ${tail}`,
+    );
+    expect(plain(watchDescription(null, 'Trainer Jonas', 7))).toBe(
+      `Von einem anderen Handy kommt seit 7 Min nichts. Dort steht danach „Trainer Jonas tickert jetzt“, von dort kommt nichts mehr. ${tail}`,
+    );
   });
 });

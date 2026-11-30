@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { getColor } from '../../domain/jersey-colors';
 import type { Freshness } from '../../domain/live-board';
 import { tafelLineText, type TafelMark, type TafelTeam, type TafelTicker } from '../../domain/tafel';
@@ -20,6 +21,8 @@ export interface TafelFoot {
   onClick: () => void;
   ariaLabel?: string;
   testId?: string;
+  /** Symbol links vom Text (Spec 028: Auge bei "Zuschauen"); der Text steht dann linksbündig daneben. */
+  icon?: ComponentChildren;
 }
 
 export interface TafelProps {
@@ -43,6 +46,11 @@ export interface TafelProps {
   label?: string;
   team?: string;
   gameId?: string;
+  /**
+   * Nur Platzhalter (Spec 028 R-S1): rein für das Maß der Höhe, unsichtbar. Ohne Kennungen (`data-testid`), ohne Name
+   * für Screenreader und ohne Fokus, damit weder Tests noch Hilfen den Platzhalter finden.
+   */
+  ghost?: boolean;
 }
 
 /** Trikotfarbe; unbekannt: leerer Platzhalter, damit die Namen bündig bleiben. */
@@ -58,7 +66,7 @@ function Mark({ color }: { color: string | null }) {
 }
 
 /** Funkloch-Symbol, nur Schmuck: der Text daneben trägt die Aussage (Spec 020 FR-E34). */
-function NoSignal() {
+export function NoSignal() {
   return (
     <svg class="tafel__icon tafel__icon--no-signal" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M4 20v-3M9 20v-7M14 20v-11M19 20V5M3 3l18 18" />
@@ -75,7 +83,7 @@ function Pen() {
   );
 }
 
-function Team({ team, testId }: { team: TafelTeam; testId: string }) {
+function Team({ team, testId }: { team: TafelTeam; testId: string | undefined }) {
   return (
     <span class="tafel__team" data-testid={testId}>
       <Mark color={team.color} />
@@ -84,10 +92,11 @@ function Team({ team, testId }: { team: TafelTeam; testId: string }) {
   );
 }
 
-function Line({ line }: { line: TafelLine }) {
+function Line({ line, ghost }: { line: TafelLine; ghost: boolean }) {
+  const testId = ghost ? undefined : 'tafel-zeile';
   if (line.kind === 'note') {
     return (
-      <p class={line.alert ? 'tafel__line tafel__line--alert' : 'tafel__line'} data-testid="tafel-zeile">
+      <p class={line.alert ? 'tafel__line tafel__line--alert' : 'tafel__line'} data-testid={testId}>
         {line.icon === 'no-signal' && <NoSignal />}
         <span>{line.text}</span>
       </p>
@@ -97,7 +106,7 @@ function Line({ line }: { line: TafelLine }) {
   if (!text) return null;
   const warn = line.fresh?.kind === 'silent';
   return (
-    <p class={warn ? 'tafel__line tafel__line--warn' : 'tafel__line'} data-testid="tafel-zeile">
+    <p class={warn ? 'tafel__line tafel__line--warn' : 'tafel__line'} data-testid={testId}>
       {warn ? <NoSignal /> : <Pen />}
       <span>
         {text.before}
@@ -118,57 +127,60 @@ export function Tafel(p: TafelProps) {
   if (p.flash) classes.push('tafel--flash');
   const mark = p.mark ?? null;
   const markClass = mark ? `tafel__mark tafel__mark--${mark.kind}` : '';
+  const id = (testId: string): string | undefined => (p.ghost ? undefined : testId);
   return (
     <section
       class={classes.join(' ')}
-      aria-label={p.label ?? `${p.home.name} gegen ${p.away.name}`}
-      data-testid="tafel"
-      data-team={p.team}
-      data-game={p.gameId}
+      aria-label={p.ghost ? undefined : (p.label ?? `${p.home.name} gegen ${p.away.name}`)}
+      data-testid={id('tafel')}
+      data-team={p.ghost ? undefined : p.team}
+      data-game={p.ghost ? undefined : p.gameId}
       data-compact={p.compact ? '1' : undefined}
     >
       <div class="tafel__body">
         {/* Für Screenreader zuerst Mannschaften und Stand, dann Marke und Phase: die Kopfzeile steht per CSS oben. */}
         <div class="tafel__match">
-          <Team team={p.home} testId="tafel-heim" />
+          <Team team={p.home} testId={id('tafel-heim')} />
           <span class="tafel__score">
-            <span class="t-ergebnis tafel__digits" aria-hidden="true" data-testid="tafel-stand">
+            <span class="t-ergebnis tafel__digits" aria-hidden="true" data-testid={id('tafel-stand')}>
               {p.score ?? '–:–'}
             </span>
             <span class="visually-hidden">{spoken(p.score)}</span>
           </span>
-          <Team team={p.away} testId="tafel-gast" />
+          <Team team={p.away} testId={id('tafel-gast')} />
         </div>
         {(mark || p.phase) && (
           <div class="tafel__head">
             {mark && (
-              <span class={markClass} data-testid="tafel-marke">
+              <span class={markClass} data-testid={id('tafel-marke')}>
                 {mark.kind === 'live' && <span class="tafel__dot" aria-hidden="true" />}
                 {mark.kind === 'live' ? 'Live' : mark.text}
               </span>
             )}
             {p.phase && (
-              <span class="tafel__phase" data-testid="tafel-phase">
+              <span class="tafel__phase" data-testid={id('tafel-phase')}>
                 {p.phase}
               </span>
             )}
           </div>
         )}
         {p.last && !p.compact && (
-          <p class="tafel__last" data-testid="tafel-zuletzt">
+          <p class="tafel__last" data-testid={id('tafel-zuletzt')}>
             Zuletzt: {p.last}
           </p>
         )}
-        {p.line && <Line line={p.line} />}
+        {p.line && <Line line={p.line} ghost={p.ghost === true} />}
       </div>
       {p.foot && (
         <button
           type="button"
-          class={`tafel__foot tafel__foot--${p.foot.kind}`}
-          data-testid={p.foot.testId ?? 'tafel-fuss'}
+          class={`tafel__foot tafel__foot--${p.foot.kind}${p.foot.icon ? ' tafel__foot--icon' : ''}`}
+          data-testid={id(p.foot.testId ?? 'tafel-fuss')}
           aria-label={p.foot.ariaLabel}
+          tabIndex={p.ghost ? -1 : undefined}
           onClick={p.foot.onClick}
         >
+          {p.foot.icon}
           {p.foot.label}
         </button>
       )}

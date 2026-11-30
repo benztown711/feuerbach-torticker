@@ -46,7 +46,37 @@ button {
   background: var(--color-vereinsrot);
   color: var(--color-on-rot);
   border-radius: var(--radius-0);
-  font-size: clamp(40px, 14vw, 72px);
+  font-size: clamp(28px, 14vw, 72px);
+}
+
+/*
+ * Spec 028 FR-C02 (Spec 018 E3): Kopfbereich mit Wappen und Vereinsname, bei laufendem Spiel eines anderen Handys die
+ * Tafel an derselben Stelle. Ein Grid mit einer Zelle: Marke, Tafel und unsichtbare Platzhalter (start-head.css) liegen
+ * übereinander, die Zelle ist so hoch wie das höchste Kind. Samt Abständen 216 pt wie bisher (16 oben, 184, 16 unten).
+ */
+.start__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100% - var(--space-8), 360px);
+  margin-bottom: calc(-1 * var(--space-4));
+}
+
+.start__head > * {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+
+.start__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+}
+
+/* Steht die Tafel, ist das Wappen unsichtbar und für Screenreader weg (nicht nur verdeckt). */
+.start__head:has(> .start__tafel) > .start__brand {
+  visibility: hidden;
 }
 
 .start__wappen {

@@ -55,3 +55,16 @@ export const handedOverHint = (who: string | null, team: string): Part[] => [
   who === null ? OTHER_PHONE : { tag: who },
   ` tickert jetzt ${team}. Hier wird nur noch lokal erfasst.`,
 ];
+
+/**
+ * Zeile 3 (Spec 028 US2-S4): Beschreibung von "Spiel übernehmen" im Spielmenü der Trainer. `me` ist der Name dieses
+ * Handys ("Trainer Jonas", ohne hinterlegten Namen "Trainer"); `staleMinutes` ab 5 Minuten ohne Meldung.
+ */
+export function watchDescription(who: string | null, me: string, staleMinutes: number | null): Part[] {
+  const first: Part[] =
+    staleMinutes === null
+      ? [who === null ? OTHER_PHONE : { tag: who }, ' tickert gerade.']
+      : ['Von ', who === null ? 'einem anderen Handy' : { tag: who }, ` kommt seit ${staleMinutes} Min nichts.`];
+  const after = ` steht danach „${me} tickert jetzt“, von dort kommt nichts mehr. Für einen falschen Torschützen reicht das Korrigieren nach dem Schlusspfiff.`;
+  return [...first, ...(who === null ? [` Dort${after}`] : [' Bei ', { tag: who }, after])];
+}

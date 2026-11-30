@@ -10,6 +10,8 @@ export type Route =
   | { name: 'help'; entry: string | null }
   | { name: 'live' }
   | { name: 'liveDash' }
+  /** Spec 028 US2: Spielseite "Zuschauen" eines Trainer-Handys; `sub` wertet der nachgeladene Bildschirm aus. */
+  | { name: 'liveWatch'; sub: string }
   | { name: 'plan' }
   /**
    * Zuschauer-Link; `sub` ist der Rest der Adresse (Eltern-Hilfe `/hilfe[/<id>]`, Spec 026 Spielseite
@@ -44,6 +46,7 @@ export function parseHash(hash: string): Route {
   if (path === '/live-spieltag') return { name: 'live' };
   if (path === '/live-spieltag/dashboard') return { name: 'liveDash' };
   if (path === '/live-spieltag/spielplan') return { name: 'plan' };
+  if (path.startsWith('/live-spieltag/tore/')) return { name: 'liveWatch', sub: path.slice(20) };
   // Spec 024 R-E6: Spielbildschirm und "Neues Spiel" in der Eltern-Fassung.
   const liveGame = /^\/live\/([A-Za-z0-9_-]+)\/spiel\/([\w-]+)(\/einstieg)?$/.exec(path);
   if (liveGame?.[1] && liveGame[2])
