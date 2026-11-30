@@ -6,7 +6,6 @@ import { useRoute } from './router';
 import { onSquadNotice } from '../platform/live-events';
 import { GameScreen } from './screens/game';
 import { MoreScreen } from './screens/more';
-import { NewGameScreen } from './screens/new-game';
 import { StartScreen } from './screens/start';
 
 /** Spec 006 R-L7: selten genutzte Bildschirme werden nachgeladen (Bundle-Budget). */
@@ -53,13 +52,20 @@ const loadAppDashboard = () => import('./screens/spieltag/viewer-screen').then((
 /** Spec 024 US3: "Neues Spiel" für Eltern (nachgeladen wie das Dashboard). */
 const loadParentNew = () => import('./screens/parent-new').then((m) => m.ParentNewScreen);
 
+/** Spec 025 R-09: "Neues Spiel" wird nachgeladen (Einstieg 4 KB kleiner), liegt im Precache. */
+const loadNewGame = () => import('./screens/new-game').then((m) => m.NewGameScreen);
+
 export function App() {
   const route = useRoute();
   return (
     <>
       {route.name === 'start' && <StartScreen />}
       {route.name === 'new' && (
-        <NewGameScreen key={route.plan ?? route.after ?? ''} plan={route.plan} after={route.after} />
+        <Lazy
+          key={route.plan ?? route.after ?? ''}
+          load={loadNewGame}
+          props={{ plan: route.plan, after: route.after }}
+        />
       )}
       {route.name === 'roster' && <Lazy load={loadRoster} props={{}} />}
       {route.name === 'history' && <Lazy load={loadHistory} props={{}} />}
