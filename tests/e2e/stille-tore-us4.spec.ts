@@ -87,7 +87,7 @@ test('025 US4-S1 US4-S2 US4-S3 US4-S4 SC-025-03 "aus": Rang 2, Band mit "Zum Spi
   // S3: "Zum Spieltag" öffnet die Eltern-Ansicht; das Spiel bleibt auf dem Handy
   const game = p.url();
   await go.click();
-  await expect(p.getByTestId('dashboard')).toBeVisible();
+  await expect(p.getByTestId('spieltag')).toBeVisible();
   await p.goto(game);
   await expect(p.getByTestId('score')).toContainText('2 : 0');
 });

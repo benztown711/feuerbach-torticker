@@ -108,7 +108,11 @@ export async function marks(p: Page): Promise<string[]> {
 }
 
 /** Zuschauer-Handy: Stand der Karte einer Mannschaft. */
-export const cardScore = (z: Page, team = 'E2') => z.getByTestId(`dash-score-${team}`);
+export const cardScore = (z: Page, team = 'E2') =>
+  // Spec 026: laufend auf der Tafel unter "Jetzt", beendet in der Zeile unter "Vorbei"
+  z
+    .locator(`[data-testid="tafel"][data-team="${team}"] [data-testid="tafel-stand"]`)
+    .or(z.locator(`[data-testid="zeile"][data-team="${team}"] [data-testid="zeile-ergebnis"]`));
 
 /** Tor für Feuerbach ohne Torschützen (mit Kader-Auswahl) bzw. ohne Auswahl, falls keine erscheint. */
 export async function ownGoal(p: Page): Promise<void> {
