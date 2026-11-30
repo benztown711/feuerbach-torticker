@@ -339,3 +339,25 @@ export function spielRef(
     mark: planEntry.cancelled ? 'Abgesagt' : beginsText(plannedAt(planEntry, serverNow, timeZone), serverNow, timeZone),
   };
 }
+
+/**
+ * R-W5: Unteradresse des Links für Eltern: Eltern-Hilfe `/hilfe[/<id>]` bzw. Spielseite `/tore/<Mannschaft>/<id>`.
+ * Kürzel wie "E1 (2)" oder "E1 Mädchen" (Spec 006, doppelte Mannschaft) kommen kodiert; ein kaputt kodiertes
+ * Segment ("%E0") gilt wie eine unbekannte Adresse: der Spieltag erscheint, nichts stürzt ab.
+ */
+export function parseViewerSub(sub: string): {
+  help: boolean;
+  entry: string | null;
+  goals: { team: string; id: string } | null;
+} {
+  const help = /^\/hilfe(?:\/([a-z0-9-]+))?$/.exec(sub);
+  if (help) return { help: true, entry: help[1] ?? null, goals: null };
+  const none = { help: false, entry: null, goals: null };
+  const goals = /^\/tore\/([^/]+)\/([^/]+)$/.exec(sub);
+  if (!goals) return none;
+  try {
+    return { ...none, goals: { team: decodeURIComponent(goals[1]!), id: decodeURIComponent(goals[2]!) } };
+  } catch {
+    return none;
+  }
+}

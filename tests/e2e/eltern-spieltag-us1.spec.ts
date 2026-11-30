@@ -478,3 +478,38 @@ test('026 US1-S18 neu ausgestellt; ungültiger Link für Eltern', async ({ page,
     '„Unser Spieltag“ wurde neu ausgestellt. Bitte den neuen Link aus der Elterngruppe öffnen.',
   );
 });
+
+test('026 US1-S5 FR-W03 Kopf bei 200 % (195 px Breite): "Spieltag" ganz sichtbar, kein seitliches Scrollen', async ({
+  page,
+  recorded,
+  relay,
+  newDevice,
+}) => {
+  const links = await scene(page, recorded, relay);
+  const v = await openViewer(newDevice, relay, links);
+  await v.setViewportSize({ width: 195, height: 422 });
+  const kopf = v.getByTestId('spieltag-kopf');
+  const m = await kopf.evaluate((el) => {
+    const title = el.querySelector('h1') as HTMLElement;
+    const r = title.getBoundingClientRect();
+    return {
+      scroll: el.scrollWidth,
+      client: el.clientWidth,
+      titleScroll: title.scrollWidth,
+      titleClient: title.clientWidth,
+      left: r.left,
+      right: r.right,
+    };
+  });
+  console.log(`Kopf bei 195 px: ${JSON.stringify(m)}`);
+  expect(m.scroll).toBeLessThanOrEqual(m.client);
+  expect(m.titleScroll).toBeLessThanOrEqual(m.titleClient);
+  expect(m.left).toBeGreaterThanOrEqual(0);
+  expect(m.right).toBeLessThanOrEqual(195);
+  await noHorizontalScroll(v);
+  for (const id of ['kopf-teilen', 'kopf-hilfe']) {
+    const box = await v.getByTestId(id).boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(64);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(64);
+  }
+});

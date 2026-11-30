@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import { getColor } from '../../../domain/jersey-colors';
 import type { PastRow, SoonRow } from '../../../domain/spieltag';
 
@@ -19,18 +19,52 @@ function Mark({ color }: { color: string | null }) {
   );
 }
 
+/** Pfeil einer Zeile mit Ziel (US2-S9), nur Schmuck. */
+function Chevron() {
+  return (
+    <svg class="zeile__chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 5l7 7-7 7" />
+    </svg>
+  );
+}
+
+/**
+ * Segmente "gegen X · in 10 Min · niemand tickert": jedes Folgesegment beginnt mit dem Trennpunkt und bricht nicht
+ * um, damit kein Punkt am Zeilenende hängt.
+ */
+function Segments({ parts }: { parts: ComponentChildren[] }) {
+  return (
+    <>
+      {parts.map((p, i) => (
+        <Fragment key={i}>
+          {i === 0 ? (
+            <span>{p}</span>
+          ) : (
+            <>
+              {' '}
+              <span class="zeile__seg">· {p}</span>
+            </>
+          )}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 function Body({
   lead,
   title,
   color,
   detail,
   right,
+  chevron,
 }: {
   lead: string;
   title: string;
   color?: string | null;
   detail: ComponentChildren;
   right?: string;
+  chevron: boolean;
 }) {
   return (
     <>
@@ -44,10 +78,15 @@ function Body({
           {detail}
         </span>
       </span>
-      {right !== undefined && (
-        <strong class="zeile__result" data-testid="zeile-ergebnis">
-          {right}
-        </strong>
+      {(right !== undefined || chevron) && (
+        <span class="zeile__end">
+          {right !== undefined && (
+            <strong class="zeile__result" data-testid="zeile-ergebnis">
+              {right}
+            </strong>
+          )}
+          {chevron && <Chevron />}
+        </span>
       )}
     </>
   );
@@ -84,20 +123,17 @@ export function SoonZeile({
   /** US3-S1: "Ich tickere dieses Spiel", sonst `null`. */
   onTick: (() => void) | null;
 }) {
-  const detail = (
-    <>
-      {row.detail}
-      {row.ticker && (
-        <>
-          {' · '}
-          {row.ticker.before}
-          <span class="ticker-tag">{row.ticker.tag}</span>
-          {row.ticker.after}
-        </>
-      )}
-      {onTick && ' · niemand tickert'}
-    </>
-  );
+  const parts: ComponentChildren[] = row.detail.split(' · ');
+  if (row.ticker)
+    parts.push(
+      <>
+        {row.ticker.before}
+        <span class="ticker-tag">{row.ticker.tag}</span>
+        {row.ticker.after}
+      </>,
+    );
+  if (onTick) parts.push('niemand tickert');
+  const detail = <Segments parts={parts} />;
   const attrs = {
     'data-testid': 'zeile',
     'data-team': row.team,
@@ -106,7 +142,7 @@ export function SoonZeile({
   };
   const line = (
     <Row onOpen={onOpen} attrs={attrs}>
-      <Body lead={row.time} title={row.teamName} color={row.color} detail={detail} />
+      <Body lead={row.time} title={row.teamName} color={row.color} detail={detail} chevron={!!onOpen} />
     </Row>
   );
   if (!onTick) return line;
@@ -124,7 +160,13 @@ export function SoonZeile({
 export function PastZeile({ row, onOpen }: { row: PastRow; onOpen: () => void }) {
   return (
     <Row onOpen={onOpen} attrs={{ 'data-testid': 'zeile', 'data-team': row.team, 'data-game': row.gameId }}>
-      <Body lead={row.lead} title={row.title} detail={row.detail} right={row.result} />
+      <Body
+        lead={row.lead}
+        title={row.title}
+        detail={<Segments parts={row.detail.split(' · ')} />}
+        right={row.result}
+        chevron
+      />
     </Row>
   );
 }

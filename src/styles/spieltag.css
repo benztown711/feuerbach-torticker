@@ -32,6 +32,7 @@
   flex: 1 1 auto;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
   min-width: 0;
 }
 
@@ -44,7 +45,9 @@
 .spieltag-kopf__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 30px;
+
+  /* 200 % Schrift (US1-S5): bei 195 px Breite kleiner, ein Wort bricht nie um; sonst 30 px. */
+  font-size: clamp(24px, 9vw, 30px);
   font-style: italic;
   font-weight: 900;
   line-height: 0.95;
@@ -54,7 +57,8 @@
 
 .spieltag-kopf__date {
   margin: var(--space-1) 0 0;
-  font-size: 14px;
+  font-size: 16px;
+  line-height: 24px;
   font-weight: 700;
 }
 
@@ -230,7 +234,8 @@
 
 .zeile__detail {
   color: var(--color-ink-muted);
-  font-size: 14px;
+  font-size: 16px;
+  line-height: 24px;
 }
 
 .zeile__result {
@@ -261,8 +266,8 @@
   margin: 0;
   padding: var(--space-2) var(--space-4);
   border: 0;
-  border-top: 2px solid var(--color-ink);
-  background: var(--color-surface);
+  border-top: 1px solid var(--color-line);
+  background: var(--color-tonal);
   color: var(--color-ink);
   font: inherit;
   text-align: center;
@@ -275,7 +280,8 @@
 
 .zeile-karte__sub {
   color: var(--color-ink-muted);
-  font-size: 14px;
+  font-size: 16px;
+  line-height: 24px;
 }
 
 /* US3-S9: fester Platz mit gestricheltem Rand, kein Textlink. */
@@ -306,7 +312,8 @@
 
 .selbst-tickern__sub {
   color: var(--color-ink-muted);
-  font-size: 14px;
+  font-size: 16px;
+  line-height: 24px;
 }
 
 .spieltag-fuss {
@@ -443,7 +450,8 @@
 
 .torliste__detail {
   color: var(--color-ink-muted);
-  font-size: 14px;
+  font-size: 16px;
+  line-height: 24px;
 }
 
 .torliste__trenner {
@@ -465,4 +473,25 @@
 .torliste__shootout {
   color: var(--color-ink);
   font-weight: 700;
+}
+
+/* US2-S9: Zeilen mit Ziel tragen einen Pfeil; rechts neben dem Ergebnis bei "Vorbei". */
+.zeile__end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.zeile__chev {
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--color-ink-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Trennpunkt am Anfang des Folgesegments, nie hängend am Zeilenende. */
+.zeile__seg {
+  white-space: nowrap;
 }

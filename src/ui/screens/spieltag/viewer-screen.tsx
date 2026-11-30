@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { boardView, dayKey, planSection } from '../../../domain/live-board';
 import { linkUrl, parseLinkPath, viewerShareText } from '../../../domain/live-link';
 import { DEFAULT_LIVE_TITLE } from '../../../domain/live-spieltag';
-import { spieltagView } from '../../../domain/spieltag';
+import { parseViewerSub, spieltagView } from '../../../domain/spieltag';
 import type { ViewerLink } from '../../../domain/types';
 import { getSettings, putSettings } from '../../../platform/db';
 import { newReceiver, type ReceiverState } from '../../../platform/live-receiver';
@@ -34,30 +34,8 @@ const base = import.meta.env.BASE_URL;
 const sameView = (a: ViewerLink | null, b: ViewerLink): boolean =>
   !!a && a.topic === b.topic && a.viewKey === b.viewKey && a.orgPub === b.orgPub && a.title === b.title;
 
-/** Unteradresse des Links für Eltern: Eltern-Hilfe bzw. Spielseite (R-W5). */
-export function parseSub(sub: string): {
-  help: boolean;
-  entry: string | null;
-  goals: { team: string; id: string } | null;
-} {
-  const help = /^\/hilfe(?:\/([a-z0-9-]+))?$/.exec(sub);
-  if (help) return { help: true, entry: help[1] ?? null, goals: null };
-  // Kürzel wie "E1 (2)" oder "E1 Mädchen" (Spec 006, doppelte Mannschaft): jedes nicht leere Segment, kodiert.
-  const goals = /^\/tore\/([^/]+)\/([^/]+)$/.exec(sub);
-  if (!goals) return { help: false, entry: null, goals: null };
-  try {
-    return {
-      help: false,
-      entry: null,
-      goals: { team: decodeURIComponent(goals[1]!), id: decodeURIComponent(goals[2]!) },
-    };
-  } catch {
-    return { help: false, entry: null, goals: null };
-  }
-}
-
 export function ViewerScreen({ data, sub = '' }: { data: string; sub?: string }) {
-  const { help, entry, goals } = parseSub(sub);
+  const { help, entry, goals } = parseViewerSub(sub);
   const link = useMemo(() => parseLinkPath(`/live/${data}`), [data]);
   // FR-L16: "Zum Home-Bildschirm" legt den Link für Eltern ab (iOS nimmt die Startadresse des Manifests).
   useEffect(() => (link.kind === 'view' ? pointManifestTo(`/live/${data}`) : undefined), [link, data]);

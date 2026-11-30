@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBoard, type Board, type BoardEntry } from '../../src/domain/live-board';
 import type { LiveGameSnapshot, LiveGoal } from '../../src/domain/live-snapshot';
-import { formatShortDay, plannedAt, spielRef, spieltagView } from '../../src/domain/spieltag';
+import { formatShortDay, parseViewerSub, plannedAt, spielRef, spieltagView } from '../../src/domain/spieltag';
 import type { ClockEventType, LiveConfig, PlanEntry } from '../../src/domain/types';
 
 /** Sa, 07.11.2026, 12:20 Uhr in Stuttgart. */
@@ -417,5 +417,25 @@ describe('026 US2 Spielseite: Spiel zur Adresse (R-W5)', () => {
     expect(plannedAt({ date: '2026-11-07', time: '12:30' }, NOW + 15_000, TZ)).toBe(NOW + min(10));
     expect(plannedAt({ date: '2026-11-08', time: '12:30' }, NOW, TZ)).toBeNull();
     expect(plannedAt({ date: '2026-11-07', time: null }, NOW, TZ)).toBeNull();
+  });
+});
+
+describe('026 US2-S10 Adresse der Spielseite und der Eltern-Hilfe (R-W5)', () => {
+  it('Spieltag ohne Unteradresse, Eltern-Hilfe mit und ohne Eintrag', () => {
+    expect(parseViewerSub('')).toEqual({ help: false, entry: null, goals: null });
+    expect(parseViewerSub('/hilfe')).toEqual({ help: true, entry: null, goals: null });
+    expect(parseViewerSub('/hilfe/alle-tore')).toEqual({ help: true, entry: 'alle-tore', goals: null });
+  });
+
+  it('Spielseite mit kodierten Kürzeln wie "E1 (2)" und "E1 Mädchen"', () => {
+    expect(parseViewerSub('/tore/E1%20(2)/e1b').goals).toEqual({ team: 'E1 (2)', id: 'e1b' });
+    expect(parseViewerSub('/tore/E1%20M%C3%A4dchen/spiel-1').goals).toEqual({ team: 'E1 Mädchen', id: 'spiel-1' });
+  });
+
+  it('kaputt kodiertes Segment oder unbekannte Adresse: Spieltag, kein Absturz', () => {
+    expect(parseViewerSub('/tore/E1%/x')).toEqual({ help: false, entry: null, goals: null });
+    expect(parseViewerSub('/tore/E1/%E0%A4%A')).toEqual({ help: false, entry: null, goals: null });
+    expect(parseViewerSub('/tore/E1')).toEqual({ help: false, entry: null, goals: null });
+    expect(parseViewerSub('/irgendwas')).toEqual({ help: false, entry: null, goals: null });
   });
 });
