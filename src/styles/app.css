@@ -3899,7 +3899,7 @@ button.plan__row {
 
 /* ---------- Spec 025 PR 2: Statuszeile und Bänder ---------- */
 
-/* FR-F19: unter der Kopfzeile, Symbol und zwei Zeilen; bei Standardschrift höchstens 56 px, wächst mit der Schrift. */
+/* FR-F19: unter der Kopfzeile, Symbol und zwei Zeilen; bei Standardschrift höchstens 64 px, wächst mit der Schrift. */
 .ticker-status {
   display: flex;
   flex: none;
