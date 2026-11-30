@@ -15,8 +15,8 @@ import {
   linkMessage,
   liveSwitchGame,
   matchTeam,
-  recognizedHead,
-  recognizedText,
+  recognizedLines,
+  spieltagLine,
   type CheckInput,
 } from '../../src/domain/live-switch';
 import { plain } from '../../src/domain/takeover-text';
@@ -261,16 +261,22 @@ describe('025 US5 linkCheck (data-model.md LinkCheck)', () => {
   });
 });
 
-describe('025 US5-S2 FR-F08 Wortlaut der Erkannt-Karte (ab 026 „Paul tickert“)', () => {
-  it('mit und ohne Namen', () => {
+describe('025 US5-S2 FR-F08 Erkannt-Karte in kurzen Zeilen (Wortlaut ab 026 „Paul tickert“)', () => {
+  it('Spieltag, Mannschaft, Stand mit Uhr, wer tickert; ohne Namen „deinen Vornamen“', () => {
     const g = addGoal(kickoff(game(), T0 - 12 * 60_000), 'own', T0 - 5 * 60_000);
-    expect(recognizedHead('Unser Spieltag', ['E1', 'E2'])).toBe('Erkannt: Unser Spieltag (E1, E2).');
-    expect(recognizedText({ title: 'Unser Spieltag', teams: ['E1', 'E2'], team: 'E1', game: g, name: 'Paul' })).toBe(
-      'Erkannt: Unser Spieltag (E1, E2). Dieses Spiel geht als E1 live, mit Stand 1:0 und Uhr. Alle sehen „Paul tickert“.',
-    );
-    expect(recognizedText({ title: 'Unser Spieltag', teams: ['E1'], team: 'E1', game: g, name: '' })).toBe(
-      'Erkannt: Unser Spieltag (E1). Dieses Spiel geht als E1 live, mit Stand 1:0 und Uhr. Alle sehen deinen Vornamen.',
-    );
+    expect(spieltagLine('Unser Spieltag', ['E1', 'E2'])).toEqual(['Spieltag', 'Unser Spieltag (E1, E2)']);
+    expect(
+      recognizedLines({ title: 'Unser Spieltag', teams: ['E1', 'E2'], team: 'E1', game: g, name: 'Paul' }),
+    ).toEqual([
+      ['Spieltag', 'Unser Spieltag (E1, E2)'],
+      ['Mannschaft', 'E1'],
+      ['Stand', '1:0, mit Uhr'],
+      ['Alle sehen', '„Paul tickert“'],
+    ]);
+    expect(recognizedLines({ title: 'Unser Spieltag', teams: ['E1'], team: 'E1', game: g, name: '' }).at(-1)).toEqual([
+      'Alle sehen',
+      'deinen Vornamen',
+    ]);
   });
 });
 

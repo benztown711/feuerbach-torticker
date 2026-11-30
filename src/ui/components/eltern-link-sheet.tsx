@@ -9,8 +9,9 @@ import {
   LINK_MESSAGES,
   linkCheck,
   linkMessage,
-  recognizedHead,
-  recognizedText,
+  recognizedLines,
+  spieltagLine,
+  type CardLine,
   type LinkCheck,
 } from '../../domain/live-switch';
 import { scoreLine } from '../../domain/ticker-status';
@@ -156,6 +157,8 @@ export function ElternLinkSheet({ game, settings, onLocalOnly, onOpen, onLive, o
   };
 
   const nameCheck = checkTickerName(name);
+  /** Design-Check #118: ein angefangener, ungültiger Vorname bekommt einen Hinweis am Feld. */
+  const nameHint = name.trim() !== '' && !nameCheck.ok;
   const go = (): void => {
     const r = receiver.current;
     if (!view || !r || !result?.team || working || !nameCheck.ok) return;
@@ -175,11 +178,21 @@ export function ElternLinkSheet({ game, settings, onLocalOnly, onOpen, onLive, o
     );
   };
 
-  const local = (
-    <button type="button" class="btn btn--secondary btn--tall" data-testid="eltern-link-local" onClick={onLocalOnly}>
+  /**
+   * FR-F14, Design-Check #118: der Ausweg steht abgesetzt vom Hauptbereich als ruhiger Textknopf (64 pt), damit er
+   * nicht wie eine weitere Wahl aussieht; ist er die einzige Wahl (US5-S13), als Zweitknopf.
+   */
+  const localButton = (quiet: boolean) => (
+    <button
+      type="button"
+      class={quiet ? 'btn btn--tall eltern-link__text-btn' : 'btn btn--secondary btn--tall'}
+      data-testid="eltern-link-local"
+      onClick={onLocalOnly}
+    >
       Nur auf diesem Handy lassen
     </button>
   );
+  const local = <div class="eltern-link__ausweg">{localButton(true)}</div>;
   const otherLink = (
     <button type="button" class="btn btn--secondary btn--tall" data-testid="eltern-link-other" onClick={other}>
       Anderen Link einfügen
@@ -188,11 +201,25 @@ export function ElternLinkSheet({ game, settings, onLocalOnly, onOpen, onLive, o
   const message = (text: string, alert = true) => (
     <p
       class={alert ? 'eltern-link__msg eltern-link__msg--alert' : 'eltern-link__msg'}
-      role="status"
+      role={alert ? 'alert' : 'status'}
       data-testid="eltern-link-msg"
     >
       {text}
     </p>
+  );
+
+  /** FR-F08 (Design-Check #118): Erkannt-Karte in kurzen Zeilen, der Wert fett. */
+  const card = (lines: CardLine[]) => (
+    <div class="eltern-link__card" data-testid="eltern-link-erkannt">
+      <p class="eltern-link__card-head t-label">ERKANNT</p>
+      <dl class="eltern-link__lines">
+        {lines.map(([label, value]) => (
+          <div key={label} class="eltern-link__line" data-testid="eltern-link-zeile">
+            <dt>{label}:</dt> <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 
   let title: preact.ComponentChildren = 'Eltern-Link einfügen';
@@ -277,9 +304,7 @@ export function ElternLinkSheet({ game, settings, onLocalOnly, onOpen, onLive, o
       case 'pick':
         body = (
           <>
-            <p class="eltern-link__erkannt" data-testid="eltern-link-erkannt">
-              {recognizedHead(c.title, c.teams)}
-            </p>
+            {card([spieltagLine(c.title, c.teams)])}
             <p class="eltern-link__question" id="eltern-link-pick-label">
               <strong>Für welche Mannschaft?</strong>
             </p>
@@ -337,15 +362,15 @@ export function ElternLinkSheet({ game, settings, onLocalOnly, onOpen, onLive, o
       case 'ready':
         body = (
           <>
-            <p class="eltern-link__erkannt" data-testid="eltern-link-erkannt">
-              {recognizedText({
+            {card(
+              recognizedLines({
                 title: c.title,
                 teams: c.teams,
                 team: c.team ?? '',
                 game,
                 name: c.needsName ? (nameCheck.ok ? nameCheck.name : '') : (settings.tickerName ?? ''),
-              })}
-            </p>
+              }),
+            )}
             {c.needsName && (
               <div class="field">
                 <label class="field__label t-label" for="eltern-link-name">
@@ -359,11 +384,17 @@ export function ElternLinkSheet({ game, settings, onLocalOnly, onOpen, onLive, o
                   maxLength={MAX_TICKER_NAME}
                   autocomplete="given-name"
                   placeholder="z. B. Paul"
-                  aria-describedby="eltern-link-name-help"
+                  aria-describedby={nameHint ? 'eltern-link-name-error eltern-link-name-help' : 'eltern-link-name-help'}
+                  aria-invalid={nameHint ? 'true' : undefined}
                   onInput={(e) => setName(e.currentTarget.value)}
                 />
+                {nameHint && (
+                  <p class="field__error" id="eltern-link-name-error" role="alert" data-testid="eltern-link-name-error">
+                    {nameCheck.error}
+                  </p>
+                )}
                 <p class="field__help" id="eltern-link-name-help">
-                  Dein Vorname, nicht den deines Kindes. Er bleibt auf diesem Handy gespeichert.
+                  Dein Vorname mit 2 bis 20 Zeichen, nicht den deines Kindes. Er bleibt auf diesem Handy gespeichert.
                 </p>
               </div>
             )}
@@ -373,9 +404,10 @@ export function ElternLinkSheet({ game, settings, onLocalOnly, onOpen, onLive, o
               class="btn btn--primary btn--tall"
               data-testid="eltern-link-go"
               disabled={!nameCheck.ok || working}
+              aria-busy={working ? 'true' : undefined}
               onClick={go}
             >
-              Live schalten
+              {working ? 'Schalte live …' : 'Live schalten'}
             </button>
             {known && view.topic === known.topic && otherLink}
             {local}
@@ -387,7 +419,7 @@ export function ElternLinkSheet({ game, settings, onLocalOnly, onOpen, onLive, o
         body = (
           <>
             {message(linkMessage(c))}
-            {local}
+            {localButton(false)}
           </>
         );
     }

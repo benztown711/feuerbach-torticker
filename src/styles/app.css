@@ -4585,10 +4585,56 @@ button.plan__row {
   background: var(--color-rot-hell);
 }
 
-.eltern-link__erkannt {
+/* FR-F08 (Design-Check #118): Erkannt-Karte in kurzen Zeilen, Bezeichnung ruhig, Wert fett. */
+.eltern-link__card {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-tonal);
+}
+
+.eltern-link__card-head {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.eltern-link__lines {
+  display: grid;
+  gap: 2px;
   margin: 0;
   font-size: 16px;
-  line-height: 24px;
+  line-height: 22px;
+}
+
+.eltern-link__line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+}
+
+.eltern-link__line dt {
+  color: var(--color-ink-muted);
+}
+
+.eltern-link__line dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* FR-F14 (Design-Check #118): Ausweg abgesetzt vom Hauptbereich, ruhiger Textknopf mit voller Tippfläche. */
+.eltern-link__ausweg {
+  display: grid;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-line);
+}
+
+.eltern-link__text-btn {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .eltern-link__question {

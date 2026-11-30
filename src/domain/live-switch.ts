@@ -141,13 +141,32 @@ export function linkMessage(c: LinkCheck): string {
   return c.state in LINK_MESSAGES ? LINK_MESSAGES[c.state as keyof typeof LINK_MESSAGES] : '';
 }
 
-/** US5-S4: "Erkannt: Unser Spieltag (E1, E2)." */
-export const recognizedHead = (title: string, teams: string[]): string => `Erkannt: ${title} (${teams.join(', ')}).`;
+/** Zeile der Erkannt-Karte: Bezeichnung und (fett gezeigter) Wert. */
+export type CardLine = [label: string, value: string];
 
-/** US5-S2, FR-F08 (Wortlaut ab Spec 026): Erkannt-Karte. Ohne Namen (FR-F10) ohne Zitat. */
-export function recognizedText(o: { title: string; teams: string[]; team: string; game: Game; name: string }): string {
-  const who = o.name === '' ? 'Alle sehen deinen Vornamen.' : `Alle sehen „${o.name} tickert“.`;
-  return `${recognizedHead(o.title, o.teams)} Dieses Spiel geht als ${o.team} live, mit Stand ${scoreLine(o.game)} und Uhr. ${who}`;
+/** US5-S4: "Spieltag: Unser Spieltag (E1, E2)". */
+export const spieltagLine = (title: string, teams: string[]): CardLine => [
+  'Spieltag',
+  `${title} (${teams.join(', ')})`,
+];
+
+/**
+ * US5-S2, FR-F08 (Design-Check #118, Wortlaut ab Spec 026): Erkannt-Karte in kurzen Zeilen. Ohne Namen (FR-F10)
+ * "deinen Vornamen".
+ */
+export function recognizedLines(o: {
+  title: string;
+  teams: string[];
+  team: string;
+  game: Game;
+  name: string;
+}): CardLine[] {
+  return [
+    spieltagLine(o.title, o.teams),
+    ['Mannschaft', o.team],
+    ['Stand', `${scoreLine(o.game)}, mit Uhr`],
+    ['Alle sehen', o.name === '' ? 'deinen Vornamen' : `„${o.name} tickert“`],
+  ];
 }
 
 /** Zeile 4 FR-F35 (US5-S15): Titel der Rückfrage, der Name hervorgehoben. */

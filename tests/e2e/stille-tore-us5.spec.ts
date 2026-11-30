@@ -52,6 +52,14 @@ const sheet = (p: Page) => p.getByTestId('eltern-link-sheet');
 const title = (p: Page) => p.getByTestId('eltern-link-sheet-title');
 const msg = (p: Page) => p.getByTestId('eltern-link-msg');
 const erkannt = (p: Page) => p.getByTestId('eltern-link-erkannt');
+/** FR-F08: Zeilen der Erkannt-Karte ("Spieltag: …", "Mannschaft: …", …). */
+const zeilen = (p: Page) => p.getByTestId('eltern-link-zeile');
+const card = (score: string, name: string, team = 'E1') => [
+  'Spieltag: Unser Spieltag (E1, E2)',
+  `Mannschaft: ${team}`,
+  `Stand: ${score}, mit Uhr`,
+  `Alle sehen: „${name} tickert“`,
+];
 const btn = (p: Page, id: string) => p.getByTestId(`eltern-link-${id}`);
 
 /** Zwischenablage des Handys (Mock, Spec 012). */
@@ -169,13 +177,20 @@ test('025 US5-S2 US5-S3 US5-S5 Link aus der Nachricht erkannt, Vorname abgefragt
   await expect(p.getByText('VORNAME', { exact: true })).toBeVisible();
   await expect(p.locator('#eltern-link-name-help')).toContainText('nicht den deines Kindes');
   await expect(btn(p, 'go')).toBeDisabled();
+  await expect(btn(p, 'name-error')).toHaveCount(0);
   await name.fill('P');
   await expect(btn(p, 'go')).toBeDisabled();
+  // Design-Check #118: Hinweis am Feld statt stumm deaktiviert
+  await expect(btn(p, 'name-error')).toHaveText('Bitte mindestens 2 Zeichen.');
+  await expect(btn(p, 'name-error')).toHaveAttribute('role', 'alert');
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
   await namePaul(p);
+  await expect(btn(p, 'name-error')).toHaveCount(0);
   // S2: Wortlaut ab 026 ("Paul tickert" statt "Paul tickert bereits")
-  await expect(erkannt(p)).toHaveText(
-    'Erkannt: Unser Spieltag (E1, E2). Dieses Spiel geht als E1 live, mit Stand 1:0 und Uhr. Alle sehen „Paul tickert“.',
-  );
+  await expect(erkannt(p)).toContainText('ERKANNT');
+  await expect(zeilen(p)).toHaveText(card('1:0', 'Paul'));
+  // Design-Check #118: der Wert steht fett
+  await expect(zeilen(p).first().locator('dd')).toHaveCSS('font-weight', '700');
   await expect(btn(p, 'go')).toHaveText('Live schalten');
   await expect(btn(p, 'go')).toHaveClass(/btn--primary/);
   await expect(btn(p, 'local')).toHaveText('Nur auf diesem Handy lassen');
@@ -247,7 +262,7 @@ test('025 US5-S4 US5-S14 ohne Namenstreffer: "Für welche Mannschaft?" ohne Vora
   // S4: das Spiel heißt nur "Feuerbach"
   await localOneNil(p, 'Sportvg Feuerbach');
   await pasteInSheet(p, links.viewer);
-  await expect(erkannt(p)).toHaveText('Erkannt: Unser Spieltag (E1, E2).');
+  await expect(zeilen(p)).toHaveText(['Spieltag: Unser Spieltag (E1, E2)']);
   await expect(p.getByText('Für welche Mannschaft?')).toBeVisible();
   for (const t of ['E1', 'E2']) {
     const b = btn(p, `pick-${t}`);
@@ -259,7 +274,7 @@ test('025 US5-S4 US5-S14 ohne Namenstreffer: "Für welche Mannschaft?" ohne Vora
   await expect(btn(p, 'local')).toBeVisible();
   await btn(p, 'pick-E2').click();
   await namePaul(p);
-  await expect(erkannt(p)).toContainText('Dieses Spiel geht als E2 live, mit Stand 1:0 und Uhr.');
+  await expect(zeilen(p)).toHaveText(card('1:0', 'Paul', 'E2'));
 
   // S14: Mannschaft eines anderen Vereins: Auswahl, nie automatisch
   await btn(p, 'close').click();
@@ -423,6 +438,7 @@ test('025 US5-S9 US5-S10 kein Link, Trainer-Link, Kader-Liste: eigene Meldung, E
   await localOneNil(p);
   await pasteInSheet(p, 'Treffpunkt 9:30 am Platz');
   await expect(msg(p)).toHaveText('Das ist kein Link zum Spieltag. Kopiere den Link aus der Elterngruppe noch einmal.');
+  await expect(msg(p)).toHaveAttribute('role', 'alert');
   await expect(btn(p, 'paste')).toHaveText('Link einfügen');
   await expect(btn(p, 'field')).toBeVisible();
   // S10: Trainer-Link
@@ -708,9 +724,7 @@ test('025 US4-S8 US5-S16 FR-F32 "wieder an": Band mit "Eltern-Link einfügen", S
   // US5-S16: das Blatt erkennt den bekannten Spieltag sofort
   await action.click();
   await p.clock.runFor(2_000);
-  await expect(erkannt(p)).toHaveText(
-    'Erkannt: Unser Spieltag (E1, E2). Dieses Spiel geht als E1 live, mit Stand 2:0 und Uhr. Alle sehen „Paul tickert“.',
-  );
+  await expect(zeilen(p)).toHaveText(card('2:0', 'Paul'));
   await expect(btn(p, 'name')).toHaveCount(0);
   await expect(btn(p, 'go')).toHaveText('Live schalten');
   await expect(btn(p, 'other')).toHaveText('Anderen Link einfügen');
