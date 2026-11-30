@@ -207,7 +207,8 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
     e: BoardEntry,
     game: { running: boolean; state: string; staleMinutes: number | null },
   ): SpielmenueItem[] => {
-    if (!parent || !game.running || !canTick(board, e.snap.team) || ownGame(e)) return [];
+    // Spec 027 US6-S4: ohne Netz kein Menü (Übernehmen braucht den Dienst).
+    if (!parent || !game.running || state.relay !== 'live' || !canTick(board, e.snap.team) || ownGame(e)) return [];
     const ask = (): void => {
       setError('');
       setSheet({
