@@ -69,7 +69,7 @@ test('015 US7-S1 US7-S2 026 US5-S7 Spielplan ab morgen nach Datum, zugeklappt, j
   await expect(v.getByTestId('spielplan-zeile-d')).toContainText('abgesagt');
 });
 
-test('015 US7-S3 026 F17 US5-S10 vergangene Spiele: in der App eingeklappt mit Endstand, im Spieltag der Eltern nicht mehr', async ({
+test('015 US7-S3 026 F17 US5-S10 028 US3-S12 vergangene Spiele mit Endstand unter "Vorbei", im Spieltag der Eltern wie in der App', async ({
   page,
   recorded,
   relay,
@@ -88,17 +88,19 @@ test('015 US7-S3 026 F17 US5-S10 vergangene Spiele: in der App eingeklappt mit E
   await expect(vorbei.filter({ hasText: 'FC Kirchberg' })).toContainText('3:1');
   await expect(vorbei.filter({ hasText: 'SV Regen' })).toContainText('abgesagt');
 
-  // Bildschirm "Spiele verfolgen" der Trainer (026 F1 unverändert): eingeklappt, neueste zuerst, Heim zuerst
+  // 028 US3-S12: der Spieltag der Trainer zeigt dasselbe wie die Eltern (vorher eingeklappt "Vergangene Spiele"):
+  // neueste zuerst, mit Endstand bzw. "abgesagt"
   await page.goto('./#/live-spieltag/dashboard');
   await page.clock.runFor(5_000);
-  const past = page.getByTestId('dash-plan-past');
-  await expect(past.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
-  await expect(past.getByRole('button')).toContainText('Vergangene Spiele');
-  await past.getByRole('button').click();
-  await expect(past.locator('[data-testid^="dash-plan-row-"]')).toHaveText([
-    /So 01\..*E2 – SV Regen.*abgesagt/,
-    /Sa 31\..*FC Kirchberg – E1.*1:3/,
-  ]);
+  await expect(page.getByText('Vergangene Spiele')).toHaveCount(0);
+  const past = page.getByTestId('abschnitt-vorbei').getByTestId('zeile');
+  await expect(past.filter({ hasText: 'SV Regen' })).toContainText('abgesagt');
+  await expect(past.filter({ hasText: 'FC Kirchberg' })).toContainText('3:1');
+  const order = await past.allInnerTexts();
+  const regen = order.findIndex((t) => t.includes('SV Regen'));
+  const kirchberg = order.findIndex((t) => t.includes('FC Kirchberg'));
+  expect(regen).toBeGreaterThanOrEqual(0);
+  expect(regen).toBeLessThan(kirchberg);
 });
 
 test('015 US7-S4 Planspiele ohne Gegner erscheinen nicht', async ({ page, recorded, relay, newDevice }) => {

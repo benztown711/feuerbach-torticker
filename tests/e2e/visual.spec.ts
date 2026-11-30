@@ -140,3 +140,26 @@ test.describe('Visueller Vergleich Start mit Tafel (028 US1)', () => {
     });
   }
 });
+
+test.describe('Visueller Vergleich Spieltag der Trainer (028 US3)', () => {
+  // Relay-Nachbau braucht blockierte Service Worker (fixtures.ts).
+  test.use({ serviceWorkers: 'block' });
+  for (const scheme of ['light', 'dark'] as const) {
+    const name = scheme === 'light' ? 'hell' : 'dunkel';
+    /** Trainer-Handy B über "Spiele verfolgen": E2 läuft 2:1 (Paul tickert); Uhren fest auf dem Spieltag (10:41). */
+    test(`Spieltag der Trainer, ${name}`, async ({ page, recorded, relay, newDevice }) => {
+      const links = await createLive(page, recorded, { teams: ['E1', 'E2'] });
+      onMatchday(relay);
+      await sendAs(relay, links.trainer, e2Running(Date.now() + relay.offsetMs));
+      const b = await newDevice();
+      await b.emulateMedia({ colorScheme: scheme });
+      await b.clock.setSystemTime(Date.now() + relay.offsetMs);
+      await pasteLink(b, links.trainer);
+      await b.goto('./#/live-spieltag/dashboard');
+      await expect(b.getByTestId('tafel')).toBeVisible();
+      await expect(b.getByTestId('spieltag-titel')).toHaveText('Spieltag');
+      await ready(b);
+      await expect(b).toHaveScreenshot(`spieltag-trainer-${name}.png`, shot);
+    });
+  }
+});

@@ -40,7 +40,7 @@ async function aPlaysE1(page: Page, recorded: Parameters<typeof createLive>[1], 
   return links;
 }
 
-test('006 US4-S1 Start "Spiele verfolgen" (025 F6) öffnet das Dashboard, "Spiel" führt zurück, die Uhr läuft weiter', async ({
+test('006 US4-S1 028 US3-S2 Start "Spiele verfolgen" (025 F6) öffnet den Spieltag, "Spiel" führt zurück, die Uhr läuft weiter', async ({
   page,
   recorded,
   relay,
@@ -51,7 +51,7 @@ test('006 US4-S1 Start "Spiele verfolgen" (025 F6) öffnet das Dashboard, "Spiel
   // Spec 025 F6: kein Kennzeichen "Live" mehr; der Weg zum Spieltag führt über den Start "Spiele verfolgen"
   await page.getByTestId('nav-game').click();
   await page.getByTestId('start-follow').click();
-  await expect(page.getByTestId('dashboard')).toBeVisible();
+  await expect(page.getByTestId('spieltag')).toBeVisible();
   await forward(page, 2 * MIN);
   await expect(page.getByTestId('nav-live')).toHaveText("Läuft 6'");
   await page.getByTestId('nav-game').click();
@@ -60,7 +60,7 @@ test('006 US4-S1 Start "Spiele verfolgen" (025 F6) öffnet das Dashboard, "Spiel
   await expect(page.getByTestId('btn-pause')).toBeVisible();
 });
 
-test('006 US4-S2 Zeile mit den anderen Spielen unter der Kopfzeile, Tipp öffnet das Dashboard', async ({
+test('006 US4-S2 028 US3-S13 Zeile mit den anderen Spielen unter der Kopfzeile, Tipp öffnet den Spieltag', async ({
   page,
   recorded,
   relay,
@@ -84,8 +84,8 @@ test('006 US4-S2 Zeile mit den anderen Spielen unter der Kopfzeile, Tipp öffnet
   expect((line?.y ?? 0) + (line?.height ?? 0)).toBeLessThanOrEqual(teams?.y ?? 0);
 
   await others.click();
-  await expect(page.getByTestId('dashboard')).toBeVisible();
-  await expect(page.getByTestId('dash-score-E2')).toHaveText('2:1');
+  await expect(page.getByTestId('spieltag')).toBeVisible();
+  await expect(page.locator('[data-testid="tafel"][data-team="E2"]').getByTestId('tafel-stand')).toHaveText('2:1');
   await page.getByTestId('nav-game').click();
   await expect(page.getByTestId('live-other-E2')).toBeVisible();
 });

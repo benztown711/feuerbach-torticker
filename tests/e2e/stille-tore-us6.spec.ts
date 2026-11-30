@@ -314,7 +314,7 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('025 FR-F35 Zeile 2 Karte: ein Trainer mit Namen übernimmt von Paul, bei Paul steht "Trainer Jonas tickert jetzt E2"', async ({
+test('025 FR-F35 Zeile 2 und 3 028 US3-S5 Spielmenü statt Karte (026 FR-W34): ein Trainer mit Namen übernimmt von Paul, bei Paul steht "Trainer Jonas tickert jetzt"', async ({
   page,
   recorded,
   relay,
@@ -326,12 +326,13 @@ test('025 FR-F35 Zeile 2 Karte: ein Trainer mit Namen übernimmt von Paul, bei P
   const p = await parentPhone(newDevice, relay, links);
   await paulTicks(p);
   await settle(page);
+  // 028 US3-S5: der Zweitknopf auf der Karte entfällt; der Weg ist "Alle Tore", "…", "Spiel übernehmen".
   await page.goto('./#/live-spieltag/dashboard');
   await page.clock.runFor(3_000);
-  await page.getByTestId('dash-toggle-E2').click();
-  await page.getByTestId('dash-takeover-E2').click();
-  const sheet = page.getByTestId('ticker-takeover');
-  await expect(sheet).toContainText(
-    'Bei Paul steht danach „Trainer Jonas tickert jetzt E2“, von dort kommt nichts mehr.',
+  await page.locator('[data-testid="tafel"][data-team="E2"]').getByTestId('alle-tore').click();
+  await page.getByRole('button', { name: 'Spielmenü' }).click();
+  // Die Karte (Zeile 2, "… tickert jetzt E2") gibt es nicht mehr; das Menü nennt den Satz nach Zeile 3.
+  await expect(page.getByTestId('spielmenue-uebernehmen-detail')).toContainText(
+    'Bei Paul steht danach „Trainer Jonas tickert jetzt“, von dort kommt nichts mehr.',
   );
 });
