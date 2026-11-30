@@ -1,4 +1,6 @@
-import { useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useRef, useState } from 'preact/hooks';
+import { useDialogFocus } from './dialog-focus';
 import { Sheet } from './sheet';
 
 /**
@@ -8,20 +10,40 @@ import { Sheet } from './sheet';
 
 export interface SpielmenueItem {
   label: string;
-  /** Erklärung unter dem Eintrag (z. B. 028). */
-  detail?: string;
+  /** Erklärung unter dem Eintrag (Spec 028: "Zwischenstand für WhatsApp", Beschreibung von "Spiel übernehmen"). */
+  detail?: ComponentChildren;
   onSelect: () => void;
   disabled?: boolean;
   testId?: string;
 }
 
-export function Spielmenue({ items }: { items: SpielmenueItem[] }) {
+/** Das Blatt ist ein Dialog mit Fokus; er gilt nur, solange das Blatt offen ist (eigene Komponente). */
+function MenuSheet({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) {
+  const dialog = useDialogFocus();
+  return (
+    <Sheet title={title} testId="spielmenue-sheet" onClose={onClose} dialogRef={dialog} tall>
+      {children}
+    </Sheet>
+  );
+}
+
+/**
+ * `title` ist der Titel des Blatts (Spec 028: "E2 gegen TSV Musterstadt"), sonst "Spiel". Beim Schließen kehrt der
+ * Fokus zum Knopf "Spielmenü" zurück (Spec 028 US2-S17).
+ */
+export function Spielmenue({ items, title = 'Spiel' }: { items: SpielmenueItem[]; title?: string }) {
   const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const close = (): void => {
+    setOpen(false);
+    button.current?.focus({ preventScroll: true });
+  };
   if (items.length === 0) return null;
   return (
     <>
       <button
         type="button"
+        ref={button}
         class="spielmenue__btn"
         aria-label="Spielmenü"
         aria-haspopup="dialog"
@@ -35,24 +57,32 @@ export function Spielmenue({ items }: { items: SpielmenueItem[] }) {
         </svg>
       </button>
       {open && (
-        <Sheet title="Spiel" testId="spielmenue-sheet" onClose={() => setOpen(false)}>
+        <MenuSheet title={title} onClose={close}>
           {items.map((item) => (
             <button
               key={item.label}
               type="button"
-              class="btn btn--secondary btn--tall spielmenue__item"
+              class={
+                item.detail
+                  ? 'btn btn--secondary btn--tall spielmenue__item spielmenue__item--detail'
+                  : 'btn btn--secondary btn--tall spielmenue__item'
+              }
               data-testid={item.testId}
               disabled={item.disabled}
               onClick={() => {
-                setOpen(false);
+                close();
                 item.onSelect();
               }}
             >
               <span>{item.label}</span>
-              {item.detail && <span class="spielmenue__detail">{item.detail}</span>}
+              {item.detail && (
+                <span class="spielmenue__detail" data-testid={item.testId ? `${item.testId}-detail` : undefined}>
+                  {item.detail}
+                </span>
+              )}
             </button>
           ))}
-        </Sheet>
+        </MenuSheet>
       )}
     </>
   );

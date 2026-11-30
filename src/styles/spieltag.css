@@ -392,6 +392,12 @@
   width: 100%;
 }
 
+/* Mit Erklärung (Spec 028): linksbündig lesen, die Beschriftung bleibt oben. */
+.spielmenue__item--detail {
+  justify-items: start;
+  text-align: left;
+}
+
 .spielmenue__detail {
   color: var(--color-ink-muted);
   font-size: 14px;

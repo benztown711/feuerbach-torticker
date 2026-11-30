@@ -1,10 +1,11 @@
+import type { ComponentChildren } from 'preact';
+import type { BoardEntry } from '../../../domain/live-board';
 import type { ReceiverState } from '../../../platform/live-receiver';
 import { spielRef } from '../../../domain/spieltag';
 import { tafelOf, torliste } from '../../../domain/tafel';
-import { Spielmenue } from '../../components/spielmenue';
+import { Spielmenue, type SpielmenueItem } from '../../components/spielmenue';
 import { Tafel } from '../../components/tafel';
 import { SpieltagStatus } from './eltern-spieltag';
-import type { useTicker } from './use-ticker';
 
 /**
  * Spec 026 US2, FR-W17 bis FR-W20, FR-W34: Spielseite "Alle Tore" mit "‹ Spieltag", Tafel, Zeile "<Name> tickert"
@@ -12,12 +13,34 @@ import type { useTicker } from './use-ticker';
  * Spec 027 (A-04): Die Adresse kann auch ein Planspiel nennen, das noch niemand angelegt hat.
  */
 
-type Ticker = ReturnType<typeof useTicker>;
+/** Was die Spielseite vom Ticker-Teil braucht (Eltern: `useTicker`, Trainer: `trainer-watch.tsx`). */
+export interface SpielTicker {
+  own: string[];
+  resume: (e: BoardEntry) => (() => void) | null;
+  menu: (
+    e: BoardEntry,
+    game: { running: boolean; ended: boolean; state: string; staleMinutes: number | null },
+  ) => SpielmenueItem[];
+  errorText: ComponentChildren;
+}
 
-function Back({ onBack }: { onBack: () => void }) {
+/**
+ * Spec 028 US2: "Zuschauen"-Fassung für Trainer-Handys. Pfeil "‹ Start" bzw. "‹ Spieltag", Titel des Spielmenüs und der
+ * Satz statt "Tore kommen von selbst." (`takeable`: das Menü bietet "Spiel übernehmen").
+ */
+export interface WatchMode {
+  back: string;
+  menuTitle: (e: BoardEntry) => string;
+  hint: (takeable: boolean) => string;
+}
+
+/** Kennung des Menüeintrags "Spiel übernehmen" (Spec 026 FR-W34). */
+const TAKEOVER_ID = 'spielmenue-uebernehmen';
+
+function Back({ onBack, label = 'Spieltag' }: { onBack: () => void; label?: string }) {
   return (
     <button type="button" class="spielseite__back" data-testid="spielseite-zurueck" onClick={onBack}>
-      <span aria-hidden="true">‹</span> Spieltag
+      <span aria-hidden="true">‹</span> {label}
     </button>
   );
 }
@@ -30,14 +53,16 @@ export function Spielseite({
   flash,
   ticker,
   onBack,
+  watch,
 }: {
   team: string;
   id: string;
   state: ReceiverState;
   serverNow: number;
   flash: Set<string>;
-  ticker: Ticker;
+  ticker: SpielTicker;
   onBack: () => void;
+  watch?: WatchMode;
 }) {
   const ref = state.board.config?.retired ? null : spielRef(state.board, team, id, serverNow);
   const offline = state.relay === 'offline';
@@ -46,13 +71,13 @@ export function Spielseite({
       <main class="page spieltag spielseite" data-testid="spielseite" aria-busy={!state.loaded}>
         <header class="spielseite__top">
           <h1 class="visually-hidden">Alle Tore</h1>
-          <Back onBack={onBack} />
+          <Back onBack={onBack} label={watch?.back} />
         </header>
         <SpieltagStatus relay={state.relay} liveAt={state.liveAt} />
         {state.loaded && (
           <div class="spielseite__gone">
             <p data-testid="spielseite-weg">Dieses Spiel wird nicht mehr angezeigt.</p>
-            <Back onBack={onBack} />
+            <Back onBack={onBack} label={watch?.back} />
           </div>
         )}
       </main>
@@ -63,7 +88,7 @@ export function Spielseite({
       <main class="page spieltag spielseite" data-testid="spielseite">
         <header class="spielseite__top">
           <h1 class="visually-hidden">Alle Tore</h1>
-          <Back onBack={onBack} />
+          <Back onBack={onBack} label={watch?.back} />
         </header>
         <SpieltagStatus relay={state.relay} liveAt={state.liveAt} />
         <div class="spielseite__body">
@@ -89,16 +114,21 @@ export function Spielseite({
   const silent = serverNow - e.at;
   const items = ticker.menu(e, {
     running: t.running,
+    ended: t.ended,
     state: `${t.score ?? '0:0'}, ${ref.state.phase}`,
     staleMinutes: silent >= 5 * 60_000 ? Math.floor(silent / 60_000) : null,
   });
   const list = torliste(e.snap);
+  // Eltern: "Tore kommen von selbst." bei laufendem Spiel; Trainer: "Du schaust zu. …" bis zum Schlusspfiff (Spec 028).
+  let hint: string | null = null;
+  if (watch) hint = t.ended ? null : watch.hint(items.some((i) => i.testId === TAKEOVER_ID));
+  else if (t.running) hint = 'Tore kommen von selbst.';
   return (
     <main class="page spieltag spielseite" data-testid="spielseite">
       <header class="spielseite__top">
         <h1 class="visually-hidden">Alle Tore</h1>
-        <Back onBack={onBack} />
-        <Spielmenue items={items} />
+        <Back onBack={onBack} label={watch?.back} />
+        <Spielmenue items={items} title={watch?.menuTitle(e)} />
       </header>
       <SpieltagStatus relay={state.relay} liveAt={state.liveAt} />
       <div class="spielseite__body">
@@ -123,7 +153,7 @@ export function Spielseite({
           {list.rows.length === 0 ? (
             <div class="torliste__leer" data-testid="torliste-leer">
               <p>Noch keine Tore.</p>
-              {t.running && <p>Tore kommen von selbst.</p>}
+              {hint && <p data-testid="spielseite-hinweis">{hint}</p>}
             </div>
           ) : (
             <ol class="torliste__list" data-testid="torliste">
@@ -154,7 +184,11 @@ export function Spielseite({
               {list.shootout}
             </p>
           )}
-          {list.rows.length > 0 && t.running && <p class="torliste__hint">Tore kommen von selbst.</p>}
+          {list.rows.length > 0 && hint && (
+            <p class="torliste__hint" data-testid="spielseite-hinweis">
+              {hint}
+            </p>
+          )}
         </section>
       </div>
     </main>

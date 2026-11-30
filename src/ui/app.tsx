@@ -50,6 +50,8 @@ const loadSettings = () => import('./screens/settings').then((m) => m.SettingsSc
 /** Spec 026: Eltern-Spieltag (Link für Eltern) mit Spielseite und Eltern-Hilfe. */
 const loadViewer = () => import('./screens/spieltag/viewer-screen').then((m) => m.ViewerScreen);
 const loadAppDashboard = () => import('./screens/spieltag/viewer-screen').then((m) => m.AppDashboardScreen);
+/** Spec 028 US2: Spielseite "Zuschauen" der Trainer. */
+const loadWatch = () => import('./screens/spieltag/trainer-watch').then((m) => m.TrainerWatchScreen);
 /** Spec 024 US3: "Neues Spiel" für Eltern (nachgeladen wie das Dashboard). */
 const loadParentNew = () => import('./screens/parent-new').then((m) => m.ParentNewScreen);
 
@@ -75,12 +77,20 @@ export function App() {
         <Lazy key={route.data} load={loadViewer} props={{ data: route.data, sub: route.sub }} />
       )}
       {route.name === 'liveDash' && <Lazy load={loadAppDashboard} props={{}} />}
+      {route.name === 'liveWatch' && (
+        <Lazy
+          key={`${route.team}/${route.id}`}
+          load={loadWatch}
+          props={{ team: route.team, id: route.id, from: route.from }}
+        />
+      )}
       {route.name === 'liveGame' && (
         <GameScreen key={route.id} id={route.id} join={route.join === true} parent={route.data} />
       )}
       {route.name === 'liveNew' && <Lazy load={loadParentNew} props={{ data: route.data }} />}
       {route.name !== 'leadLink' &&
         route.name !== 'liveView' &&
+        route.name !== 'liveWatch' &&
         route.name !== 'liveGame' &&
         route.name !== 'liveNew' && <NavBar route={route} />}
       <UpdatePrompt route={route.name} />
