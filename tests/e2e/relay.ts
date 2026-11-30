@@ -89,6 +89,8 @@ export class FakeRelay {
   /** Antwortcodes der Schreibanfragen in Reihenfolge. */
   readonly statuses: number[] = [];
   private failing = false;
+  /** Spec 025 R-10: Echo bleibt aus (Schreibanfragen werden angenommen und gespeichert, aber nicht verteilt). */
+  echo = true;
   /** Verschiebung der Serveruhr (ms), z. B. um eine falsch gehende Uhr zu prüfen. */
   offsetMs = 0;
   /** Langsamer Empfang: `hello` kommt erst nach so vielen Millisekunden (echte Zeit). */
@@ -304,7 +306,8 @@ export class FakeRelay {
       this.loose.delete(topic);
     }
     this.history.push({ id: String(row.seq), time: Math.floor(now / 1000), message: w.body, topic });
-    for (const s of this.sockets) if (s.name === name) this.push(s, row);
+    // Spec 025 R-10: mit `echo = false` speichern, aber Spielstände nicht an offene Verbindungen verteilen.
+    if (this.echo || w.kind !== 'game') for (const s of this.sockets) if (s.name === name) this.push(s, row);
     return { seq: row.seq };
   }
 
