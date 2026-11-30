@@ -427,10 +427,19 @@
   width: 100%;
 }
 
+/* Mit Erklärung (Spec 028): Beschriftung und Erklärung linksbündig untereinander, die Spalte füllt den Knopf. */
+.spielmenue__item--detail {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  padding-block: var(--space-2);
+  text-align: left;
+}
+
 .spielmenue__detail {
   color: var(--color-ink-muted);
   font-size: 14px;
   font-weight: 400;
+  line-height: 20px;
 }
 
 .torliste {
@@ -529,6 +538,14 @@
 /* Folgesegmente brechen nicht um; der Trennpunkt davor hängt am Segment davor (nie am Zeilenanfang). */
 .zeile__seg {
   white-space: nowrap;
+}
+
+/* Spec 028: Satz "Du schaust zu. …" unter der Tafel, mindestens 16 px. */
+.spielseite__hint {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: 16px;
+  line-height: 24px;
 }
 
 /* ---------- Filter (US4): Knöpfe mindestens 64 × 64 pt, umbrechend ---------- */

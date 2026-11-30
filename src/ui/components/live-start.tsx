@@ -3,6 +3,7 @@ import { teamShortLabel } from '../../domain/history';
 import { installPlatform, installSteps, showInstallHint } from '../../domain/install-hint';
 import { quickAction, quickTeams, startHint, teamHint, type QuickAction } from '../../domain/live-quick';
 import { DEFAULT_LIVE_TITLE, isRetired, titleOf } from '../../domain/live-spieltag';
+import { followCount } from '../../domain/start-board';
 import { setLive } from '../../domain/live-snapshot';
 import { todayKey } from '../../domain/plan';
 import type { Game, LiveSpieltag, Settings } from '../../domain/types';
@@ -20,8 +21,11 @@ import type { ShareResult } from '../../platform/share';
 import { isStandalone } from '../../platform/storage';
 import { readClipboard } from '../clipboard';
 import { navigate } from '../router';
+import { EyeIcon } from './eye-icon';
 import { Sheet } from './sheet';
 import { StartCouple } from './start-couple';
+export { StartHead } from './start-head';
+import { useStartWatch } from './use-start-watch';
 
 /**
  * Spec 020 US1 (nachgeladen, research.md R-E10): "Eltern live zuschauen lassen" auf dem Startbildschirm und im
@@ -334,7 +338,7 @@ export function InstallHint({ settings }: { settings: Settings }) {
 }
 
 /**
- * Live-Teil des Startbildschirms: Spec 018 "E2 übernehmen" (US2) und "Spiele verfolgen" (US1), Spec 020 FR-E01
+ * Live-Teil des Startbildschirms: Spec 018 "Spiele verfolgen" (US1; "E2 übernehmen" entfiel mit Spec 028), Spec 020 FR-E01
  * "Eltern live zuschauen lassen", Spec 012 FR-S01 Karte "Trainer? …" mit "Link einfügen".
  */
 export function StartLive({
@@ -353,7 +357,11 @@ export function StartLive({
   const [offers, setOffers] = useState<StartOffersModule | null>(null);
   const live = settings.live;
   const active = !!live && !isRetired(live);
-  // Spec 018 US2: "E2 übernehmen" nachgeladen, nur auf gekoppelten Handys (Hauptbundle, R-L7).
+  // Spec 028 FR-C11: Zusatz "· n läuft" aus demselben Empfang wie die Tafel; ohne Kopplung kein Empfänger.
+  const { watch, localIds } = useStartWatch(active ? live : null);
+  const view = watch && localIds ? watch.view(localIds) : null;
+  const running = view ? followCount(view.board) : '';
+  // Spec 024 US5: Karte "VON ELTERN GETICKERT" nachgeladen, nur auf gekoppelten Handys (Hauptbundle, R-L7).
   useEffect(() => {
     if (!active) return;
     let alive = true;
@@ -387,16 +395,20 @@ export function StartLive({
           data-testid="start-follow"
           onClick={() => navigate('/live-spieltag/dashboard')}
         >
-          <svg class="icon start__opt-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
+          <EyeIcon class="icon start__opt-icon" />
           <span class="start__opt-text">
             <strong>Spiele verfolgen</strong>
             <span data-testid="start-follow-line">
               {active
                 ? `${titleOf(live)} · ${live.teams.map((t) => teamShortLabel(t.name)).join(', ')}`
                 : settings.liveView?.title}
+              {/* Spec 028 SC-028-01: Der Platz für den breitesten Zusatz ist immer reserviert, damit "· 1 läuft" die Zeilen und
+                  damit die Knöpfe darunter nie verschiebt, auch bei großer Schrift. */}
+              {active && (
+                <span class="start__run" data-reserve=" · 66 laufen">
+                  <span>{running}</span>
+                </span>
+              )}
             </span>
           </span>
           <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" class="icon start__opt-chevron">

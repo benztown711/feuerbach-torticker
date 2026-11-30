@@ -6,14 +6,13 @@ import {
   parentGameOffers,
   runningElsewhere,
   sentLabel,
-  takeoverOffers,
   type Board,
   type BoardCard,
   type BoardEntry,
-  type TakeoverOffer,
 } from '../domain/live-board';
 import { configOf, sendsFor, viewerOf } from '../domain/live-spieltag';
 import { handOver, historyGame, newTicker, takenOver, takeoverGame } from '../domain/live-takeover';
+import { startBoard, type StartBoard } from '../domain/start-board';
 import type { Ticker } from '../domain/live-parent';
 import type { Game, LiveSpieltag, Player } from '../domain/types';
 import { newReceiver, type LiveReceiver, type ReceiverDeps } from './live-receiver';
@@ -31,7 +30,7 @@ export { handOver };
  * Empfänger für den gekoppelten Live-Spieltag, mit bekannter Konfiguration. Eine jüngere Konfiguration eines
  * anderen Trainer-Handys übernimmt dieses Handy (US5-S1).
  */
-const receiverFor = (live: LiveSpieltag, deps: Partial<ReceiverDeps>): LiveReceiver =>
+export const receiverFor = (live: LiveSpieltag, deps: Partial<ReceiverDeps> = {}): LiveReceiver =>
   newReceiver(
     viewerOf(live),
     {
@@ -170,34 +169,102 @@ export function watchPlan(live: LiveSpieltag, deps: Partial<ReceiverDeps> = {}):
   return { stop: () => r.stop() };
 }
 
+/** Spec 028 FR-C09: Was der Kopfbereich des Starts zeigt; `offline` und `liveAt` für "Keine Verbindung · Stand von …". */
+export interface StartView {
+  board: StartBoard;
+  offline: boolean;
+  liveAt: number | null;
+}
+
 export interface StartWatch {
-  /** Spec 018 FR-004: laufende Spiele anderer Handys, die dieses Handy übernehmen darf; `localIds` sendet es selbst. */
-  offers(localIds: string[]): TakeoverOffer[];
-  /** Spec 018 FR-005 (Spec 006 FR-L23): Spiel aus dem letzten Stand anlegen. */
-  takeover(entry: BoardEntry, ownTeam: string, players: Player[], newId: () => string): Game;
+  /**
+   * Spec 028 FR-C01, FR-C09: Tafel und Zählung für den Start; `localIds` sind die Spiele, die dieses Handy selbst
+   * sendet (FR-C06). `null` bis zum ersten geladenen Stand mit Verbindung: ein gemerkter Stand von früher zeigt keine
+   * Tafel (Spec 018 FR-004). Danach bleibt sie auch ohne Verbindung stehen (`offline`).
+   */
+  view(localIds: string[]): StartView | null;
   /** Spec 024 US5: beendete Eltern-Spiele eigener Mannschaften für "In deine Spiele übernehmen?". */
   parentGames(localIds: string[], done: string[]): BoardEntry[];
   /** Spec 024 FR-E21: Eltern-Spiel für die Historie. */
   toHistory(entry: BoardEntry, ownTeam: string, players: Player[], newId: () => string): Game;
   onChange(cb: () => void): () => void;
+  /** Gibt den Empfänger frei; der letzte Nutzer beendet die Verbindung. */
   stop(): void;
 }
 
-/** Spec 018 US2: Startbildschirm hört mit, solange er sichtbar ist (FR-006). */
-export function watchStart(live: LiveSpieltag, deps: Partial<ReceiverDeps> = {}): StartWatch {
-  const r = receiverFor(live, deps);
+interface SharedStart {
+  receiver: LiveReceiver;
+  users: number;
+  timeZone: string | undefined;
+}
+
+/**
+ * Was der Start über den Empfang weiß, auch wenn der Empfänger zwischendurch frei gegeben wurde (App im Hintergrund,
+ * Spec 018 FR-006): seit wann es einen geladenen Stand mit Verbindung gibt (`seen`, Spec 028 FR-C09) und wann zuletzt
+ * eine Verbindung bestand. Je `topic:orgPub`; ein Neuladen der Seite beginnt wieder ohne (Start ohne Netz: Wappen).
+ */
+interface StartMemory {
+  seen: boolean;
+  liveAt: number | null;
+}
+
+const sharedStarts = new Map<string, SharedStart>();
+const startMemory = new Map<string, StartMemory>();
+
+/** Nur für Tests: vergisst Empfänger und Erinnerung. */
+export function forgetStartWatch(): void {
+  sharedStarts.clear();
+  startMemory.clear();
+}
+
+/**
+ * Spec 018 FR-006, Spec 028 R-S2: Der Start hört mit, solange er sichtbar ist, mit **einem** Empfänger für Kopfbereich,
+ * Karte "VON ELTERN GETICKERT" und die Unterzeile "· n läuft" (Referenzzähler: der letzte `stop()` beendet ihn).
+ */
+export function shareStartWatch(live: LiveSpieltag, deps: Partial<ReceiverDeps> = {}): StartWatch {
+  const key = `${live.topic}:${live.orgPub}`;
+  const mem = startMemory.get(key) ?? { seen: false, liveAt: null };
+  startMemory.set(key, mem);
+  let shared = sharedStarts.get(key);
+  if (!shared) {
+    const created: SharedStart = { receiver: receiverFor(live, deps), users: 0, timeZone: deps.timeZone };
+    const mark = (): void => {
+      const s = created.receiver.get();
+      if (s.loaded && s.relay === 'live') mem.seen = true;
+      if (s.liveAt !== null) mem.liveAt = s.liveAt;
+    };
+    created.receiver.onChange(mark);
+    created.receiver.start();
+    sharedStarts.set(key, created);
+    shared = created;
+  }
+  shared.users += 1;
+  const own = shared;
+  const r = own.receiver;
   const teams = live.teams.filter((t) => sendsFor(live, t)).map((t) => t.key);
-  r.start();
+  let released = false;
   return {
-    // FR-004: nur mit Verbindung zum Dienst; ein gemerkter Stand von früher reicht zum Übernehmen nicht.
-    offers: (localIds) =>
-      r.get().relay === 'live' ? takeoverOffers(r.get().board, teams, localIds, r.serverNow(), deps.timeZone) : [],
-    takeover: (entry, ownTeam, players, newId) =>
-      takeoverGame({ entry, ownTeam, players, skew: r.get().skew, now: Date.now(), newId }),
+    view(localIds) {
+      const s = r.get();
+      if (s.loaded && s.relay === 'live') mem.seen = true;
+      if (!mem.seen) return null;
+      return {
+        board: startBoard(s.board, localIds, r.serverNow(), own.timeZone),
+        offline: s.relay !== 'live',
+        liveAt: s.liveAt ?? mem.liveAt,
+      };
+    },
     parentGames: (localIds, done) => parentGameOffers(r.get().board, teams, localIds, done, r.serverNow()),
     toHistory: (entry, ownTeam, players, newId) =>
       historyGame({ entry, ownTeam, players, skew: r.get().skew, now: Date.now(), newId }),
     onChange: (cb) => r.onChange(cb),
-    stop: () => r.stop(),
+    stop() {
+      if (released) return;
+      released = true;
+      own.users -= 1;
+      if (own.users > 0) return;
+      sharedStarts.delete(key);
+      r.stop();
+    },
   };
 }

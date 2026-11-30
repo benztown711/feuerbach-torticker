@@ -8,7 +8,7 @@ import type { Route } from '../router';
 
 type Tab = 'game' | 'history' | 'more';
 
-const TAB_OF: Record<Exclude<Route['name'], 'leadLink' | 'liveView' | 'liveGame' | 'liveNew'>, Tab> = {
+const TAB_OF: Record<Exclude<Route['name'], 'leadLink' | 'liveView' | 'liveGame' | 'liveNew' | 'liveWatch'>, Tab> = {
   start: 'game',
   new: 'game',
   game: 'game',
@@ -30,7 +30,7 @@ const TAB_OF: Record<Exclude<Route['name'], 'leadLink' | 'liveView' | 'liveGame'
 export function NavBar({
   route,
 }: {
-  route: Exclude<Route, { name: 'leadLink' | 'liveView' | 'liveGame' | 'liveNew' }>;
+  route: Exclude<Route, { name: 'leadLink' | 'liveView' | 'liveGame' | 'liveNew' | 'liveWatch' }>;
 }) {
   const active = TAB_OF[route.name];
   const now = useNow(1000);

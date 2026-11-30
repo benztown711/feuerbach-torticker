@@ -74,9 +74,9 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'start',
     title: 'Wo finde ich was?',
     answer:
-      'Unten stehen immer drei Einträge: „Spiel“ für das laufende oder ein neues Spiel, zum Übernehmen oder um die Spiele zu verfolgen, „Historie“ für alle bisherigen Spiele und „Mehr“ für Kader, Einstellungen, Live für Eltern und diese Hilfe. Läuft ein Spiel, zeigt „Spiel“ die Minute und führt direkt zurück. Wo du gerade bist, zeigt die rote Marke über dem Eintrag.',
+      'Unten stehen immer drei Einträge: „Spiel“ für das laufende oder ein neues Spiel, zum Zuschauen oder um die Spiele zu verfolgen, „Historie“ für alle bisherigen Spiele und „Mehr“ für Kader, Einstellungen, Live für Eltern und diese Hilfe. Läuft ein Spiel, zeigt „Spiel“ die Minute und führt direkt zurück. Wo du gerade bist, zeigt die rote Marke über dem Eintrag.',
     keywords: 'menü navigation leiste unten übersicht reiter wo bin ich',
-    sources: ['001 FR-037', '011 US3', '018 US1', '020 US2'],
+    sources: ['001 FR-037', '011 US3', '018 US1', '020 US2', '028 US1'],
     related: ['neues-spiel', 'historie', 'hilfe-suche'],
   },
   {
@@ -714,22 +714,33 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie verfolge ich die Spiele, wenn ein anderer Trainer tickert?',
     answer:
-      'Auf dem Startbildschirm „Spiele verfolgen“ antippen. Du siehst den Spieltag wie die Eltern: laufende Spiele mit Stand und Minute, die nächsten Spiele und „Letzte Spiele“. Mit „Spiel“ unten kommst du zurück. Links teilen, Mannschaften und Spielplan verwaltest du weiter unter „Mehr“, „Live für Eltern“ und „Für Trainer“.',
+      'Auf dem Startbildschirm „Spiele verfolgen“ antippen. Du siehst den Spieltag wie die Eltern: laufende Spiele mit Stand und Minute, die nächsten Spiele und „Letzte Spiele“. Hinter den Mannschaften steht, wie viele Spiele gerade laufen („· 1 läuft“). Mit „Spiel“ unten kommst du zurück. Links teilen, Mannschaften und Spielplan verwaltest du weiter unter „Mehr“, „Live für Eltern“ und „Für Trainer“.',
     keywords:
       'zusehen zuschauen verfolgen ergebnisse dashboard spielstand nicht tickern kollege trainer startbildschirm zuschauer-link',
-    sources: ['018 US1', '028 US6'],
-    related: ['spiel-uebernehmen', 'andere-spiele', 'eltern-dashboard'],
+    sources: ['018 US1', '028 US1', '028 US6'],
+    related: ['spiel-zuschauen', 'spiel-uebernehmen', 'andere-spiele'],
+  },
+  {
+    id: 'spiel-zuschauen',
+    topic: 'live',
+    title: 'Wie schaue ich einem Spiel zu, das ein anderes Handy tickert?',
+    answer:
+      'Tickert ein anderes Handy ein Spiel, steht auf dem Startbildschirm statt des Wappens eine Tafel, etwa „Paul tickert“, mit „Zuschauen“. Laufen mehrere Spiele, steht dort „2 Spiele laufen“ mit „Zum Spieltag“. Die Spielseite zeigt Stand und alle Tore; darunter steht „Du schaust zu. Eingreifen nur über „…“.“ Über „…“ teilst du den Stand („Stand als Text teilen“) oder übernimmst das Spiel. Ein falsches Tor änderst du nach dem Schlusspfiff („Spiel korrigieren“) oder nach „Spiel übernehmen“.',
+    keywords:
+      'zuschauen zusehen tafel läuft gerade live wappen start sammeltafel spiele laufen stand text teilen whatsapp passiv',
+    sources: ['028 US1', '028 US2'],
+    related: ['spiel-uebernehmen', 'spiele-verfolgen', 'spiel-korrigieren'],
   },
   {
     id: 'spiel-uebernehmen',
     topic: 'live',
     title: 'Wie übernehme ich ein Spiel, das schon ein anderes Handy überträgt?',
     answer:
-      'Tickert ein anderes Handy gerade ein Spiel, steht auf dem Startbildschirm etwa „E2 übernehmen“ mit Stand und Minute, auch bei leerem Akku des anderen Handys. Antippen: Die Rückfrage nennt, wer tickert („Paul erfasst nur noch für sich“, bei Trainern „Trainer Jonas“, sonst „Ein anderes Handy“). Mit „Spiel übernehmen“ kommen Gegner, Uhr und Tore mit, ab dann sendest nur du. Legst du unter „Neues Spiel“ ein Spiel derselben Mannschaft an, fragt die App ebenfalls nach; „Nur hier erfassen (nicht live)“ zählt nur für dich mit. Auch Eltern können einspringen („Paul tickert bereits“).',
+      'Tickert ein anderes Handy gerade ein Spiel, tippst du auf dem Startbildschirm bei der Tafel auf „Zuschauen“, dann oben rechts auf „…“ und „Spiel übernehmen“; das geht auch bei leerem Akku des anderen Handys. Die Rückfrage nennt, wer tickert („Paul erfasst nur noch für sich“, bei Trainern „Trainer Jonas“, sonst „Ein anderes Handy“). Mit „Spiel übernehmen“ kommen Gegner, Uhr und Tore mit, ab dann sendest nur du. Legst du unter „Neues Spiel“ ein Spiel derselben Mannschaft an, fragt die App ebenfalls nach. Auch Eltern können einspringen („Paul tickert bereits“).',
     keywords:
-      'übernehmen übergabe doppelt zwei handys trainer wechseln gehen früher warten langsam empfang eltern zurückholen',
-    sources: ['006 US6', '018 US2', '024 US2', '025 US6'],
-    related: ['live-senden', 'trainer-link', 'spiele-verfolgen'],
+      'übernehmen übergabe doppelt zwei handys trainer wechseln gehen früher warten langsam empfang eltern zurückholen zuschauen',
+    sources: ['006 US6', '018 US2', '024 US2', '025 US6', '028 US2'],
+    related: ['spiel-zuschauen', 'live-senden', 'trainer-link'],
   },
   {
     id: 'live-verwalten',
