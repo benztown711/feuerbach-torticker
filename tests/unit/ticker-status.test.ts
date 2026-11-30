@@ -9,13 +9,12 @@ import {
   localSentence,
   scoreLine,
   ackRecord,
-  bandText,
   parseAck,
   tickerKey,
-  tickerView,
   type AckRecord,
   type TickerInput,
 } from '../../src/domain/ticker-status';
+import { bandText, tickerView } from '../../src/domain/ticker-view';
 import type { Game, NewGameInput, Player } from '../../src/domain/types';
 
 const T0 = Date.UTC(2026, 10, 29, 10, 0, 0);

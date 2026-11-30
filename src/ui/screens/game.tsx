@@ -30,10 +30,9 @@ import {
   LOCAL_BAND,
   LOCAL_HELP,
   LOCAL_TAG,
-  bandText,
   goalFlash,
+  localView,
   tickerKey,
-  tickerView,
   type TickerInput,
 } from '../../domain/ticker-status';
 import { handedOverHint } from '../../domain/takeover-text';
@@ -81,7 +80,6 @@ import { BookmarkIcon, CardGlyph, CardIcon, SubIcon } from '../components/event-
 import { GoalList } from '../components/goal-list';
 import { Tagged } from '../components/tagged';
 import { LiveOthers } from '../components/live-others';
-import { ShootoutView } from '../components/shootout';
 import { MessageBand, type BandAction, type BandHint } from '../components/message-band';
 import { useReshareTimer } from '../components/reshare-bar';
 import { Scoreboard } from '../components/scoreboard';
@@ -92,7 +90,6 @@ import { teamShortLabel } from '../../domain/history';
 import { messageSlot, type SlotHint, type SlotMessage } from '../../domain/message-slot';
 import { setLive } from '../../domain/live-snapshot';
 import { configOf, liveTeamFor, sendingTeamFor } from '../../domain/live-spieltag';
-import { viewerLinkPath } from '../../domain/live-link';
 import { normalizeName } from '../../domain/validation';
 import { onLiveSettings } from '../../platform/live-events';
 import { liveSender, senderProgress } from '../../platform/live-sender';
@@ -103,6 +100,7 @@ const base = import.meta.env.BASE_URL;
 
 type ShareSheetModule = typeof import('../components/share-sheet');
 type TickerUiModule = typeof import('../components/ticker-ui');
+type ShootoutModule = typeof import('../components/shootout');
 const UNDO_MS = 10_000;
 const FLASH_MS = 3_000;
 const HINT_MS = 1_500;
@@ -200,6 +198,10 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   /** Spec 025 R-09: Band und Kennzeichnung für lokale Spiele, beim Öffnen vorab nachgeladen (liegt im Precache). */
   const [tickerUi, setTickerUi] = useState<TickerUiModule | null>(null);
   useEffect(() => void import('../components/ticker-ui').then(setTickerUi, () => undefined), []);
+  /** Spec 025 R-09: Elfmeterschießen nachgeladen (Bundle-Budget), beim Öffnen vorab; im Precache, also offline da. */
+  const [shootoutUi, setShootoutUi] = useState<ShootoutModule | null>(null);
+  const shootoutWanted = !!game?.shootout && !game.shootout.done;
+  useEffect(() => void import('../components/shootout').then(setShootoutUi, () => undefined), [shootoutWanted]);
   /** Spec 021 R-W3: Tor-Blätter und Auswahl nachgeladen, beim Öffnen vorgeladen, bei Fehler beim nächsten Schritt neu. */
   const editor = useGoalEditor(edit);
 
@@ -334,26 +336,29 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   const echoAt = game && team ? (watch?.entry(game.id, team)?.snap.sentAt ?? null) : null;
   // Nach dem Schlusspfiff endet die Verbindung, sobald der Endstand feststeht; die Anzeige bleibt dabei stehen.
   const frozen = endSettled?.key === currentKey ? endSettled : undefined;
+  // Das Statusmodell kommt mit dem nachgeladenen Teil; bis dahin gilt nur "lokal oder nicht" (Band nie still).
   const view =
-    game && settings
-      ? tickerView({
-          game,
-          device,
-          sending: liveKey !== null,
-          team,
-          handedOver: !!game.liveHandedOver && game.live === false,
-          handedBy,
-          config: frozen?.config ?? config,
-          rememberedOff: device === 'parent' && parentTeam !== null && !parentAllowed(remembered, parentTeam),
-          online,
-          pending: progress.pending,
-          ack: progress.ack,
-          echoAt: frozen ? frozen.echoAt : echoAt,
-          currentKey,
-          tickerName: (device === 'trainer' ? settings.trainerName : settings.tickerName) ?? '',
-          now,
-        })
-      : null;
+    game && settings && !tickerUi
+      ? localView(game, liveKey !== null, team ?? '')
+      : game && settings && tickerUi
+        ? tickerUi.tickerView({
+            game,
+            device,
+            sending: liveKey !== null,
+            team,
+            handedOver: !!game.liveHandedOver && game.live === false,
+            handedBy,
+            config: frozen?.config ?? config,
+            rememberedOff: device === 'parent' && parentTeam !== null && !parentAllowed(remembered, parentTeam),
+            online,
+            pending: progress.pending,
+            ack: progress.ack,
+            echoAt: frozen ? frozen.echoAt : echoAt,
+            currentKey,
+            tickerName: (device === 'trainer' ? settings.trainerName : settings.tickerName) ?? '',
+            now,
+          })
+        : null;
   const finishedNow = status === 'finished' && !shootoutOpen;
   useEffect(() => {
     if (finishedNow && view?.settled && !frozen) setEndSettled({ key: currentKey, config, echoAt });
@@ -378,8 +383,11 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
     const t = settings?.liveTicker;
     if (parentPath) navigate(parentPath);
     else if (t)
-      navigate(
-        viewerLinkPath({ topic: t.topic, viewKey: t.viewKey, orgPub: t.orgPub, title: remembered?.title ?? '' }),
+      // Link-Bausteine nachgeladen (Bundle-Budget).
+      void import('../../domain/live-link').then((m) =>
+        navigate(
+          m.viewerLinkPath({ topic: t.topic, viewKey: t.viewKey, orgPub: t.orgPub, title: remembered?.title ?? '' }),
+        ),
       );
   };
 
@@ -682,12 +690,8 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
     waiting: view?.band === 'waiting' || view?.band === 'waitingService',
     parentOff: view?.band === 'off',
   });
-  // Rückfall, solange der nachgeladene Teil fehlt: derselbe Wortlaut ohne Symbol (nie still).
-  const tickerBandText = view ? bandText(view) : null;
-  const tickerHint: BandHint = {
-    testId: 'ticker-band',
-    text: tickerBandText ? `${tickerBandText.lead}${tickerBandText.rest}` : '',
-  };
+  // Die Bänder gibt es nur mit dem nachgeladenen Teil (ohne ihn kennt der Bildschirm keinen Status).
+  const tickerHint: BandHint = { testId: 'ticker-band', text: '' };
   const hints: Record<SlotHint, BandHint> = {
     handedOver: {
       testId: 'live-handed-over',
@@ -866,24 +870,7 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
           </p>
         ))}
       {/* Spec 025 FR-F19: Statuszeile jedes gesendeten Spiels (ersetzt "Du tickerst als … · live" und "Live"). */}
-      {view?.kind === 'status' &&
-        (tickerUi ? (
-          <tickerUi.StatusLine view={view} />
-        ) : (
-          <div
-            class={view.tone === 'alert' ? 'ticker-status ticker-status--alert' : 'ticker-status'}
-            data-testid="ticker-status"
-          >
-            <p class="ticker-status__text">
-              <span aria-live={view.announce} data-testid="ticker-status-live">
-                <strong data-testid="ticker-status-line1">{view.line1}</strong>
-              </span>
-              <span class="ticker-status__line2" data-testid="ticker-status-line2">
-                {view.line2}
-              </span>
-            </p>
-          </div>
-        ))}
+      {view?.kind === 'status' && tickerUi && <tickerUi.StatusLine view={view} />}
       {/*
         Spec 021 FR-W10: alles zwischen Kopfzeile und Tor-Bereich in einer Fläche; die Schnellauswahl füllt sie genau
         (Flex statt fester Rechnung). Im Elfmeterschießen ohne eigene Fläche (Inhalt wie bisher direkt im Spiel).
@@ -901,16 +888,18 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
         />
         {shootoutActive && band && <div class="band-dock">{band}</div>}
         {shootoutActive ? (
-          <ShootoutView
-            game={game}
-            players={roster}
-            sort={sort}
-            ownName={ownShort}
-            dark={dark}
-            onShot={(hit, who) => update(addShot(cur(), hit, who, Date.now()))}
-            onUndo={() => update(undoShot(cur()))}
-            onEnd={() => setAsk({ kind: 'endShootout' })}
-          />
+          shootoutUi && (
+            <shootoutUi.ShootoutView
+              game={game}
+              players={roster}
+              sort={sort}
+              ownName={ownShort}
+              dark={dark}
+              onShot={(hit, who) => update(addShot(cur(), hit, who, Date.now()))}
+              onUndo={() => update(undoShot(cur()))}
+              onEnd={() => setAsk({ kind: 'endShootout' })}
+            />
+          )
         ) : (
           <>
             {game.shootout?.done &&

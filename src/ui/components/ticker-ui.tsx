@@ -1,12 +1,9 @@
-import {
-  LOCAL_BAND,
-  LOCAL_HELP,
-  LOCAL_TAG,
-  bandText,
-  type TickerRank,
-  type TickerView,
-} from '../../domain/ticker-status';
+import { LOCAL_BAND, LOCAL_HELP, LOCAL_TAG, type TickerRank, type TickerView } from '../../domain/ticker-status';
+import { bandText } from '../../domain/ticker-view';
 import { PhoneIcon, StateIcon, type StateIconName } from './event-icons';
+
+/** Spec 025 PR 2: das Statusmodell kommt mit der Oberfläche, nicht im Hauptbundle (research.md R-09). */
+export { tickerView } from '../../domain/ticker-view';
 
 /**
  * Spec 025 US1: Oberfläche für lokale Spiele, nachgeladen (Bundle-Budget, research.md R-09). Der Spielbildschirm lädt
