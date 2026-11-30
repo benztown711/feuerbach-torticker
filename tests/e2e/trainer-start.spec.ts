@@ -265,7 +265,8 @@ for (const { name, size } of [
       await gate;
       await route.continue();
     });
-    await b.goto('./');
+    // Nicht auf "load" warten: WebKit zählt das vorab geladene, hier zurückgehaltene Modul zum Laden der Seite.
+    await b.goto('./', { waitUntil: 'commit' });
     await expect(b.getByTestId('btn-new-game')).toBeVisible();
     // Platzhalter stehen schon, der Live-Teil (Knopf "Spiele verfolgen") fehlt noch
     await expect(b.locator('.start__ghost')).toHaveCount(1);
