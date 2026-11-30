@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, type Recorded } from './fixtures';
 import { MIN, seedRoster } from './helpers';
-import { liveSnap, type LiveLinks } from './live-helpers';
+import { asPath, liveSnap, onMatchday, type LiveLinks } from './live-helpers';
 import { ROSTER, shareTrainerWithSquads } from './paket-helpers';
 import { setupPlan, sync } from './plan-helpers';
 import type { FakeRelay } from './relay';
@@ -41,6 +41,35 @@ export async function noHorizontalScroll(p: Page): Promise<void> {
     document.documentElement.clientWidth,
   ]);
   expect(scroll).toBeLessThanOrEqual(client);
+}
+
+/**
+ * Keine Zeile beginnt mit dem Trennpunkt "·": Jedes "·" steht in derselben Zeile wie das Zeichen davor (gemessen
+ * je Zeichen über die Rechtecke des Textes).
+ */
+export async function noLineStartsWithDot(l: Locator): Promise<void> {
+  const bad = await l.evaluateAll((els) => {
+    const out: string[] = [];
+    for (const el of els) {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let prevTop: number | null = null;
+      for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+        const range = document.createRange();
+        for (let i = 0; i < n.length; i++) {
+          const ch = n.data[i] as string;
+          if (/\s/.test(ch) && ch !== ' ') continue;
+          range.setStart(n, i);
+          range.setEnd(n, i + 1);
+          const top = range.getClientRects()[0]?.top;
+          if (top === undefined) continue;
+          if (ch === '·' && prevTop !== null && Math.abs(top - prevTop) > 2) out.push(el.textContent ?? '');
+          prevTop = top;
+        }
+      }
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
 }
 
 /** Höhe eines Elements (pt = CSS-Pixel). */
@@ -101,18 +130,26 @@ export const e1Ended = (now: number): Json =>
 export const planGame = (o: {
   id: string;
   team: string;
+  /** Datum "JJJJ-MM-TT", Vorgabe heute (Sa 07.11.2026). */
+  date?: string;
   time?: string;
   opp?: string;
   away?: boolean;
   c?: boolean;
+  /** Wettbewerb (contracts/plan-message.md, Feld `w`). */
+  w?: string;
+  /** Ergebnis aus Sicht der Mannschaft, eigene Tore zuerst (Feld `s`). */
+  s?: [number, number];
 }) => ({
   i: o.id,
   k: o.team,
-  d: '2026-11-07',
+  d: o.date ?? '2026-11-07',
   ...(o.time ? { t: o.time } : {}),
   h: o.away ? 0 : 1,
   o: o.opp ?? 'FV Zuffenhausen',
   ...(o.c ? { c: 1 } : {}),
+  ...(o.w ? { w: o.w } : {}),
+  ...(o.s ? { s: o.s } : {}),
   u: 1,
 });
 
@@ -124,8 +161,9 @@ export async function parentTrainer(
   page: Page,
   recorded: () => Promise<Recorded>,
   relay: FakeRelay,
+  teams = ['E1', 'E2'],
 ): Promise<LiveLinks> {
-  const links = await setupPlan(page, recorded, relay);
+  const links = await setupPlan(page, recorded, relay, teams);
   await seedRoster(page, ROSTER);
   await shareTrainerWithSquads(page);
   await sync(page);
@@ -133,6 +171,54 @@ export async function parentTrainer(
   await page.clock.runFor(20_000);
   return links;
 }
+
+/**
+ * Wie `openViewer`, aber mit Vorbereitung der Seite vor dem Laden (z. B. gesperrter Speicher, gemerkte Wahl);
+ * der Init-Skript läuft bei jedem Laden und Neuladen.
+ */
+export async function openViewerWith(
+  newDevice: () => Promise<Page>,
+  relay: FakeRelay,
+  links: LiveLinks,
+  prepare: (p: Page) => Promise<void>,
+): Promise<Page> {
+  if (relay.offsetMs === 0) onMatchday(relay);
+  const v = await newDevice();
+  await prepare(v);
+  await v.clock.setSystemTime(Date.now() + relay.offsetMs);
+  await v.goto(asPath(links.viewer));
+  await expect(v.getByTestId('spieltag')).toBeVisible();
+  return v;
+}
+
+/** Speicher der Seite gesperrt wie im privaten Surfen: Schreiben und Lesen der Schlüssel `torticker-spieltag-*` und `torticker-goal-sound` schlagen fehl. */
+export const blockStorage = async (p: Page): Promise<void> => {
+  await p.addInitScript(() => {
+    const mine = (k: string): boolean => k.startsWith('torticker-spieltag-') || k === 'torticker-goal-sound';
+    const get = Storage.prototype.getItem;
+    const set = Storage.prototype.setItem;
+    Storage.prototype.getItem = function (k: string) {
+      if (mine(k)) throw new DOMException('denied', 'SecurityError');
+      return get.call(this, k);
+    };
+    Storage.prototype.setItem = function (k: string, v: string) {
+      if (mine(k)) throw new DOMException('denied', 'SecurityError');
+      return set.call(this, k, v);
+    };
+  });
+};
+
+/** Gemerkte Werte auf dem Gerät vor dem Laden setzen (Init-Skript, jedes Laden). */
+export const presetStorage = async (p: Page, items: Record<string, string>): Promise<void> => {
+  await p.addInitScript((kv) => {
+    for (const [k, v] of Object.entries(kv))
+      if (window.localStorage.getItem(k) === null) window.localStorage.setItem(k, v);
+  }, items);
+};
+
+/** Alle Bedienelemente des Spieltags (sichtbar), wie sie ein Mensch zählt (SC-026-02). */
+export const operable = (p: Page): Locator =>
+  spieltag(p).locator('button:visible, a[href]:visible, [role="switch"]:visible, input:visible, select:visible');
 
 /** Sender bündelt 5 s; Empfänger brauchen einen Moment. */
 export const settle = (p: Page) => p.clock.runFor(6_000);

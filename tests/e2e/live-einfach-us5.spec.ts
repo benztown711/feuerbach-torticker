@@ -73,6 +73,8 @@ test('020 US5-S3 FR-E41 Eltern-Hilfe: neuer Eintrag mit "Torticker öffnen", son
     'Wie verfolge ich die Spiele als Elternteil?',
     // Spec 026 US2
     'Wo sehe ich Torschützen und Torverlauf?',
+    // Spec 026 US4
+    'Wie sehe ich nur die Spiele einer Mannschaft?',
     // Spec 024 US1, US2
     'Wie tickere ich ein Spiel als Elternteil?',
     'Wie sehe ich, ob schon jemand tickert?',

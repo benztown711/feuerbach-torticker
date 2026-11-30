@@ -183,11 +183,11 @@ test.describe('020 Paket A: Startbildschirm, Blätter und "Live für Eltern" ohn
   }
 });
 
-test.describe('020 US3 US4 Eltern-Ansicht mit Schalter, Aktualität und Warnung ohne axe-Verstöße', () => {
+test.describe('020 US3 US4 026 US4 US6 US7 Eltern-Ansicht mit Hinweis, Filter, Ton, Aktualität und Warnung ohne axe-Verstöße', () => {
   // Relay-Nachbau braucht blockierte Service Worker (fixtures.ts).
   test.use({ serviceWorkers: 'block' });
   for (const scheme of ['light', 'dark'] as const) {
-    test(`Eltern-Ansicht ${scheme === 'light' ? 'hell' : 'dunkel'}: Schalter aus und an, "vor n Min", Warnung`, async ({
+    test(`Eltern-Ansicht ${scheme === 'light' ? 'hell' : 'dunkel'}: Hinweis, Filter, Ton aus und an, "vor n Min", Warnung`, async ({
       page,
       recorded,
       relay,
@@ -196,17 +196,24 @@ test.describe('020 US3 US4 Eltern-Ansicht mit Schalter, Aktualität und Warnung 
       const v = await sampleDashboard(page, recorded, relay, newDevice, scheme);
       const line = v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-zeile');
       await expect(line).toHaveText('gerade aktualisiert');
+      // beim ersten Öffnen: einmaliger Hinweis (US7) und Filter (US4) sind mit auf dem Bild
+      await expect(v.getByTestId('hinweis')).toBeVisible();
+      await expect(v.getByTestId('filter')).toBeVisible();
       expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
-      await v.getByRole('switch', { name: 'Ton bei Toren' }).click();
+      const ton = v.getByRole('switch', { name: 'Ton', exact: true });
+      await ton.click();
+      await expect(ton).toHaveText('Ton an');
+      await v.getByTestId('hinweis-ok').click();
+      await expect(v.getByTestId('hinweis')).toHaveCount(0);
       await later(v, relay, 2 * MIN);
       await expect(line).toHaveText('vor 2 Min aktualisiert');
       expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
       await later(v, relay, 5 * MIN);
       await expect(line).toHaveText('Seit 7 Min keine Meldung vom Spielfeld');
       expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
-      // Ton gesperrt nach Rückkehr aus dem Hintergrund: Hinweis neben dem Schalter
+      // Ton gesperrt nach Rückkehr aus dem Hintergrund: der Knopf zeigt ehrlich "Ton aus"
       await v.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-      await expect(v.getByTestId('dash-sound-locked')).toBeVisible();
+      await expect(ton).toHaveText('Ton aus');
       expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
     });
   }
@@ -251,12 +258,13 @@ test.describe('022 Erster Start: Hinweis, Neues Spiel, Blatt, Schalter und Für 
       await openTrainerSection(page);
       await expect(page.getByTestId('live-trainer')).toBeVisible();
       await axe();
-      // US4: Eltern-Ansicht mit Schalter an (rot)
+      // US4, 026 US6: Eltern-Ansicht mit Knopf "Ton" an
       const viewerLink = /(https?:\/\/\S+#\/live\/[A-Za-z0-9_-]+)$/.exec((await recorded()).shares[0]?.text ?? '')?.[1];
       expect(viewerLink).toBeTruthy();
       const v = await openViewer(newDevice, relay, { viewer: viewerLink!, trainer: '' }, scheme);
-      await v.getByTestId('dash-sound').click();
-      await expect(v.getByTestId('dash-sound')).toHaveAttribute('aria-checked', 'true');
+      const ton = v.getByRole('switch', { name: 'Ton', exact: true });
+      await ton.click();
+      await expect(ton).toHaveAttribute('aria-checked', 'true');
       await axe(v);
     });
   }
