@@ -100,7 +100,7 @@ Entwicklung ab Merge von 026 PR 3 (US4 bis US7); Merge nach PR 1.
 - [x] T075 [P] [US3] Hilfe: `spiele-verfolgen` (Titel "Wie verfolge ich die Spiele eines Spieltags?", Spieltag in der App, Leiste, Verweis auf `spiel-zuschauen`, Quellen `028 US1`, `028 US3`), `andere-spiele` falls noch offen; `src/styles/app.css`: nicht mehr genutzte `dash-*`-Regeln des Trainer-Bildschirms entfernen, soweit keine andere Stelle sie nutzt (`src/domain/help-entries.ts`, `src/styles/app.css`) [hilfe]
 - [x] T076 [P] [US3] Nachträge: `specs/024-eltern-tickern/spec.md` (US4-S5 Zweitknopf auf den Karten entfällt zugunsten des Menüs, 026 FR-W34) [hilfe]
 - [x] T077 [US3] Bundle messen: `npm run build && npm run budget`, Einstiegssumme nicht größer als in T070; Entfernen von `live-dashboard.tsx` darf sie nur verkleinern [ui]
-- [ ] T078 [US3] Lokale Prüfung: `npm run check`, `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed`, gezielt die in T072 genannten Specs und `trainer-spieltag.spec.ts`; wegen Navigation und gemeinsamer Komponenten **volle Suite** `npm run e2e` (Profil `android`, rund 4 Minuten); Selbstprüfung macht der Orchestrator [e2e]
+- [x] T078 [US3] Lokale Prüfung: `npm run check`, `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed`, gezielt die in T072 genannten Specs und `trainer-spieltag.spec.ts`; wegen Navigation und gemeinsamer Komponenten **volle Suite** `npm run e2e` (Profil `android`, rund 4 Minuten); Selbstprüfung macht der Orchestrator [e2e]
 
 ## Abdeckung (Anforderung zu Aufgaben)
 
