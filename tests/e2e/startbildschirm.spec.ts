@@ -133,7 +133,7 @@ test('018 US2-S1 US2-S2 US2-S3 US2-S5 B übernimmt das laufende E2-Spiel vom Sta
   await expect(b).toHaveURL(new RegExp(`#/spiel/${gameId}$`));
   await expect(b.getByTestId('team-away')).toHaveText('TSV Musterstadt');
   await expect(b.getByTestId('score')).toContainText('1');
-  await expect(b.getByTestId('live-pill')).toHaveAttribute('data-state', 'on');
+  await expect(b.getByTestId('ticker-status')).toBeVisible();
   await b.getByTestId('btn-goal-own').click();
   await b.clock.runFor(6_000);
   await expect

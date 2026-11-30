@@ -421,7 +421,7 @@ test('006 FR-L16 Startbildschirm: erster Manifest-Verweis ist das Manifest der A
   await expect.poll(() => firstManifest(page)).toBe('/feuerbach-torticker/manifest.webmanifest');
 });
 
-test('006 FR-L17 Lead-Handy: "Live" und "Spieltag ansehen" (028 US6, vorher "Dashboard ansehen") öffnen den Spieltag mit Navigationsleiste', async ({
+test('006 FR-L17 Lead-Handy: Start "Spiele verfolgen" (025 F6) und "Spieltag ansehen" (028 US6, vorher "Dashboard ansehen") öffnen den Spieltag mit Navigationsleiste', async ({
   page,
   recorded,
   relay,
@@ -443,7 +443,9 @@ test('006 FR-L17 Lead-Handy: "Live" und "Spieltag ansehen" (028 US6, vorher "Das
 
   await startGame(b, { ownTeam: E1 });
   await b.clock.runFor(6_000);
-  await b.getByTestId('live-pill').click();
+  // Spec 025 F6: kein Kennzeichen "Live" mehr; der Weg zum Spieltag führt über den Start "Spiele verfolgen"
+  await b.getByTestId('nav-game').click();
+  await b.getByTestId('start-follow').click();
   await expect(b).toHaveURL(/#\/live-spieltag\/dashboard$/);
   await expect(b.getByTestId('dash-card-E1')).toBeVisible();
   await expect(b.getByTestId('dash-phase-E1')).toHaveText("1'");
