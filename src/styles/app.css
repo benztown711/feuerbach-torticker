@@ -3157,14 +3157,16 @@ body:has(.page:not(.lead-link)) {
   flex-shrink: 0;
   align-items: center;
   gap: var(--space-2);
-  min-height: 34px;
-  padding: 0 var(--space-2) 0 var(--space-4);
+
+  /* Spec 028 FR-C33b: Projektmaß 64 pt, Schrift 16 px, Umbruch zwischen den Spielen statt Abschneiden. */
+  min-height: 64px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
   border-bottom: 1px solid var(--color-line);
   background: var(--color-surface-alt);
   color: var(--color-ink);
-  font-size: 14px;
+  font-size: 16px;
+  line-height: 24px;
   text-decoration: none;
-  white-space: nowrap;
   transition: background-color 0.4s;
 }
 
@@ -3173,18 +3175,21 @@ body:has(.page:not(.lead-link)) {
 }
 
 .live-others__list {
+  display: flex;
   flex: 1;
+  flex-wrap: wrap;
+  gap: 0 12px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .live-others__game {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.live-others__game + .live-others__game {
-  margin-left: 12px;
+.live-others__go {
+  flex-shrink: 0;
+  font-weight: 700;
 }
 
 .live-others__game b {
@@ -3964,6 +3969,11 @@ button.plan__row {
 
   .game:has(.ticker-status) .goal-zone {
     min-height: calc(64px + var(--space-2) + var(--space-4));
+  }
+
+  /* Spec 028 FR-C33b: auf niedrigen Bildschirmen 44 pt, damit die Tor-Knöpfe mit Statuszeile ganz sichtbar bleiben. */
+  .live-others {
+    min-height: 44px;
   }
 }
 

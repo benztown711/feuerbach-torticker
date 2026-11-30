@@ -4,7 +4,8 @@ import { useGoalFlash } from '../hooks';
 
 /**
  * Spec 006 US4: eine Zeile mit den heutigen Spielen der anderen Mannschaften unter der Kopfzeile
- * ("E2 2:1 · 31'"), ein Tipp öffnet das Dashboard. Ein neues Tor hebt die Zeile kurz hervor, ohne Ton (das
+ * ("E2 2:1 · 31'"), ein Tipp öffnet den Spieltag. Spec 028 FR-C33b: mindestens 64 pt, sichtbares Ziel "Spieltag ›",
+ * mehrere Spiele brechen um statt abgeschnitten zu werden. Ein neues Tor hebt die Zeile kurz hervor, ohne Ton (das
  * Signal gehört dem eigenen Spiel). Ohne andere Spiele fehlt die Zeile, damit die Torliste Platz behält (FR-033).
  */
 export function LiveOthers({
@@ -39,6 +40,10 @@ export function LiveOthers({
             <b>{c.key}</b> {c.score} · {c.phase}
           </span>
         ))}
+      </span>
+      {/* Das Ziel steht schon im Namen für Screenreader ("Spieltag öffnen"). */}
+      <span class="live-others__go" aria-hidden="true">
+        Spieltag
       </span>
       <svg class="icon live-others__chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M9 6l6 6-6 6" />

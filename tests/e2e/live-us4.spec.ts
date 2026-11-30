@@ -60,7 +60,7 @@ test('006 US4-S1 028 US3-S2 Start "Spiele verfolgen" (025 F6) öffnet den Spielt
   await expect(page.getByTestId('btn-pause')).toBeVisible();
 });
 
-test('006 US4-S2 028 US3-S13 Zeile mit den anderen Spielen unter der Kopfzeile, Tipp öffnet den Spieltag', async ({
+test('006 US4-S2 028 US3-S13 FR-C33b Zeile mit den anderen Spielen unter der Kopfzeile (64 pt, "Spieltag"), Tipp öffnet den Spieltag', async ({
   page,
   recorded,
   relay,
@@ -82,6 +82,10 @@ test('006 US4-S2 028 US3-S13 Zeile mit den anderen Spielen unter der Kopfzeile, 
   const teams = await page.getByTestId('team-home').boundingBox();
   expect(line?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0) - 1);
   expect((line?.y ?? 0) + (line?.height ?? 0)).toBeLessThanOrEqual(teams?.y ?? 0);
+  // 028 FR-C33b: Projektmaß 64 pt, Schrift 16 px, sichtbares Ziel "Spieltag"
+  expect(line?.height ?? 0).toBeGreaterThanOrEqual(64);
+  expect(await others.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+  await expect(others).toContainText('Spieltag');
 
   await others.click();
   await expect(page.getByTestId('spieltag')).toBeVisible();
@@ -90,7 +94,7 @@ test('006 US4-S2 028 US3-S13 Zeile mit den anderen Spielen unter der Kopfzeile, 
   await expect(page.getByTestId('live-other-E2')).toBeVisible();
 });
 
-test('006 US4-S3 FR-033 neues Tor bei E2: Zeile hebt sich hervor, ohne Ton; passt aufs iPhone SE', async ({
+test('006 US4-S3 FR-033 028 FR-C33b neues Tor bei E2: Zeile hebt sich hervor, ohne Ton; 44 pt, 16 px, "Spieltag", passt aufs iPhone SE', async ({
   page,
   recorded,
   relay,
@@ -120,6 +124,13 @@ test('006 US4-S3 FR-033 neues Tor bei E2: Zeile hebt sich hervor, ohne Ton; pass
   expect(scroll.sw).toBeLessThanOrEqual(scroll.iw);
   const line = await others.boundingBox();
   expect((line?.x ?? 0) + (line?.width ?? 0)).toBeLessThanOrEqual(375);
+  // 028 FR-C33b: auf dem iPhone SE mindestens 44 pt (sonst 64 pt, US4-S2), sichtbares Ziel, nichts abgeschnitten
+  expect(line?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(await others.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+  await expect(others).toContainText('Spieltag');
+  const list = others.locator('.live-others__list');
+  expect(await list.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  await expect(page.getByTestId('live-other-E3')).toBeInViewport();
   await expect(page.getByTestId('btn-goal-own')).toBeInViewport();
   await expect(page.getByTestId('btn-goal-opp')).toBeInViewport();
 });
