@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MIN } from './helpers';
-import { decodeMessage, openTrainerSection, openViewer, type LiveLinks } from './live-helpers';
+import { decodeMessage, openViewer, type LiveLinks } from './live-helpers';
 import { ROSTER, shareTrainerWithSquads } from './paket-helpers';
 import { addGame, openPlan, setupPlan, sync } from './plan-helpers';
 import { seedRoster } from './helpers';
@@ -225,6 +225,9 @@ test('024 US2-S6 zweites Handy startet später: "Paul tickert bereits." mit Zusc
   await tick(a, 'Anna');
   await p.getByTestId('ticker-go').click();
   await settle(p);
+  await settle(a);
+  // Die Meldung von Paul muss bei Anna angekommen sein (echtes Netz-Hin und -Her, in WebKit langsamer als `settle`).
+  await expect(a.getByTestId('dash-ticker-E2')).toHaveText('Paul tickert bereits');
   await a.getByTestId('ticker-go').click();
   await expect(a.getByTestId('ticker-busy')).toContainText('Paul tickert bereits.');
   await a.getByTestId('ticker-busy-watch').click();
@@ -318,9 +321,9 @@ test('024 US4-S1 US4-S2 US4-S3 US4-S4 Trainer schaltet "Eltern dürfen tickern" 
   await settle(z);
   await expect(z.getByTestId('dash-score-E2')).toHaveText('1:0');
 
-  // S1: Schalter je Mannschaft unter "Für Trainer", Vorgabe an
+  // S1: Schalter je Mannschaft auf der Karte "Eltern dürfen tickern" (Spec 028 US5-S1, nicht mehr unter "Für Trainer"), Vorgabe an
   await page.goto('./#/live-spieltag');
-  await openTrainerSection(page);
+  await expect(page.getByTestId('live-parent-card')).toBeVisible();
   await expect(page.getByTestId('parent-allow-E1')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('parent-allow-E2')).toHaveAttribute('aria-checked', 'true');
   // Die ganze Zeile ist tippbar (Review C 024), nicht nur der Schalter

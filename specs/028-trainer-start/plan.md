@@ -229,3 +229,14 @@ Grundlage ist der Plan 026 (PR 1 `claude/redesign-026-us1-tafel`: Baustein Tafel
 4. **PR-Schnitt** (Annahmen): drei statt zwei PRs (siehe oben), falls der Orchestrator dem Vorschlag folgt.
 5. **Länge des Links** (Ausgangslage, "350 bis 450 Zeichen"): gemessen 325 bis 413; rein informativ.
 6. Hinweis ohne Änderungsbedarf: Der Start-Knopf "Neues Spiel" ist heute 56 pt hoch (unter dem Konzeptwert 64 pt); er gehört zu Spec 018 und bleibt (FR-C56 betrifft nur neue Bedienelemente).
+
+## Stand PR 2 (US4, US5, US6 ohne US6-S6)
+
+Umsetzung der Aufgaben T040 bis T060 auf dem Stand `main` mit den Specs 025 bis 028 aus dem Planungszweig. Abgleich und Abweichungen:
+
+- **Einstieg**: Einstiegssumme 61 272 Byte vorher, 61 271 Byte nachher (Budget 61 440). Neue nachgeladene Module importieren nichts aus dem Einstieg, das neue Exporte erzwänge (`useMemo`, `useLayoutEffect`, `squadOfTeam`, `live-board` bleiben draußen; `kader-status.ts` formatiert Tag und Uhrzeit selbst). Chunk `qr-sheet` (mit `lean-qr`): 8,9 KB roh, 4,6 KB gzip.
+- **`squad-sync.ts`**: nur lesend ergänzt (`copyView`, `onCopies`, `kaderLocal`); `syncTrainer` meldet Änderungen des Empfängers über `onCopies`. Das Senden bleibt unverändert, `relay/` unverändert.
+- **"Kader verteilen"**: öffnet das Blatt "Kader mit den Trainern teilen?" mit dem Kader der Mannschaft vorangekreuzt. Der Bestätigungsknopf heißt dort "Kader verteilen" (statt "Teilen"), "Ohne Kader teilen" entfällt; der Trainer-Link wird nicht geteilt. Die Spec nennt den Wortlaut nicht.
+- **Reihenfolge**: Der Hinweis "Neue Links ausgestellt" steht jetzt über dem Titel (FR-C34); bisher stand er darunter.
+- **Hilfe**: `eltern-tickern-aus` nennt weiter "Spiel übernehmen" als Weg, ein Spiel zurückzuholen; der neue Weg über "Zuschauen" kommt mit PR 1 (`spiel-uebernehmen`, `spiel-zuschauen`) und PR 3 (`spiele-verfolgen`, Titel).
+- **QR-Darstellung**: `integerModuleWidth` rundet nie über den Platz hinaus, außer um 260 pt zu erreichen; bei schmalem Fenster (200 %) hat der Code weniger als 260 pt, bleibt aber quadratisch und unbeschnitten.

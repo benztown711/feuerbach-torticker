@@ -202,7 +202,7 @@ Nach dem Schlusspfiff des Nachholspiels öffnet Atti den Torticker. Oben steht "
 
 **Trainer**
 
-- **FR-E18**: Unter "Live für Eltern" → "Für Trainer" MUSS je Mannschaft der Schalter "Eltern dürfen tickern" stehen (die ganze Zeile ist tippbar), Vorgabe an; jedes Trainer-Handy darf ihn ändern, es gilt die jüngste Änderung (US4-S1).
+- **FR-E18**: Unter "Live für Eltern" → "Für Trainer" (geändert durch Spec 028 FR-C43: auf der Karte "Eltern dürfen tickern" direkt auf der Seite, nicht mehr eingeklappt, mit Kader-Status) MUSS je Mannschaft der Schalter "Eltern dürfen tickern" stehen (die ganze Zeile ist tippbar), Vorgabe an; jedes Trainer-Handy darf ihn ändern, es gilt die jüngste Änderung (US4-S1).
 - **FR-E19**: Beim Ausschalten MUSS das tickernde Eltern-Handy den Hinweis aus US4-S3 zeigen und lokal weiter erfassen; geladene Kader dieser Mannschaft MÜSSEN auf Zuschauer-Handys gelöscht werden (US4-S2, S3).
 - **FR-E20**: Trainer-Handys MÜSSEN nach dem Schlusspfiff eines von einem Zuschauer-Handy getickerten Spiels einer eigenen Mannschaft die Übernahme-Frage zeigen, solange das Spiel nicht in ihrer Historie ist und nicht abgelehnt wurde (US5-S1, S3 bis S6).
 - **FR-E21**: "Übernehmen" MUSS das Spiel vollständig in die Historie legen (US5-S2), mit dem Hinweis "Getickert von <Name>"; gibt es das Spiel schon (gleiche Spiel-Kennung), wird nichts doppelt angelegt.
