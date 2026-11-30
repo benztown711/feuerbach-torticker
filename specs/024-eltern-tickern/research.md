@@ -30,7 +30,7 @@ Gesichtet am 26.11.2026: `relay/src/spieltag.ts`, `src/domain/relay-protocol.ts`
 
 - **Decision**: Trainer-Handys veröffentlichen zu jedem geteilten Kader, der mindestens einer Mannschaft mit erlaubtem Tickern zugeordnet ist, eine **Zuschauer-Kopie**: eigene `squad`-Zeile (`slot = squadSlot(viewKey, "v." + sid)`), Inhalt mit dem Zuschauer-Schlüssel verschlüsselt, nur nicht gelöschte Kinder (Vorname bzw. Kürzel, Nummer) und die erlaubten Mannschaften. Wird das Tickern für alle seine Mannschaften ausgeschaltet oder der Kader nicht mehr geteilt, folgt ein Grabstein (`gone: true`). Zuschauer-Handys halten Kader nur im Speicher (nie im Gerätespeicher), Konstitution II 3.2.0.
 - **Rationale**: Der Kader-Schlüssel (aus dem Organisator-Skalar abgeleitet) bleibt Trainer-Handys vorbehalten; das Ausschalten wirkt je Mannschaft. Trainer-Handys überspringen Kopien (`unsealSquad` ergibt null).
-- **Torschützen**: Eltern wählen aus der Kopie; gespeichert wird ein Freitext-Torschütze (`{ kind: 'text' }`), damit nichts in den Kader des Eltern-Handys gelangt. Vorlagen fragt die Eltern-Fassung nicht ab (keine Kader-Kennungen).
+- **Torschützen**: Eltern wählen aus der Kopie; gespeichert wird ein Freitext-Torschütze (`{ kind: 'text' }`), damit nichts in den Kader des Eltern-Handys gelangt. Vorlagen fragt die Eltern-Fassung nicht ab (keine Kader-Kennungen). Nachtrag Spec 027 (FR-T22, R-T2): entfällt; Eltern werden immer nach der Vorlage gefragt, sie wird als Text gespeichert (`assistText`).
 - **Alternatives considered**: Kader-Schlüssel in der Konfiguration (für alle Zuschauer und Mannschaften dauerhaft lesbar, Ausschalten wirkungslos).
 
 ## R-E6 Wege in der Eltern-Ansicht

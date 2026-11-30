@@ -198,7 +198,10 @@ describe('027 R-T2 Vorlage als Text (Eltern-Handy)', () => {
   /** Eigenes Tor mit Torschütze als Text (wie nach `kaderAsText`). */
   const textMax = (extra: Partial<Game['goals'][number]> = {}): Game => {
     const g = game();
-    return { ...g, goals: g.goals.map((x, i) => (i === 0 ? { ...x, scorer: { kind: 'text', text: 'Max' }, ...extra } : x)) };
+    return {
+      ...g,
+      goals: g.goals.map((x, i) => (i === 0 ? { ...x, scorer: { kind: 'text', text: 'Max' }, ...extra } : x)),
+    };
   };
 
   it('canHaveAssist mit Freitext-Torschützen eigener Tore, nicht bei Gegentor und Elfmeter', () => {

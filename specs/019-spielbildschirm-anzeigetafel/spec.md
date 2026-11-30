@@ -126,7 +126,7 @@ Der Trainer hält das Handy in einer Hand. "Uhr anhalten" und "Pausenpfiff" sind
 - **FR-A20**: Alle Knöpfe in der Zeile unter der Uhr ("Anpfiff …", "Uhr anhalten", "Uhr fortsetzen", "Pausenpfiff", "Abpfiff", "Spieldetails", "Ergebnis teilen") MÜSSEN mindestens 64 pt hoch und mindestens 64 pt breit sein (Constitution I).
 - **FR-A21**: Jede Zeile der Torliste auf dem Spielbildschirm MUSS mindestens 48 pt hoch sein.
 - **FR-A22**: Der Griff zum Aufklappen der Torliste MUSS entfallen (ersetzt die Klärung "Griff klappt die Torliste über die Uhr-Knöpfe auf" zu Spec 003 FR-E06). Uhr-Knöpfe und Ereignis-Zeile sind immer sichtbar; die Torliste scrollt in sich (FR-034).
-- **FR-A23**: Die Tor-Knöpfe MÜSSEN den übrigen Platz nutzen, bis höchstens etwa ein Drittel der Bildschirmhöhe, mindestens 150 pt hoch; Abstand zwischen Heim und Gast 12 pt. Vorrang hat FR-A24. Nachtrag Spec 021 (FR-W01): Nach dem Schlusspfiff steht an ihrer Stelle "Nächstes Spiel".
+- **FR-A23**: Die Tor-Knöpfe MÜSSEN den übrigen Platz nutzen, bis höchstens etwa ein Drittel der Bildschirmhöhe, mindestens 150 pt hoch; Abstand zwischen Heim und Gast 12 pt. Vorrang hat FR-A24. Nachtrag Spec 021 (FR-W01): Nach dem Schlusspfiff steht an ihrer Stelle "Nächstes Spiel". Nachtrag Spec 027 (FR-T24): Auf Eltern-Handys sind sie, solange das Feld für Torschütze und Vorlage offen ist, eine flache Leiste von 64 pt.
 - **FR-A24**: Auf 375 × 667 pt (iPhone SE) MUSS der Spielbildschirm in jedem Zustand ohne Seiten-Scroll bedienbar sein (FR-033) und die Torliste mindestens zwei Zeilen vollständig zeigen, auch wenn alle drei Ereignis-Schalter an sind.
 
 **Unverändert**
