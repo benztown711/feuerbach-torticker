@@ -108,40 +108,40 @@ Voraussetzung: PR 2 gemergt. Die vier Stories sind unabhängig voneinander umset
 
 ### User Story 4 · Filter je Mannschaft (P2)
 
-- [ ] T047 [P] [US4] Unit-Tests `tests/unit/spieltag.test.ts` (US4-Teil): `026 US4-S2` alle Abschnitte gefiltert, `US4-S4` unbekanntes Kürzel → "all", `US4-S5` eine Mannschaft → kein Filter, `US4-S6` `compact` und `alerts` nach Filter (F11, F12) [domain]
-- [ ] T048 [P] [US4] E2E `tests/e2e/eltern-spieltag-us4.spec.ts`: `026 US4-S1` bis `026 US4-S7` (S3 Neuladen und privates Surfen bzw. gesperrter Speicher, S6 Tor in E1 bei Filter E2 ohne Tab-Titel/Ansage/Vibration/Ton, S7 `zoom200`) [e2e]
-- [ ] T049 [US4] `src/domain/spieltag.ts` Filter (macht T047 grün, 100 %) [domain]
-- [ ] T050 [US4] `src/ui/screens/spieltag/filter-leiste.tsx` (neu, Gruppe "Mannschaft", `aria-pressed`, ≥ 64 × 64 pt, umbrechend), Speicher `torticker-spieltag-filter` mit `try/catch`; Einbau in `eltern-spieltag.tsx` unter Kopf/Hinweis; Tor-Hinweise in `viewer-screen.tsx` nach Filter; `spieltag.css` [ui]
-- [ ] T051 [US4] Hilfe: neu `eltern-filter` (für Eltern, Quelle `026 US4`) [hilfe]
+- [x] T047 [P] [US4] Unit-Tests `tests/unit/spieltag.test.ts` (US4-Teil): `026 US4-S2` alle Abschnitte gefiltert, `US4-S4` unbekanntes Kürzel → "all", `US4-S5` eine Mannschaft → kein Filter, `US4-S6` `compact` und `alerts` nach Filter (F11, F12) [domain]
+- [x] T048 [P] [US4] E2E `tests/e2e/eltern-spieltag-us4.spec.ts`: `026 US4-S1` bis `026 US4-S7` (S3 Neuladen und privates Surfen bzw. gesperrter Speicher, S6 Tor in E1 bei Filter E2 ohne Tab-Titel/Ansage/Vibration/Ton, S7 `zoom200`) [e2e]
+- [x] T049 [US4] `src/domain/spieltag.ts` Filter (macht T047 grün, 100 %) [domain]
+- [x] T050 [US4] `src/ui/screens/spieltag/filter-leiste.tsx` (neu, Gruppe "Mannschaft", `aria-pressed`, ≥ 64 × 64 pt, umbrechend), Speicher `torticker-spieltag-filter` mit `try/catch`; Einbau in `eltern-spieltag.tsx` unter Kopf/Hinweis; Tor-Hinweise in `viewer-screen.tsx` nach Filter; `spieltag.css` [ui]
+- [x] T051 [US4] Hilfe: neu `eltern-filter` (für Eltern, Quelle `026 US4`) [hilfe]
 
 ### User Story 5 · Unter der Woche, "Nächstes Spiel", frühere Spiele (P2)
 
-- [ ] T052 [P] [US5] Unit-Tests `tests/unit/spieltag.test.ts` (US5-Teil): `026 US5-S1` bis `US5-S4` Block und `next` (Heim-/Auswärtsspiel, ohne Anstoß, "Kein weiteres Spiel im Spielplan.", "Heute kein weiteres Spiel [für E2]"), `US5-S5`/`US5-S6` Vorbei mit Datum, Titel je Filter, 10 Zeilen mit allen heutigen, `pastTitle` "Vorbei · E2 · letzte 10", `US5-S7` Spielplan ab morgen gefiltert ohne Vergangene, `US5-S9` alle sieben Wochentage deutsch [domain]
-- [ ] T053 [P] [US5] E2E `tests/e2e/eltern-spieltag-us5.spec.ts`: `026 US5-S1` bis `026 US5-S9` (Mittwoch 11.11.2026, Uhr per `page.clock`) [e2e]
-- [ ] T054 [US5] `src/domain/spieltag.ts` FR-W26, F13, Spielplan-Zeilen (macht T052 grün, 100 %) [domain]
-- [ ] T055 [US5] `src/ui/screens/spieltag/spielplan-abschnitt.tsx` (neu, zugeklappt, "abgesagt" wie Spec 015 FR-P29), Block "Heute kein Spiel …" mit "Nächstes Spiel" in `eltern-spieltag.tsx`; `DashRecent` und `DashPlan` aus der Eltern-Ansicht entfernen (F3 endet); keine Zeilen "<Mannschaft> · heute noch kein Spiel", kein "ZULETZT" (US5-S8); `spieltag.css` [ui]
-- [ ] T056 [US5] Bestehende Tests anpassen: `tests/e2e/dienst-us3.spec.ts` ("Letzte Spiele" → "Vorbei · <Mannschaft> · letzte 10"), `tests/e2e/spielplan-us7.spec.ts` (Abschnitt "Spielplan" gefiltert, ohne "Vergangene Spiele") [e2e]
-- [ ] T057 [US5] Hilfe: `letzte-spiele` (kein Block "Letzte Spiele" mehr, "Vorbei" bis 10 Zeilen, Filter, Tippen öffnet "Alle Tore"; Quellen `007 US3`, `026 US5`), `eltern-dashboard` ergänzt "Nächstes Spiel" (Quelle `026 US5`) [hilfe]
+- [x] T052 [P] [US5] Unit-Tests `tests/unit/spieltag.test.ts` (US5-Teil): `026 US5-S1` bis `US5-S4` Block und `next` (Heim-/Auswärtsspiel, ohne Anstoß, "Kein weiteres Spiel im Spielplan.", "Heute kein weiteres Spiel [für E2]"), `US5-S5`/`US5-S6` Vorbei mit Datum, Titel je Filter, 10 Zeilen mit allen heutigen, `pastTitle` "Vorbei · E2 · letzte 10", `US5-S7` Spielplan ab morgen gefiltert ohne Vergangene, `US5-S9` alle sieben Wochentage deutsch [domain]
+- [x] T053 [P] [US5] E2E `tests/e2e/eltern-spieltag-us5.spec.ts`: `026 US5-S1` bis `026 US5-S9` (Mittwoch 11.11.2026, Uhr per `page.clock`) [e2e]
+- [x] T054 [US5] `src/domain/spieltag.ts` FR-W26, F13, Spielplan-Zeilen (macht T052 grün, 100 %) [domain]
+- [x] T055 [US5] `src/ui/screens/spieltag/spielplan-abschnitt.tsx` (neu, zugeklappt, "abgesagt" wie Spec 015 FR-P29), Block "Heute kein Spiel …" mit "Nächstes Spiel" in `eltern-spieltag.tsx`; `DashRecent` und `DashPlan` aus der Eltern-Ansicht entfernen (F3 endet); keine Zeilen "<Mannschaft> · heute noch kein Spiel", kein "ZULETZT" (US5-S8); `spieltag.css` [ui]
+- [x] T056 [US5] Bestehende Tests anpassen: `tests/e2e/dienst-us3.spec.ts` ("Letzte Spiele" → "Vorbei · <Mannschaft> · letzte 10"), `tests/e2e/spielplan-us7.spec.ts` (Abschnitt "Spielplan" gefiltert, ohne "Vergangene Spiele") [e2e]
+- [x] T057 [US5] Hilfe: `letzte-spiele` (kein Block "Letzte Spiele" mehr, "Vorbei" bis 10 Zeilen, Filter, Tippen öffnet "Alle Tore"; Quellen `007 US3`, `026 US5`), `eltern-dashboard` ergänzt "Nächstes Spiel" (Quelle `026 US5`) [hilfe]
 
 ### User Story 6 · "Ton" statt Schalter (P2)
 
-- [ ] T058 [P] [US6] E2E `tests/e2e/eltern-spieltag-us6.spec.ts`: `026 US6-S1` bis `026 US6-S9` (Probeton über die vorhandene Ton-Aufzeichnung der Tests, S5 alter Schlüssel `torticker-goal-sound = '1'` startet mit "Ton an", S6 gesperrter Ton nach Neuladen: Berührung irgendwo vs. Tipp auf den Knopf, S7 Rolle Schalter und Name "Ton", S8 `zoom200`, S9 App-Ansicht ohne Ton) [e2e]
-- [ ] T059 [US6] `src/ui/screens/spieltag/ton-knopf.tsx` (neu) nach R-W6; Einbau in `spieltag-kopf.tsx`; `GoalSound` aus der Eltern-Ansicht entfernen; Freischalten bei Berührung in `eltern-spieltag.tsx`/`viewer-screen.tsx`; `spieltag.css` [ui]
-- [ ] T060 [US6] Bestehende Tests anpassen: `tests/e2e/erster-start-us4.spec.ts` (Schalter → Knopf "Ton"), `tests/e2e/live-einfach-us3.spec.ts` (Ton-Teil, "Ton aus · tippen" → US6-S6), `tests/e2e/a11y.spec.ts` (Ton-Teil) [e2e]
-- [ ] T061 [US6] Hilfe: `tor-hinweis` ("Ton aus"/"Ton an" oben im Kopf, Probeton, Berührung schaltet gesperrten Ton frei, Hinweise für die gewählte Mannschaft; Quellen `020 US3`, `026 US4`, `026 US6`) [hilfe]
+- [x] T058 [P] [US6] E2E `tests/e2e/eltern-spieltag-us6.spec.ts`: `026 US6-S1` bis `026 US6-S9` (Probeton über die vorhandene Ton-Aufzeichnung der Tests, S5 alter Schlüssel `torticker-goal-sound = '1'` startet mit "Ton an", S6 gesperrter Ton nach Neuladen: Berührung irgendwo vs. Tipp auf den Knopf, S7 Rolle Schalter und Name "Ton", S8 `zoom200`, S9 App-Ansicht ohne Ton) [e2e]
+- [x] T059 [US6] `src/ui/screens/spieltag/ton-knopf.tsx` (neu) nach R-W6; Einbau in `spieltag-kopf.tsx`; `GoalSound` aus der Eltern-Ansicht entfernen; Freischalten bei Berührung in `eltern-spieltag.tsx`/`viewer-screen.tsx`; `spieltag.css` [ui]
+- [x] T060 [US6] Bestehende Tests anpassen: `tests/e2e/erster-start-us4.spec.ts` (Schalter → Knopf "Ton"), `tests/e2e/live-einfach-us3.spec.ts` (Ton-Teil, "Ton aus · tippen" → US6-S6), `tests/e2e/a11y.spec.ts` (Ton-Teil) [e2e]
+- [x] T061 [US6] Hilfe: `tor-hinweis` ("Ton aus"/"Ton an" oben im Kopf, Probeton, Berührung schaltet gesperrten Ton frei, Hinweise für die gewählte Mannschaft; Quellen `020 US3`, `026 US4`, `026 US6`) [hilfe]
 
 ### User Story 7 · Einmaliger Hinweis (P3)
 
-- [ ] T062 [P] [US7] E2E `tests/e2e/eltern-spieltag-us7.spec.ts`: `026 US7-S1` bis `026 US7-S4` (S2 "OK" und "Alle Tore", gesperrter Speicher; S3 ohne Tafel; S4 Lesereihenfolge vor Filter, keine Ansage, `zoom200`) [e2e]
-- [ ] T063 [US7] `src/ui/screens/spieltag/erster-hinweis.tsx` (neu), Speicher `torticker-spieltag-hinweis`, Einbau zwischen Kopf und Filter nur mit mindestens einer Tafel; Tipp auf "Alle Tore" bestätigt mit; `spieltag.css` [ui]
-- [ ] T064 [US7] Hilfe: `eltern-dashboard` ergänzt den Hinweis mit "OK" (Quelle `026 US7`) [hilfe]
+- [x] T062 [P] [US7] E2E `tests/e2e/eltern-spieltag-us7.spec.ts`: `026 US7-S1` bis `026 US7-S4` (S2 "OK" und "Alle Tore", gesperrter Speicher; S3 ohne Tafel; S4 Lesereihenfolge vor Filter, keine Ansage, `zoom200`) [e2e]
+- [x] T063 [US7] `src/ui/screens/spieltag/erster-hinweis.tsx` (neu), Speicher `torticker-spieltag-hinweis`, Einbau zwischen Kopf und Filter nur mit mindestens einer Tafel; Tipp auf "Alle Tore" bestätigt mit; `spieltag.css` [ui]
+- [x] T064 [US7] Hilfe: `eltern-dashboard` ergänzt den Hinweis mit "OK" (Quelle `026 US7`) [hilfe]
 
 ### Abschluss PR 3
 
-- [ ] T065 [P] E2E `tests/e2e/eltern-spieltag-sc.spec.ts`: `026 SC-026-02` (genau 10 Bedienelemente mit Testdaten US1, 6 bei einer Mannschaft ohne Ticker-Regel), `SC-026-04`, `SC-026-05` hell und dunkel [e2e]
+- [x] T065 [P] E2E `tests/e2e/eltern-spieltag-sc.spec.ts`: `026 SC-026-02` (genau 10 Bedienelemente mit Testdaten US1, 6 bei einer Mannschaft ohne Ticker-Regel), `SC-026-04`, `SC-026-05` hell und dunkel [e2e]
 - [ ] T066 [visual] Referenzbilder `spieltag-{hell,dunkel}` je Profil neu aus dem CI-Artefakt (Kopf mit "Ton", Filter, Hinweis) [visual]
-- [ ] T067 Hilfe gegenprüfen: alle Einträge aus spec.md Abschnitt "Hilfe" vorhanden, Bezeichnungen wörtlich wie in der App, kein Eintrag entfallen; `tests/unit/help-coverage.test.ts` grün [hilfe]
-- [ ] T068 Budget `npm run build && npm run budget`: Einstieg unverändert [ui]
+- [x] T067 Hilfe gegenprüfen: alle Einträge aus spec.md Abschnitt "Hilfe" vorhanden, Bezeichnungen wörtlich wie in der App, kein Eintrag entfallen; `tests/unit/help-coverage.test.ts` grün [hilfe]
+- [x] T068 Budget `npm run build && npm run budget`: Einstieg unverändert [ui]
 - [ ] T069 Lokale Prüfung PR 3: `npm run check`; `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed`; gezielt `npx playwright test tests/e2e/eltern-spieltag-us4.spec.ts tests/e2e/eltern-spieltag-us5.spec.ts tests/e2e/eltern-spieltag-us6.spec.ts tests/e2e/eltern-spieltag-us7.spec.ts tests/e2e/eltern-spieltag-sc.spec.ts`; `/code-review`, `/security-review`, Design-Check (Spieltag mit Filter, Ton, Hinweis, Zustand unter der Woche; iPhone hell/dunkel), Screenshots [e2e]
 
 ---

@@ -43,7 +43,7 @@ Gesichtet am 29.11.2026: `src/ui/screens/live-dashboard.tsx` (1009 Zeilen, Glied
 
 ## R-W7 Merken auf dem Gerät
 
-- `torticker-spieltag-filter` (Kürzel der Mannschaft oder `all`, US4) und `torticker-spieltag-hinweis` (`'1'`, US7) in `localStorage`, jeder Zugriff in `try/catch` (privates Surfen: gilt bis zum Neuladen, US4-S3, US7-S2). Kein Konto, kein Dienst, keine IndexedDB-Änderung, keine Migration. Der alte Schlüssel `torticker-recent-filter` ("Letzte Spiele") wird nicht mehr gelesen, aber nicht gelöscht.
+- `torticker-spieltag-filter:<Thema des Links>` (je Link getrennt; Kürzel der Mannschaft oder `all`, US4) und `torticker-spieltag-hinweis` (`'1'`, US7) in `localStorage`, jeder Zugriff in `try/catch` (privates Surfen: gilt bis zum Neuladen, US4-S3, US7-S2). Kein Konto, kein Dienst, keine IndexedDB-Änderung, keine Migration. Der alte Schlüssel `torticker-recent-filter` ("Letzte Spiele") wird nicht mehr gelesen, aber nicht gelöscht.
 
 ## R-W8 Bundle-Budget
 

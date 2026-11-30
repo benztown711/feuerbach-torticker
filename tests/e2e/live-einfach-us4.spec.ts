@@ -159,7 +159,8 @@ test('020 US4-S5 026 US1-S8 US2-S8 beendet, noch nicht angepfiffen und Planspiel
   const row = (key: string) => v.locator(`[data-testid="zeile"][data-team="${key}"]`);
   await expect(row('E1').getByTestId('zeile-detail')).toHaveText('gegen TSV Musterstadt');
   await expect(row('E3').getByTestId('zeile-detail')).toHaveText('gegen SG Beispieltal · Ende');
-  await expect(v.getByTestId('dash-plan')).toContainText('Sa 14.11.');
+  await v.getByTestId('spielplan-toggle').click();
+  await expect(v.getByTestId('spielplan-tag-2026-11-14')).toContainText('Sa 14.11.');
   await later(v, relay, 10 * MIN);
   await expect(v.getByText(/aktualisiert|keine Meldung vom Spielfeld/)).toHaveCount(0);
   await expect(row('E3').getByTestId('zeile-detail')).toHaveText('gegen SG Beispieltal · Ende');

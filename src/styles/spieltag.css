@@ -1,5 +1,5 @@
 /*
- * Spec 026 US1 bis US3: Eltern-Spieltag, Spielseite "Alle Tore" und Spielmenü. Farben, Schriften und Abstände nur
+ * Spec 026 US1 bis US7: Eltern-Spieltag, Spielseite "Alle Tore", Spielmenü, Filter, Ton, Hinweis und Spielplan. Farben, Schriften und Abstände nur
  * über Variablen aus tokens.css; alle Bedienelemente mindestens 64 pt (F5, FR-W29). Geladen mit dem nachgeladenen
  * Bildschirm (src/ui/screens/spieltag/viewer-screen.tsx), nicht mit dem Einstieg (research.md R-W8).
  */
@@ -31,7 +31,7 @@
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
   flex-wrap: wrap;
   min-width: 0;
 }
@@ -46,8 +46,8 @@
   margin: 0;
   font-family: var(--font-display);
 
-  /* 200 % Schrift (US1-S5): bei 195 px Breite kleiner, ein Wort bricht nie um; sonst 30 px. */
-  font-size: clamp(24px, 9vw, 30px);
+  /* 200 % Schrift (US1-S5): bei 195 px Breite kleiner, ein Wort bricht nie um; sonst bis 30 px. Mit Ton, Teilen und Hilfe bleibt der Kopf auf dem iPhone SE (375 pt) einzeilig. */
+  font-size: clamp(24px, 8vw, 30px);
   font-style: italic;
   font-weight: 900;
   line-height: 0.95;
@@ -100,6 +100,20 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.spieltag-kopf__fill {
+  fill: currentColor;
+}
+
+/* US6: "Ton an" ist gefüllt (umgekehrt), "Ton aus" nur umrandet; das Wort sagt es zusätzlich. */
+.spieltag-kopf__ton[aria-checked='true'] {
+  background: var(--color-on-rot);
+  color: var(--color-rot-tief);
+}
+
+.spieltag-kopf__ton[aria-checked='true']:focus-visible {
+  outline-color: var(--color-on-rot);
 }
 
 /* ---------- Statuszeile nur ohne Verbindung (F10) ---------- */
@@ -183,8 +197,29 @@
   font-size: 18px;
 }
 
+.spieltag-leer__title--ruhig {
+  color: var(--color-ink-muted);
+  font-size: 16px;
+  font-weight: 400;
+}
+
 .spieltag-leer__text {
   margin: 0;
+  color: var(--color-ink-muted);
+}
+
+/* US5-S1: "Nächstes Spiel: …" mit der Begegnung darunter. */
+.spieltag-leer__next {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+}
+
+.spieltag-leer__next strong {
+  font-size: 18px;
+}
+
+.spieltag-leer__next span {
   color: var(--color-ink-muted);
 }
 
@@ -491,7 +526,225 @@
   stroke-linejoin: round;
 }
 
-/* Trennpunkt am Anfang des Folgesegments, nie hängend am Zeilenende. */
+/* Folgesegmente brechen nicht um; der Trennpunkt davor hängt am Segment davor (nie am Zeilenanfang). */
 .zeile__seg {
   white-space: nowrap;
+}
+
+/* ---------- Filter (US4): Knöpfe mindestens 64 × 64 pt, umbrechend ---------- */
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.filter__btn {
+  min-width: 64px;
+  min-height: 64px;
+  padding: 0 var(--space-4);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.filter__btn[aria-pressed='true'] {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+/*
+ * ---------- Einmaliger Hinweis (US7): unten angedocktes Blatt über dem Inhalt ----------
+ * Er liegt über der Seite und schiebt nichts nach unten (SC-026-03 gilt auch beim ersten Öffnen). Umkehrung des
+ * Grundes wie das Meldeband (design/README.md). Der Seite fehlt unten Platz (`spieltag--hinweis`), damit auch das
+ * Letzte erreichbar bleibt.
+ */
+
+.hinweis {
+  position: fixed;
+  right: var(--space-2);
+  bottom: calc(env(safe-area-inset-bottom) + var(--space-2));
+  left: var(--space-2);
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.spieltag--hinweis {
+  padding-bottom: calc(var(--space-12) * 2);
+}
+
+.hinweis__text {
+  flex: 1 1 12em;
+  margin: 0;
+}
+
+.hinweis__ok {
+  flex: 0 0 auto;
+  min-width: 64px;
+  min-height: 64px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- Spielplan (US5-S7): zugeklappt, Tage ab morgen ---------- */
+
+.spielplan {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.spielplan__title {
+  margin: 0;
+}
+
+.spielplan__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-2) 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.spielplan__chev {
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--color-ink-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+
+.spielplan__toggle[aria-expanded='true'] .spielplan__chev {
+  transform: rotate(180deg);
+}
+
+.spielplan__body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.spielplan__tag {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.spielplan__datum {
+  margin: 0;
+  color: var(--color-rot-text);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.spielplan__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  list-style: none;
+}
+
+.spielplan__row {
+  display: grid;
+  grid-template-columns: 3.2em minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: var(--space-2) 12px;
+  border-top: 1px solid var(--color-line);
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+
+.spielplan__row:first-child {
+  border-top: 0;
+}
+
+.spielplan__zeit {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.spielplan__text {
+  display: grid;
+  min-width: 0;
+}
+
+.spielplan__detail,
+.spielplan__row--off .spielplan__text {
+  color: var(--color-ink-muted);
+}
+
+.spielplan__row--off strong {
+  text-decoration: line-through;
+}
+
+.spielplan__state {
+  color: var(--color-ink-muted);
+  font-weight: 700;
+}
+
+/*
+ * 200 % Schrift auf dem iPhone SE (etwa 188 px, US5-S5, FR-W29): ein langer Gegnername ("Zuffenhausen") passt nicht
+ * mehr neben Uhrzeit und Ergebnis. Dann stehen Uhrzeit und Ergebnis oben, der Text darunter über die volle Breite.
+ */
+@media (width <= 240px) {
+  .zeile {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .zeile__lead {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .zeile__end {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .zeile__text {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .spielplan__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .spielplan__text {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
