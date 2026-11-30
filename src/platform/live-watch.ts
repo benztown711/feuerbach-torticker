@@ -189,12 +189,27 @@ export interface StartWatch {
 interface SharedStart {
   receiver: LiveReceiver;
   users: number;
-  /** Seit dem ersten geladenen Stand mit Verbindung (Spec 028 FR-C09). */
-  seen: boolean;
   timeZone: string | undefined;
 }
 
+/**
+ * Was der Start über den Empfang weiß, auch wenn der Empfänger zwischendurch frei gegeben wurde (App im Hintergrund,
+ * Spec 018 FR-006): seit wann es einen geladenen Stand mit Verbindung gibt (`seen`, Spec 028 FR-C09) und wann zuletzt
+ * eine Verbindung bestand. Je `topic:orgPub`; ein Neuladen der Seite beginnt wieder ohne (Start ohne Netz: Wappen).
+ */
+interface StartMemory {
+  seen: boolean;
+  liveAt: number | null;
+}
+
 const sharedStarts = new Map<string, SharedStart>();
+const startMemory = new Map<string, StartMemory>();
+
+/** Nur für Tests: vergisst Empfänger und Erinnerung. */
+export function forgetStartWatch(): void {
+  sharedStarts.clear();
+  startMemory.clear();
+}
 
 /**
  * Spec 018 FR-006, Spec 028 R-S2: Der Start hört mit, solange er sichtbar ist, mit **einem** Empfänger für Kopfbereich,
@@ -202,12 +217,15 @@ const sharedStarts = new Map<string, SharedStart>();
  */
 export function shareStartWatch(live: LiveSpieltag, deps: Partial<ReceiverDeps> = {}): StartWatch {
   const key = `${live.topic}:${live.orgPub}`;
+  const mem = startMemory.get(key) ?? { seen: false, liveAt: null };
+  startMemory.set(key, mem);
   let shared = sharedStarts.get(key);
   if (!shared) {
-    const created: SharedStart = { receiver: receiverFor(live, deps), users: 0, seen: false, timeZone: deps.timeZone };
+    const created: SharedStart = { receiver: receiverFor(live, deps), users: 0, timeZone: deps.timeZone };
     const mark = (): void => {
       const s = created.receiver.get();
-      if (s.loaded && s.relay === 'live') created.seen = true;
+      if (s.loaded && s.relay === 'live') mem.seen = true;
+      if (s.liveAt !== null) mem.liveAt = s.liveAt;
     };
     created.receiver.onChange(mark);
     created.receiver.start();
@@ -222,12 +240,12 @@ export function shareStartWatch(live: LiveSpieltag, deps: Partial<ReceiverDeps> 
   return {
     view(localIds) {
       const s = r.get();
-      if (s.loaded && s.relay === 'live') own.seen = true;
-      if (!own.seen) return null;
+      if (s.loaded && s.relay === 'live') mem.seen = true;
+      if (!mem.seen) return null;
       return {
         board: startBoard(s.board, localIds, r.serverNow(), own.timeZone),
         offline: s.relay !== 'live',
-        liveAt: s.liveAt,
+        liveAt: s.liveAt ?? mem.liveAt,
       };
     },
     parentGames: (localIds, done) => parentGameOffers(r.get().board, teams, localIds, done, r.serverNow()),

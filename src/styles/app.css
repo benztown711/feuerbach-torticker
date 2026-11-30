@@ -157,7 +157,7 @@
 
 /*
  * Spec 028 SC-028-01: Zusatz "· n läuft" hinter den Mannschaften. Der unsichtbare Text aus `data-reserve` (der breiteste
- * Zusatz) liegt in derselben Zelle und bestimmt die Breite; der sichtbare Zusatz überlagert ihn und bricht nie um.
+ * Zusatz, zweistellig) liegt in derselben Zelle und bestimmt die Breite; der sichtbare Zusatz überlagert ihn und bricht nie um.
  */
 .start__run {
   display: inline-grid;

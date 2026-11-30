@@ -39,10 +39,16 @@ function GhostTafel() {
   );
 }
 
+/** Zeile der Sammeltafel; `id` ist die Spiel-Kennung (Schlüssel), `text` "<Heim> <Stand> <Gast> · <Minute>". */
+interface SammelRow {
+  id: string;
+  text: string;
+}
+
 /** Längstes Beispiel der Sammeltafel: zwei lange Zeilen. */
-const GHOST_ROWS = [
-  "Feuerbach E1 Mädchen 10:9 FV Zuffenhausen II · 14'",
-  "Feuerbach E2 Mädchen 10:9 TSV Musterstadt II · 14'",
+const GHOST_ROWS: SammelRow[] = [
+  { id: 'a', text: "Feuerbach E1 Mädchen 10:9 FV Zuffenhausen II · 14'" },
+  { id: 'b', text: "Feuerbach E2 Mädchen 10:9 TSV Musterstadt II · 14'" },
 ];
 
 /** `view.liveAt` ist `null`, wenn noch nie eine Verbindung bestand; dann steht nur "Keine Verbindung". */
@@ -57,7 +63,7 @@ function Sammeltafel({
   ghost = false,
 }: {
   count: number;
-  rows: string[];
+  rows: SammelRow[];
   note: string | null;
   ghost?: boolean;
 }) {
@@ -86,7 +92,7 @@ function Sammeltafel({
         ) : (
           <ul class="sammel__rows" data-testid={id('start-sammel-zeilen')}>
             {(ghost ? GHOST_ROWS : rows).map((r) => (
-              <li key={r}>{r}</li>
+              <li key={r.id}>{r.text}</li>
             ))}
           </ul>
         )}
@@ -158,7 +164,11 @@ export function StartHead({ live }: { live: LiveSpieltag }) {
       )}
       {view && board.kind === 'group' && (
         <div class="start__tafel">
-          <Sammeltafel count={board.count} rows={board.rows} note={view.offline ? offlineText(view.liveAt) : null} />
+          <Sammeltafel
+            count={board.count}
+            rows={board.rows.map((text, i) => ({ id: board.games[i]?.tafel.gameId ?? text, text }))}
+            note={view.offline ? offlineText(view.liveAt) : null}
+          />
         </div>
       )}
       <Ghosts />

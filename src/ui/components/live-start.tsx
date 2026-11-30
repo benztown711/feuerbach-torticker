@@ -23,6 +23,7 @@ import { readClipboard } from '../clipboard';
 import { navigate } from '../router';
 import { Sheet } from './sheet';
 import { StartCouple } from './start-couple';
+export { StartHead } from './start-head';
 import { useStartWatch } from './use-start-watch';
 
 /**
@@ -406,7 +407,7 @@ export function StartLive({
               {/* Spec 028 SC-028-01: Der Platz für den breitesten Zusatz ist immer reserviert, damit "· 1 läuft" die Zeilen und
                   damit die Knöpfe darunter nie verschiebt, auch bei großer Schrift. */}
               {active && (
-                <span class="start__run" data-reserve=" · 6 laufen">
+                <span class="start__run" data-reserve=" · 66 laufen">
                   <span>{running}</span>
                 </span>
               )}

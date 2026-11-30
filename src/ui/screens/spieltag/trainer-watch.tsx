@@ -7,6 +7,7 @@ import { spielRef } from '../../../domain/spieltag';
 import { tafelOf } from '../../../domain/tafel';
 import { startSentence, watchDescription } from '../../../domain/takeover-text';
 import type { LiveSpieltag } from '../../../domain/types';
+import { parseWatchSub } from '../../../domain/watch-route';
 import { watchShareText } from '../../../domain/watch-share';
 import { getSettings, listGames } from '../../../platform/db';
 import type { ReceiverState } from '../../../platform/live-receiver';
@@ -30,6 +31,7 @@ import '../../../styles/spieltag.css';
  */
 
 const OFFLINE_TAKEOVER = 'Keine Verbindung. Übernehmen geht erst wieder mit Verbindung.';
+const SHARE_FAILED = 'Teilen nicht möglich.';
 const ENDED_TAKEOVER = 'Das Spiel ist beendet. Übernehmen geht nicht mehr.';
 
 interface Ask {
@@ -137,8 +139,9 @@ function Watch({
   const now = useNow(1000);
   const serverNow = now + state.skew;
 
-  // Spiele, die dieses Handy selbst sendet ("Du tickerst"); abgegebene zählen nicht (US2-S14).
-  const [own, setOwn] = useState<string[]>([]);
+  // Spiele, die dieses Handy selbst sendet ("Du tickerst"); abgegebene zählen nicht (US2-S14). `null`: noch nicht
+  // geladen, dann ist weder das Menü noch der Satz zu sehen (ein eigenes Spiel dürfte nicht "übernehmbar" erscheinen).
+  const [own, setOwn] = useState<string[] | null>(null);
   useEffect(() => {
     let alive = true;
     void listGames().then((gs) => alive && setOwn(gs.filter((g) => !g.liveHandedOver).map((g) => g.id)));
@@ -162,10 +165,14 @@ function Watch({
 
   const share = async (e: BoardEntry): Promise<void> => {
     const cred = live.teams.find((t) => t.key === e.snap.team);
-    const r = await shareText(
-      watchShareText(e, { ownTeam: cred?.name ?? e.snap.own, skew: state.skew, now: Date.now() }),
-    );
-    setMsg(r === 'copied' ? 'Text in die Zwischenablage kopiert.' : r === 'failed' ? 'Teilen nicht möglich.' : '');
+    try {
+      const r = await shareText(
+        watchShareText(e, { ownTeam: cred?.name ?? e.snap.own, skew: state.skew, now: Date.now() }),
+      );
+      setMsg(r === 'copied' ? 'Text in die Zwischenablage kopiert.' : r === 'failed' ? SHARE_FAILED : '');
+    } catch {
+      setMsg(SHARE_FAILED);
+    }
   };
 
   const takeover = async (e: BoardEntry): Promise<void> => {
@@ -181,7 +188,7 @@ function Watch({
   };
 
   const ticker: SpielTicker = {
-    own,
+    own: own ?? [],
     resume: () => null,
     errorText: msg && (
       <p class="hint" role="status" data-testid="watch-msg">
@@ -190,7 +197,7 @@ function Watch({
     ),
     menu: (e, game) => {
       // US2-S12: beendet, kein Menü; das eigene laufende Spiel hat hier nichts zu teilen oder zu übernehmen.
-      if (game.ended || own.includes(e.snap.gameId)) return [];
+      if (own === null || game.ended || own.includes(e.snap.gameId)) return [];
       const items: SpielmenueItem[] = [
         {
           label: 'Stand als Text teilen',
@@ -224,7 +231,7 @@ function Watch({
     menuTitle: (e) => `${teamShortLabel(e.snap.own)} ${e.snap.venue === 'home' ? 'gegen' : 'bei'} ${e.snap.opp}`,
     // Das eigene Spiel hat kein "Du schaust zu".
     hint: (takeable) =>
-      own.includes(id) ? '' : takeable ? 'Du schaust zu. Eingreifen nur über „…“.' : 'Du schaust zu.',
+      own === null || own.includes(id) ? '' : takeable ? 'Du schaust zu. Eingreifen nur über „…“.' : 'Du schaust zu.',
   };
 
   // FR-C14, US2-S2: dorthin zurück, woher die Seite geöffnet wurde (ersetzt die Seite im Verlauf, damit die
@@ -264,7 +271,8 @@ function Watch({
 }
 
 /** `#/live-spieltag/tore/<Mannschaft>/<Spiel-ID>/<von>`: Spielseite "Zuschauen" auf einem Trainer-Handy. */
-export function TrainerWatchScreen({ team, id, from }: { team: string; id: string; from: 'start' | 'spieltag' }) {
+export function TrainerWatchScreen({ sub }: { sub: string }) {
+  const route = parseWatchSub(sub);
   const [ctx, setCtx] = useState<{ live: LiveSpieltag | null; me: string } | undefined>(undefined);
   useEffect(() => {
     getSettings()
@@ -277,7 +285,11 @@ export function TrainerWatchScreen({ team, id, from }: { team: string; id: strin
       )
       .catch(() => setCtx({ live: null, me: 'Trainer' }));
   }, []);
-  if (ctx === undefined) return <main class="page" aria-busy="true" />;
+  useEffect(() => {
+    // Unbekannte Adresse: zum Start.
+    if (!route) navigate('/', true);
+  }, [route === null]);
+  if (ctx === undefined || !route) return <main class="page" aria-busy="true" />;
   if (!ctx.live) {
     return (
       <main class="page spieltag spielseite" data-testid="watch-none">
@@ -288,5 +300,5 @@ export function TrainerWatchScreen({ team, id, from }: { team: string; id: strin
       </main>
     );
   }
-  return <Watch live={ctx.live} me={ctx.me} team={team} id={id} from={from} />;
+  return <Watch live={ctx.live} me={ctx.me} team={route.team} id={route.id} from={route.from} />;
 }

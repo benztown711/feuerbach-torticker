@@ -273,6 +273,36 @@ test('028 US1-S11 FR-C09 Netz weg: die Tafel bleibt mit "Keine Verbindung · Sta
   await expect(b.getByTestId('tafel').getByTestId('tafel-zeile')).toContainText('Paul tickert');
 });
 
+test('028 US1-S11 FR-C09 App im Hintergrund, Netz weg, wieder sichtbar: die Tafel steht mit "Keine Verbindung · Stand von …"', async ({
+  page,
+  recorded,
+  relay,
+  newDevice,
+}) => {
+  const { links, b } = await phones(page, recorded, newDevice);
+  await b.goto('./');
+  await settle(b);
+  await transmit(relay, links, e2Live(relay));
+  await expectTafel(b);
+  const before = buttonsOf(await startLayout(b));
+  const visibility = (state: 'hidden' | 'visible'): Promise<void> =>
+    b.evaluate((v) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+  await visibility('hidden');
+  relay.fail = true;
+  await b.clock.runFor(10_000);
+  await visibility('visible');
+  await b.clock.runFor(10_000);
+  await expectTafel(b);
+  await expect(b.getByTestId('tafel').getByTestId('tafel-zeile')).toHaveText(
+    /^Keine Verbindung · Stand von \d\d:\d\d Uhr$/,
+  );
+  await expect(b.getByTestId('start-zuschauen')).toBeEnabled();
+  expect(buttonsOf(await startLayout(b))).toEqual(before);
+});
+
 test('028 US1-S12 FR-C09 Start ohne Netz: das Wappen steht, die Knöpfe sind sofort bedienbar (kein gemerkter Stand)', async ({
   page,
   recorded,

@@ -26,7 +26,7 @@ export interface SpielTicker {
 
 /**
  * Spec 028 US2: "Zuschauen"-Fassung für Trainer-Handys. Pfeil "‹ Start" bzw. "‹ Spieltag", Titel des Spielmenüs und der
- * Satz statt "Tore kommen von selbst." (`takeable`: das Menü bietet "Spiel übernehmen").
+ * Satz statt "Tore kommen von selbst." (`takeable`: das Menü bietet "Spiel übernehmen" und es ist wählbar; ohne Netz steht nur "Du schaust zu.").
  */
 export interface WatchMode {
   back: string;
@@ -121,7 +121,7 @@ export function Spielseite({
   const list = torliste(e.snap);
   // Eltern: "Tore kommen von selbst." bei laufendem Spiel; Trainer: "Du schaust zu. …" bis zum Schlusspfiff (Spec 028).
   let hint: string | null = null;
-  if (watch) hint = t.ended ? null : watch.hint(items.some((i) => i.testId === TAKEOVER_ID));
+  if (watch) hint = t.ended ? null : watch.hint(items.some((i) => i.testId === TAKEOVER_ID && !i.disabled));
   else if (t.running) hint = 'Tore kommen von selbst.';
   return (
     <main class="page spieltag spielseite" data-testid="spielseite">

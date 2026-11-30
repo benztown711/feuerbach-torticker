@@ -1,9 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LiveGameSnapshot } from '../../src/domain/live-snapshot';
 import type { Game, LiveSpieltag } from '../../src/domain/types';
 import type { OpenedMessage } from '../../src/platform/live-open';
 import type { RelayTarget, SubscribeOptions } from '../../src/platform/relay';
-import { shareStartWatch, watchGame, watchLive, watchSpieltag } from '../../src/platform/live-watch';
+import { forgetStartWatch, shareStartWatch, watchGame, watchLive, watchSpieltag } from '../../src/platform/live-watch';
 
 const T0 = Date.UTC(2026, 10, 7, 9, 0, 0);
 const live = {
@@ -223,6 +223,8 @@ function startDeps() {
 }
 
 describe('028 US1-S11 S12 S13 FR-C09 FR-C10 Empfänger des Starts', () => {
+  beforeEach(() => forgetStartWatch());
+
   const other = { ...live, topic: 'zzzzzzzzzzzzzzzzzzzzzz' } as LiveSpieltag;
 
   it('FR-C10 ohne shareStartWatch gibt es keine Verbindung', () => {
@@ -246,15 +248,29 @@ describe('028 US1-S11 S12 S13 FR-C09 FR-C10 Empfänger des Starts', () => {
     expect(f.conns[0]!.stop).toHaveBeenCalledTimes(1);
   });
 
-  it('nach dem Stopp beginnt der nächste Nutzer mit einem neuen Empfänger ohne die Erinnerung "schon empfangen"', async () => {
+  it('FR-C09 nach dem Stopp (App im Hintergrund) bleibt die Tafel mit "Keine Verbindung · Stand von …" stehen, auch ohne Netz', async () => {
     const f = startDeps();
     const a = shareStartWatch(live, f.deps);
     await f.hello();
     await f.send(snap());
     expect(a.view([])?.board.kind).toBe('single');
+    // Seite versteckt: der letzte Nutzer gibt den Empfänger frei
     a.stop();
+    // wieder sichtbar, ohne Netz: neuer Empfänger, der nie "live" wird
     const b = shareStartWatch(live, f.deps);
     expect(f.conns).toHaveLength(2);
+    f.state('offline');
+    const v = b.view([]);
+    expect(v).not.toBeNull();
+    expect(v).toMatchObject({ offline: true, liveAt: T0 + 2 * 60_000 });
+    b.stop();
+  });
+
+  it('ein neuer Empfänger ohne frühere Verbindung bleibt bei null (anderer Live-Spieltag, Neuladen)', () => {
+    const f = startDeps();
+    const a = shareStartWatch(live, f.deps);
+    a.stop();
+    const b = shareStartWatch(live, f.deps);
     expect(b.view([])).toBeNull();
     b.stop();
   });

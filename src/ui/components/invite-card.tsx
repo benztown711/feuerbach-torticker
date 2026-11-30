@@ -1,5 +1,5 @@
 import type { ComponentType } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { LiveSpieltag } from '../../domain/types';
 import { viewerLinkUrl } from '../../platform/live-setup';
 
@@ -32,10 +32,17 @@ export function InviteCard({
 }) {
   const [Sheet, setSheet] = useState<ComponentType<SheetProps> | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
-  const close = (): void => {
-    setSheet(null);
-    opener.current?.focus();
-  };
+  const close = (): void => setSheet(null);
+  // Der Fokus kehrt erst zum Knopf zurück, wenn das Blatt aus dem Dokument ist: davor holt ihn WebKit beim Entfernen
+  // des Blatts (Dialog mit `tabIndex`) wieder weg.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (Sheet) wasOpen.current = true;
+    else if (wasOpen.current) {
+      wasOpen.current = false;
+      opener.current?.focus();
+    }
+  }, [Sheet]);
 
   const open = (): void => {
     void import('./qr-sheet')

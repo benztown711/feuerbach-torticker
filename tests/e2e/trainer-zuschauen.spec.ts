@@ -394,6 +394,8 @@ test('028 US2-S10 FR-C17 ohne Verbindung ist "Spiel übernehmen" nicht wählbar,
   await expect(b.getByTestId('spieltag-status')).toHaveText(
     /^Keine Verbindung · Stand von \d\d:\d\d Uhr\. Aktualisiert sich von selbst\.$/,
   );
+  // Ohne Netz ist das Übernehmen gesperrt: der Satz verspricht es nicht (nur "Du schaust zu.")
+  await expect(b.getByTestId('spielseite-hinweis')).toHaveText('Du schaust zu.');
   await menu(b).click();
   await expect(takeover(b)).toBeDisabled();
   await expect(detail(b)).toHaveText('Keine Verbindung. Übernehmen geht erst wieder mit Verbindung.');

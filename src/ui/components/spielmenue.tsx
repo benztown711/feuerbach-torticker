@@ -1,7 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { useDialogFocus } from './dialog-focus';
-import { Sheet } from './sheet';
 
 /**
  * Spec 026 FR-W34: Spielmenü "…" oben rechts auf der Spielseite. 026 liefert "Spiel übernehmen" (Eltern), Spec 028
@@ -17,13 +16,33 @@ export interface SpielmenueItem {
   testId?: string;
 }
 
-/** Das Blatt ist ein Dialog mit Fokus; er gilt nur, solange das Blatt offen ist (eigene Komponente). */
+/**
+ * Das Blatt ist ein Dialog mit Fokus (Spec 028 US2-S17) und "Schließen" ist 64 pt hoch (FR-C15). Eigenes Markup statt
+ * `Sheet`, damit der Einstieg (Bundle-Budget) unverändert bleibt.
+ */
 function MenuSheet({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) {
   const dialog = useDialogFocus();
   return (
-    <Sheet title={title} testId="spielmenue-sheet" onClose={onClose} dialogRef={dialog} tall>
-      {children}
-    </Sheet>
+    <div class="overlay overlay--bottom">
+      <div class="overlay__backdrop" onClick={onClose} />
+      <div
+        class="sheet"
+        ref={dialog}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="spielmenue-sheet-title"
+        data-testid="spielmenue-sheet"
+      >
+        <h2 id="spielmenue-sheet-title" class="sheet__title">
+          {title}
+        </h2>
+        {children}
+        <button type="button" class="btn btn--quiet btn--tall" onClick={onClose}>
+          Schließen
+        </button>
+      </div>
+    </div>
   );
 }
 
