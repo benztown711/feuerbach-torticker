@@ -304,8 +304,8 @@ test('025 US1-S12 abgelöstes Eltern-Handy: kein Band, sondern "Nur noch lokal e
   await paulTicks(p);
   await settle(a);
   await openTakeover(a);
-  await a.getByTestId('ticker-name-input').fill('Anna');
-  await a.getByTestId('ticker-name-ok').click();
+  // Spec 027 US6-S3: ohne gemerkten Namen fragt die Rückfrage ihn mit ab
+  await a.getByTestId('ticker-takeover-name').fill('Anna');
   await a.getByTestId('ticker-takeover-yes').click();
   await expect(a.getByTestId('btn-goal-own')).toBeVisible();
   await settle(a);
