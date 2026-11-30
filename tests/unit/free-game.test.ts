@@ -109,7 +109,15 @@ describe('027 US2 startSheetCase', () => {
 });
 
 describe('027 US5 foreignStart', () => {
-  const base = { team: 'E1', gameId: 'p1', me: 'Paul', startedAt: NOW, serverNow: NOW + 3000, anyGame: false, timeZone: TZ };
+  const base = {
+    team: 'E1',
+    gameId: 'p1',
+    me: 'Paul',
+    startedAt: NOW,
+    serverNow: NOW + 3000,
+    anyGame: false,
+    timeZone: TZ,
+  };
   it('027 US5-S2 gleiche Kennung mit fremdem Ticker: das andere Handy hat gewonnen', () => {
     const anna = entry(snap({ sentAt: NOW + 500 }));
     expect(foreignStart({ ...base, board: board(anna) })).toBe(anna);

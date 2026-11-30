@@ -1,0 +1,133 @@
+/*
+ * Spec 027 US1, US2: Tickern-Blatt und freie Spielseite ("Noch niemand tickert"). Nur in nachgeladenen Teilen
+ * (Bundle-Budget, research.md R-T7). Farben nur über Tokens; Hauptknöpfe rot-tief mit on-rot (design/README.md).
+ */
+
+.ticker-start {
+  gap: var(--space-2);
+}
+
+.ticker-start:focus {
+  outline: none;
+}
+
+.ticker-start__title,
+.free-game__title,
+.free-game__text,
+.ticker-start__squad,
+.ticker-start__label {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+
+.ticker-start__form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ticker-start__label {
+  color: var(--color-ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.ticker-start__field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ticker-start__input {
+  width: 100%;
+  min-height: 56px;
+  padding-right: 88px;
+}
+
+.ticker-start__saved {
+  position: absolute;
+  right: var(--space-2);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-tonal);
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.ticker-start__net {
+  margin: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-rot-hell);
+  color: var(--color-ink);
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.ticker-start__squad {
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.ticker-start__go,
+.free-game__tick {
+  width: 100%;
+  min-height: 64px;
+  border-color: var(--color-rot-tief);
+  background: var(--color-rot-tief);
+  color: var(--color-on-rot);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.ticker-start .btn--quiet {
+  width: 100%;
+}
+
+/* ---------- Freie Spielseite (US1): Block scrollt, Hauptknopf steht unten fest ---------- */
+
+.free-game {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+}
+
+.free-game__title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.free-game__text {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.spielseite--frei {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: 0;
+}
+
+.free-game__bar {
+  position: sticky;
+  margin-top: auto;
+  bottom: 0;
+  z-index: 2;
+  padding: var(--space-2) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  background: var(--color-surface);
+}

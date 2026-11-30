@@ -2,17 +2,17 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { allowedTeams } from '../../domain/live-parent';
 import { parseLinkPath } from '../../domain/live-link';
 import { shortTeamName } from '../../domain/team-name';
-import type { BoardEntry } from '../../domain/live-board';
 import type { Schema, Venue } from '../../domain/types';
 import { newReceiver, type ReceiverState } from '../../platform/live-receiver';
-import { busyWith, canTick, saveTickerName, startGame, takeOver, tickerName } from '../../platform/parent-ticker';
-import { BusySheet, NameSheet } from '../components/ticker-sheets';
-import { tickerLine } from '../../domain/live-parent';
+import { canTick } from '../../platform/parent-ticker';
 import { navigate } from '../router';
+import { useTickerStart } from './spieltag/use-ticker-start';
 
 /**
  * Spec 024 US3: "Neues Spiel" in der Eltern-Fassung (Nachholspiel ohne Spielplan). Nur Mannschaften, für die Eltern
- * tickern dürfen; ohne Spielplan und ohne "Live aufs Dashboard" (immer live).
+ * tickern dürfen; ohne Spielplan und ohne "Live aufs Dashboard" (immer live). Spec 027 US2-S11, FR-T14: ohne
+ * Namensfrage vorab; "Weiter zum Anpfiff" öffnet das Tickern-Blatt (Name, "tickert bereits" mit "Trotzdem neues
+ * Spiel", Schutz vor Doppelstart).
  */
 
 const SCHEMAS: Schema[] = [
@@ -38,8 +38,7 @@ export function ParentNewScreen({ data }: { data: string }) {
       receiver.stop();
     };
   }, [receiver]);
-  const [name, setName] = useState<string | null>(null);
-  useEffect(() => void tickerName().then(setName), []);
+  const start = useTickerStart({ view, state, parentPath: back });
   const board = state?.board;
   const teams = board ? allowedTeams(board.config).filter((t) => canTick(board, t)) : [];
   const [team, setTeam] = useState<string | null>(null);
@@ -48,9 +47,6 @@ export function ParentNewScreen({ data }: { data: string }) {
   const [venue, setVenue] = useState<Venue>('home');
   const [schema, setSchema] = useState<Schema>(SCHEMAS[1]!);
   const [late, setLate] = useState(false);
-  const [busy, setBusy] = useState<BoardEntry | null>(null);
-  const [error, setError] = useState('');
-  const [working, setWorking] = useState(false);
 
   if (!view || !receiver || !state || !board) {
     return (
@@ -61,25 +57,9 @@ export function ParentNewScreen({ data }: { data: string }) {
   }
   const detail = (key: string) => (board.config?.m ?? []).find(([k]) => k === key);
   const ready = chosen !== null && opponent.trim() !== '';
-  const go = (id: string): void => navigate(`${back}/spiel/${id}${late ? '/einstieg' : ''}`);
-  const fail = (e: unknown): void => setError(e instanceof Error ? e.message : 'Das hat nicht geklappt.');
-  const create = (): void => {
-    if (!chosen) return;
-    setWorking(true);
-    void startGame(view, board, { team: chosen, opponent, venue, schema }).then(go, (e: unknown) => {
-      setWorking(false);
-      fail(e);
-    });
-  };
-  const submit = async (): Promise<void> => {
-    // Gegen Doppeltipps: ein Anlegen zur Zeit.
-    if (!ready || !chosen || working) return;
-    setError('');
-    setWorking(true);
-    const running = await busyWith(board, chosen, receiver.serverNow());
-    setWorking(false);
-    if (running) setBusy(running);
-    else create();
+  const submit = (): void => {
+    if (!ready || !chosen) return;
+    start.open({ kind: 'self', input: { team: chosen, opponent, venue, schema }, late });
   };
 
   return (
@@ -96,7 +76,7 @@ export function ParentNewScreen({ data }: { data: string }) {
         class="form"
         onSubmit={(e) => {
           e.preventDefault();
-          void submit();
+          submit();
         }}
       >
         <section class="card" aria-labelledby="pn-team">
@@ -195,44 +175,15 @@ export function ParentNewScreen({ data }: { data: string }) {
           </div>
         </section>
         <div class="form__bar">
-          {error && (
-            <p class="field__error" role="status">
-              {error}
-            </p>
-          )}
           <p class="field__help" data-testid="parent-go-help">
-            Das Spiel steht gleich live im Spieltag{name ? `, als ${name}` : ''}.
+            Das Spiel steht gleich live im Spieltag.
           </p>
-          <button
-            type="submit"
-            class="btn btn--primary btn--large"
-            data-testid="parent-go"
-            disabled={!ready || working}
-          >
+          <button type="submit" class="btn btn--primary btn--large" data-testid="parent-go" disabled={!ready}>
             Weiter zum Anpfiff
           </button>
         </div>
       </form>
-      {name === '' && (
-        <NameSheet
-          initial=""
-          onCancel={() => navigate(back)}
-          onDone={(n) => void saveTickerName(n).then(setName, fail)}
-        />
-      )}
-      {busy && (
-        <BusySheet
-          line={tickerLine({ name: busy.snap.by ?? null, trainer: busy.snap.tr === 1 }, { own: false, ended: false })}
-          onWatch={() => navigate(back)}
-          onTake={() =>
-            void takeOver(view, board, busy, state.skew).then((id) => navigate(`${back}/spiel/${id}`), fail)
-          }
-          onNew={() => {
-            setBusy(null);
-            create();
-          }}
-        />
-      )}
+      {start.node}
     </main>
   );
 }

@@ -1,11 +1,11 @@
-import { useState } from 'preact/hooks';
 import { checkTickerName, MAX_TICKER_NAME, type TickerLine } from '../../domain/live-parent';
 import { cardSubtitle, cardTitle } from '../../domain/takeover-text';
 import { Tagged } from './tagged';
 
 /**
- * Spec 024: Blätter, mit denen Eltern das Tickern starten (Name, Bestätigung, Übernehmen, schon getickert). Teil des
- * nachgeladenen Dashboards (Bundle-Budget).
+ * Spec 024: Rückfrage vor dem Übernehmen und hervorgehobener Ticker-Name. Den Start übernimmt seit Spec 027 das
+ * Tickern-Blatt (`ticker-start-sheet.tsx`); "Wie heißt du?", "Du tickerst … als …" und "Übernehmen" im Blatt
+ * "tickert bereits" entfallen (FR-T07, FR-T43). Teil des nachgeladenen Spieltags (Bundle-Budget).
  */
 
 /** FR-E06: "Paul tickert bereits" mit hervorgehobenem Namen. */
@@ -41,93 +41,6 @@ function Dialog({
   );
 }
 
-/** US1-S2: "Wie heißt du?" (Pflicht, 2 bis 20 Zeichen). */
-export function NameSheet({
-  initial,
-  onDone,
-  onCancel,
-}: {
-  initial: string;
-  onDone: (name: string) => void;
-  onCancel: () => void;
-}) {
-  const [value, setValue] = useState(initial);
-  const check = checkTickerName(value);
-  const submit = (e: Event): void => {
-    e.preventDefault();
-    if (check.ok) onDone(check.name);
-  };
-  return (
-    <Dialog testId="ticker-name-sheet" title="Wie heißt du?">
-      <p class="sheet__subtitle">Die anderen sehen, dass du tickerst.</p>
-      <form class="ticker-form" onSubmit={submit}>
-        <label class="field__label t-label" for="ticker-name">
-          VORNAME
-        </label>
-        <input
-          id="ticker-name"
-          class="input"
-          data-testid="ticker-name-input"
-          value={value}
-          maxLength={MAX_TICKER_NAME}
-          autocomplete="given-name"
-          placeholder="z. B. Paul"
-          onInput={(e) => setValue(e.currentTarget.value)}
-          autoFocus
-        />
-        <p class="field__help">Nur dein Vorname, kein Kindername. Er bleibt auf diesem Handy gespeichert.</p>
-        <button type="submit" class="btn btn--primary btn--tall" data-testid="ticker-name-ok" disabled={!check.ok}>
-          Weiter
-        </button>
-      </form>
-      <button type="button" class="btn btn--quiet" data-testid="ticker-name-cancel" onClick={onCancel}>
-        Abbrechen
-      </button>
-    </Dialog>
-  );
-}
-
-/** US1-S3: "Du tickerst E2 gegen TSV Musterstadt als Paul." */
-export function ConfirmSheet({
-  team,
-  opponent,
-  name,
-  onGo,
-  onRename,
-  onCancel,
-}: {
-  team: string;
-  opponent: string;
-  name: string;
-  onGo: () => void;
-  onRename: () => void;
-  onCancel: () => void;
-}) {
-  return (
-    <Dialog
-      testId="ticker-confirm"
-      title={
-        <>
-          Du tickerst {team} gegen {opponent} als <span class="ticker-tag">{name}</span>.
-        </>
-      }
-    >
-      <p class="sheet__subtitle">Alle mit dem Link sehen auf der Karte „{name} tickert bereits“.</p>
-      <button type="button" class="btn btn--primary btn--tall" data-testid="ticker-go" onClick={onGo}>
-        Los geht's
-      </button>
-      <div class="ticker-row">
-        <button type="button" class="btn btn--secondary" data-testid="ticker-rename" onClick={onRename}>
-          Name ändern
-        </button>
-        <button type="button" class="btn btn--quiet" data-testid="ticker-cancel" onClick={onCancel}>
-          Abbrechen
-        </button>
-      </div>
-    </Dialog>
-  );
-}
-
 /** US2-S3, US2-S8: Rückfrage vor dem Übernehmen; Wortlaut nach Spec 025 FR-F35 Zeile 2. */
 export function TakeoverSheet({
   who,
@@ -135,6 +48,7 @@ export function TakeoverSheet({
   staleMinutes,
   me,
   team,
+  askName,
   onYes,
   onNo,
 }: {
@@ -147,62 +61,46 @@ export function TakeoverSheet({
   me: string;
   /** Kurzform der Mannschaft ("E2"). */
   team: string;
+  /** Spec 027 US6-S3, FR-T43: ohne gemerkten Namen fragt die Rückfrage den Vornamen mit ab. */
+  askName?: (name: string) => void;
   onYes: () => void;
   onNo: () => void;
 }) {
+  const ok = !askName || checkTickerName(me).ok;
   return (
     <Dialog testId="ticker-takeover" title={<Tagged parts={cardTitle(who, state, staleMinutes)} />}>
       <p class="sheet__subtitle">
-        <Tagged parts={cardSubtitle(who, me, team)} />
+        <Tagged parts={cardSubtitle(who, me.trim() || '…', team)} />
       </p>
-      <button type="button" class="btn btn--primary btn--tall" data-testid="ticker-takeover-yes" onClick={onYes}>
+      {askName && (
+        <div class="ticker-form">
+          <label class="field__label" for="ticker-takeover-name">
+            Dein Vorname (sehen alle, nicht den deines Kindes)
+          </label>
+          <input
+            id="ticker-takeover-name"
+            class="input"
+            data-testid="ticker-takeover-name"
+            value={me}
+            maxLength={MAX_TICKER_NAME}
+            autocomplete="given-name"
+            placeholder="z. B. Paul"
+            onInput={(e) => askName(e.currentTarget.value)}
+          />
+        </div>
+      )}
+      <button
+        type="button"
+        class="btn btn--primary btn--tall"
+        data-testid="ticker-takeover-yes"
+        disabled={!ok}
+        onClick={onYes}
+      >
         Übernehmen
       </button>
       <button type="button" class="btn btn--quiet" data-testid="ticker-takeover-no" onClick={onNo}>
         Abbrechen
       </button>
-    </Dialog>
-  );
-}
-
-/** US2-S6, US3-S3: Die Mannschaft wird schon getickert. */
-export function BusySheet({
-  line,
-  onWatch,
-  onTake,
-  onNew,
-}: {
-  line: TickerLine | null;
-  onWatch: () => void;
-  onTake: () => void;
-  /** Nur bei "Spiel fehlt?": weiteres Spiel derselben Mannschaft (Turniertag). */
-  onNew?: () => void;
-}) {
-  return (
-    <Dialog
-      testId="ticker-busy"
-      title={
-        line ? (
-          <>
-            <span class="ticker-tag">{line.tag}</span> tickert bereits.
-          </>
-        ) : (
-          'Dieses Spiel wird schon getickert.'
-        )
-      }
-    >
-      <p class="sheet__subtitle">Meist reicht Zuschauen.</p>
-      <button type="button" class="btn btn--primary btn--tall" data-testid="ticker-busy-watch" onClick={onWatch}>
-        Zuschauen
-      </button>
-      <button type="button" class="btn btn--secondary" data-testid="ticker-busy-take" onClick={onTake}>
-        Übernehmen
-      </button>
-      {onNew && (
-        <button type="button" class="btn btn--quiet" data-testid="ticker-busy-new" onClick={onNew}>
-          Trotzdem neues Spiel
-        </button>
-      )}
     </Dialog>
   );
 }

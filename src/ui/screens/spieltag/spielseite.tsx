@@ -1,15 +1,20 @@
 import type { ReceiverState } from '../../../platform/live-receiver';
+import { freeGameState, freeMark } from '../../../domain/free-game';
+import { parentAllowed } from '../../../domain/live-parent';
 import { spielRef } from '../../../domain/spieltag';
+import { canTick } from '../../../platform/parent-ticker';
 import { tafelOf, torliste } from '../../../domain/tafel';
 import { Spielmenue } from '../../components/spielmenue';
 import { Tafel } from '../../components/tafel';
 import { SpieltagStatus } from './eltern-spieltag';
+import { FreeGameBlock, FreeGameTick } from './free-game';
 import type { useTicker } from './use-ticker';
 
 /**
  * Spec 026 US2, FR-W17 bis FR-W20, FR-W34: Spielseite "Alle Tore" mit "‹ Spieltag", Tafel, Zeile "<Name> tickert"
  * und Torliste neueste zuerst; Spielmenü "…" nur für Eltern mit Recht bei einem laufenden fremden Spiel.
- * Spec 027 (A-04): Die Adresse kann auch ein Planspiel nennen, das noch niemand angelegt hat.
+ * Spec 027 (A-04): Die Adresse kann auch ein Planspiel nennen, das noch niemand angelegt hat; ist es frei, stehen
+ * "Noch niemand tickert" und der Hauptknopf "Ich tickere dieses Spiel" darunter (US1, FR-T01 bis FR-T05).
  */
 
 type Ticker = ReturnType<typeof useTicker>;
@@ -59,8 +64,16 @@ export function Spielseite({
     );
   }
   if (ref.kind === 'plan') {
+    const board = state.board;
+    const free = freeGameState({
+      plan: ref.entry,
+      serverNow,
+      trainer: ticker.trainer,
+      allowed: parentAllowed(board.config, team),
+      online: state.relay === 'live' && canTick(board, team),
+    });
     return (
-      <main class="page spieltag spielseite" data-testid="spielseite">
+      <main class={`page spieltag spielseite${free === 'free' ? ' spielseite--frei' : ''}`} data-testid="spielseite">
         <header class="spielseite__top">
           <h1 class="visually-hidden">Alle Tore</h1>
           <Back onBack={onBack} />
@@ -71,14 +84,19 @@ export function Spielseite({
             home={ref.home}
             away={ref.away}
             score={null}
-            mark={{ kind: 'begins', text: ref.mark }}
+            mark={{ kind: 'begins', text: freeMark(ref.entry, serverNow) }}
             team={team}
             gameId={ref.entry.id}
           />
-          <p class="torliste__leer" data-testid="torliste-leer">
-            Noch keine Tore.
-          </p>
+          {free === 'none' ? (
+            <p class="torliste__leer" data-testid="torliste-leer">
+              Noch keine Tore.
+            </p>
+          ) : (
+            <FreeGameBlock state={free} team={team} />
+          )}
         </div>
+        {free === 'free' && <FreeGameTick onTick={() => ticker.startPlan(ref.entry)} />}
       </main>
     );
   }
