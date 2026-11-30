@@ -1,14 +1,6 @@
 import { expect, test } from './fixtures';
 import { asPath, liveSnap, openTrainerSection, openViewer, sendAs, sendPlan } from './live-helpers';
-import {
-  inView,
-  noHorizontalScroll,
-  parentTrainer,
-  planGame,
-  settle,
-  spieltag,
-  zoom200,
-} from './spieltag-helpers';
+import { inView, noHorizontalScroll, parentTrainer, planGame, settle, spieltag, zoom200 } from './spieltag-helpers';
 import {
   bg,
   expectTouchTarget,

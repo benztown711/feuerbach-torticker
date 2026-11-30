@@ -63,6 +63,8 @@ export function useTickerStart(o: {
   const [own, setOwn] = useState<string[]>([]);
   const [starting, setStarting] = useState(false);
   const [lost, setLost] = useState<BoardEntry | null>(null);
+  /** Spec 024 US3-S3: "Trotzdem neues Spiel" (weiteres Spiel derselben Mannschaft, Turniertag). */
+  const [force, setForce] = useState(false);
   const [error, setError] = useState('');
   const working = useRef(false);
   const stateRef = useRef(o.state);
@@ -88,6 +90,7 @@ export function useTickerStart(o: {
     setSquad(board ? viewerPlayers(board.squads, team).length : 0);
     setName(saved);
     setLost(null);
+    setForce(false);
     setError('');
     setStarting(false);
     setTarget(t);
@@ -130,7 +133,7 @@ export function useTickerStart(o: {
       step();
     });
 
-  const go = (force = false): void => {
+  const go = (): void => {
     const t = target;
     const s = stateRef.current;
     if (working.current || !t || !s || !o.view) return;
@@ -175,7 +178,7 @@ export function useTickerStart(o: {
         if (ref.state.group === 'finished') gone = true;
         else if (!own.includes(ref.entry.snap.gameId)) busy = ref.entry;
       }
-    } else if (!busy && target.kind === 'self') busy = runningElsewhere(board, team, own, serverNow);
+    } else if (!busy && !force && target.kind === 'self') busy = runningElsewhere(board, team, own, serverNow);
     const kase = startSheetCase({
       starting,
       gone,
@@ -200,7 +203,7 @@ export function useTickerStart(o: {
         onGo={() => go()}
         onCancel={close}
         onWatch={() => (target.kind === 'self' ? navigate(o.parentPath) : close())}
-        onNew={target.kind === 'self' && !lost ? () => go(true) : undefined}
+        onNew={target.kind === 'self' && !lost ? () => setForce(true) : undefined}
       />
     );
   }

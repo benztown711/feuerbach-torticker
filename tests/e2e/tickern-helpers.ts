@@ -1,6 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect } from './fixtures';
-import { decodeMessage } from './live-helpers';
+import { expect, type Recorded } from './fixtures';
+import { seedRoster } from './helpers';
+import { decodeMessage, openTrainerSection, type LiveLinks } from './live-helpers';
+import { ROSTER } from './paket-helpers';
+import { setupPlan, sync } from './plan-helpers';
 import type { FakeRelay } from './relay';
 import { settle } from './spieltag-helpers';
 
@@ -25,6 +28,63 @@ export async function latestState(relay: FakeRelay, viewer: string): Promise<Sta
   }
   return last;
 }
+
+/** Zwölf Kinder (Spec 027 FR-T25, Blatt "Kader E1 ist da (12)"), fiktive Namen. */
+export const ROSTER12 = [
+  '7 Max',
+  '9 Ben',
+  '10 Tom',
+  '11 Leo',
+  '14 Maxi',
+  '4 Paul',
+  '3 Finn',
+  '5 Jonas',
+  '6 Noah',
+  '8 Elias',
+  '12 Luca',
+  '13 Emil',
+].join('\n');
+
+/**
+ * Trainer-Handy mit Live-Spieltag E1/E2 und Eltern-Paket wie `parentTrainer` (026); wahlweise anderer Kader oder ohne
+ * geteilten Kader ("Ohne Kader teilen", US2-S6).
+ */
+export async function tickerTrainer(
+  page: Page,
+  recorded: () => Promise<Recorded>,
+  relay: FakeRelay,
+  o: { roster?: string; squads?: boolean } = {},
+): Promise<LiveLinks> {
+  const links = await setupPlan(page, recorded, relay, ['E1', 'E2']);
+  await seedRoster(page, o.roster ?? ROSTER);
+  await page.goto('./#/live-spieltag');
+  await openTrainerSection(page);
+  await page.getByTestId('btn-share-trainer').click();
+  await page.getByTestId(o.squads === false ? 'squad-share-no' : 'squad-share-yes').click();
+  await expect(page.getByTestId('squad-share-sheet')).toBeHidden();
+  await sync(page);
+  await page.goto('./#/live-spieltag');
+  await page.clock.runFor(20_000);
+  return links;
+}
+
+/** Spiele in der Datenbank des Handys (US5-S1: genau ein Spiel). */
+export const localGames = (p: Page): Promise<number> =>
+  p.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const open = indexedDB.open('torticker');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const req = open.result.transaction('games').objectStore('games').count();
+          req.onsuccess = () => {
+            open.result.close();
+            resolve(req.result);
+          };
+          req.onerror = () => reject(req.error);
+        };
+      }),
+  );
 
 /** Alle Live-Stände eines Spiels in der Reihenfolge beim Dienst. */
 export async function statesOf(relay: FakeRelay, viewer: string): Promise<State[]> {
