@@ -658,7 +658,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Warum steht „Nur auf diesem Handy“ in meinem Spiel?',
     answer:
-      'Das Spiel geht nicht an den Live-Spieltag, Eltern sehen es nicht. Steht unter der Kopfzeile das Band „Nur auf diesem Handy.“, sendet dieses Handy das Spiel nicht: Es kennt keinen Link (auch die App vom Home-Bildschirm hat einen eigenen Speicher) oder die Mannschaft gehört nicht zum Live-Spieltag. Jedes Tor trägt „nur hier“. Die kleine Kennzeichnung „Nur auf diesem Handy“ heißt: „Nur auf diesem Handy lassen“, „Nicht live senden“ oder „Live aufs Dashboard“ aus war gewählt. Das gilt nur für dieses eine Spiel.',
+      'Das Spiel geht nicht an den Spieltag, Eltern sehen es nicht. Steht unter der Kopfzeile das Band „Nur auf diesem Handy.“, sendet dieses Handy das Spiel nicht: Es kennt keinen Link (auch die App vom Home-Bildschirm hat einen eigenen Speicher) oder die Mannschaft gehört nicht zum Live-Spieltag. Jedes Tor trägt „nur hier“. Die kleine Kennzeichnung „Nur auf diesem Handy“ heißt: „Nur auf diesem Handy lassen“, „Nicht live senden“, „Nur hier erfassen (nicht live)“ oder „Live aufs Dashboard“ aus war gewählt. Das gilt nur für dieses eine Spiel.',
     steps: [
       'Eltern: im Band auf „Eltern-Link einfügen“ tippen, den Link für Eltern aus der WhatsApp-Gruppe einfügen und „Live schalten“; Stand, Uhr und Tore bleiben.',
       'Trainer mit gekoppeltem Handy: im Band auf „Live-Link für Eltern“ tippen; fehlt die Mannschaft, kommt sie dazu.',
@@ -683,7 +683,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
       '„Live schalten“ tippen. Die Statuszeile zeigt dann „Gesendet“ und „Im Spieltag sichtbar“.',
     ],
     keywords:
-      'eltern-link einfügen live schalten nachträglich lokales spiel nur auf diesem handy whatsapp elterngruppe link kopieren spieltag erkannt mannschaft vorname zuschauen trotzdem link gilt nicht mehr kein netz noch einmal prüfen home bildschirm',
+      'eltern-link einfügen live schalten nachträglich lokales spiel nur auf diesem handy whatsapp elterngruppe link kopieren spieltag erkannt mannschaft vorname trotzdem live schalten link gilt nicht mehr kein netz noch einmal prüfen home bildschirm',
     sources: ['025 US5'],
     related: ['nur-auf-diesem-handy', 'ticker-status', 'eltern-home'],
   },

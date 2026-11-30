@@ -187,6 +187,10 @@ describe('006 FR-L06 FR-L10 Live-Stand bauen (contracts/live-message.md)', () =>
     expect([priv.live, priv.livePrivate]).toEqual([false, true]);
     expect(setLive(priv, false).livePrivate).toBe(true);
     expect('livePrivate' in setLive(priv, true)).toBe(false);
+    // Spec 025 FR-F06: "Live senden" (gekoppelt) nimmt "Nur auf diesem Handy lassen" zurück
+    const only = { ...game(), localOnly: true as const };
+    expect('localOnly' in setLive(only, true)).toBe(false);
+    expect(setLive(only, false).localOnly).toBe(true);
   });
 });
 

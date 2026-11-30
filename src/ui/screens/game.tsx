@@ -554,9 +554,15 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   });
   /** FR-F03: Knopf im Band, ohne Trainer-Kopplung "Eltern-Link einfügen", sonst "Live-Link für Eltern". */
   const bandTap = (): void => {
-    if (!settings?.live) setLinkSheet(true);
-    else if (quick) quick.quickTap(quickHost(settings));
+    // Fehlt der nachgeladene Teil (kein Precache, kein Netz), führt der Knopf zur Hilfe statt ins Leere.
+    if (!settings?.live) {
+      if (tickerUi) setLinkSheet(true);
+      else navigate('/hilfe/eltern-link-einfuegen');
+    } else if (quick) quick.quickTap(quickHost(settings));
+    else navigate('/hilfe/nur-auf-diesem-handy');
   };
+  /** FR-L09, Spec 025 FR-F06: "Nicht live senden" bzw. "Nur auf diesem Handy lassen" gewählt. */
+  const liveOff = game.live === false || game.localOnly === true;
   const showShareResult = (r: string): void =>
     showMsg(r === 'copied' ? 'Text in die Zwischenablage kopiert.' : r === 'failed' ? 'Teilen nicht möglich.' : '');
 
@@ -1306,14 +1312,14 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
           {ownKey !== null && !(game.liveHandedOver && game.live === false) && !parentPath && (
             <button
               type="button"
-              class={game.live === false ? 'btn btn--secondary' : 'btn btn--secondary live__action--danger'}
+              class={liveOff ? 'btn btn--secondary' : 'btn btn--secondary live__action--danger'}
               data-testid="menu-live-toggle"
               onClick={() => {
                 setMenu(false);
-                update(setLive(game, game.live === false));
+                update(setLive(game, liveOff));
               }}
             >
-              {game.live === false ? 'Live senden' : 'Nicht live senden'}
+              {liveOff ? 'Live senden' : 'Nicht live senden'}
             </button>
           )}
         </Sheet>

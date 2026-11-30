@@ -2,7 +2,16 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test, type Recorded } from './fixtures';
 import { MIN, confirmYes, forward, readStored, seedRoster } from './helpers';
-import { liveSnap, openTrainerSection, openViewer, otherViewerLink, sendAs, type LiveLinks } from './live-helpers';
+import {
+  liveSnap,
+  liveStates,
+  openTrainerSection,
+  openViewer,
+  otherViewerLink,
+  pasteLink,
+  sendAs,
+  type LiveLinks,
+} from './live-helpers';
 import { setupPlan } from './plan-helpers';
 import type { FakeRelay } from './relay';
 import { tafel } from './spieltag-helpers';
@@ -369,6 +378,38 @@ test('025 US1-S10 US1-S11 Spielmenü "Eltern-Link einfügen" nimmt es zurück; d
   await expect(q.getByTestId('btn-kickoff')).toBeVisible();
   await expect(band(q)).toBeVisible();
   await expect(q.getByTestId('local-tag')).toHaveCount(0);
+});
+
+test('025 FR-F06 danach gekoppelt: „Live senden“ nimmt „Nur auf diesem Handy lassen“ zurück, vorher wird nichts gesendet', async ({
+  page,
+  recorded,
+  relay,
+  newDevice,
+}) => {
+  const links = await trainer(page, recorded, relay);
+  const p = await phone(newDevice, relay);
+  await localOneNil(p);
+  const id = gameIdOf(p);
+  await band(p).getByTestId('local-band-action').click();
+  await btn(p, 'local').click();
+  await expect(p.getByTestId('local-tag')).toBeVisible();
+  // Trainer-Kopplung (Spec 006 FR-L03): das Spiel bleibt bewusst lokal, der Sender sendet es nicht
+  await pasteLink(p, links.trainer);
+  await p.goto(`./#/spiel/${id}`);
+  await expect(p.getByTestId('local-tag')).toBeVisible();
+  await settle(p);
+  const sent = (await liveStates(relay, links.viewer)).filter((x) => x.gameId === id);
+  expect(sent).toHaveLength(0);
+  await p.getByTestId('btn-menu').click();
+  await expect(p.getByTestId('menu-eltern-link')).toHaveCount(0);
+  const toggle = p.getByTestId('menu-live-toggle');
+  await expect(toggle).toHaveText('Live senden');
+  await toggle.click();
+  await expect(p.getByTestId('local-tag')).toHaveCount(0);
+  await settle(p);
+  await settle(p);
+  await expect(line1(p)).toHaveText('Im Spieltag sichtbar: 1:0');
+  expect((await storedGames(p))[0]!.localOnly).toBeUndefined();
 });
 
 test('025 US5-S9 US5-S10 kein Link, Trainer-Link, Kader-Liste: eigene Meldung, Einfügefeld, nichts ändert sich', async ({

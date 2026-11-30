@@ -437,4 +437,10 @@ test('025 US1-S1 Der nachgeladene Teil lädt nicht: das Band steht trotzdem (nie
   await page.getByTestId('btn-goal-own').click();
   await expect(page.getByTestId('undo-bar')).toContainText('Tor Feuerbach, 1:0. Nur auf diesem Handy.');
   await expect(band(page)).toBeVisible();
+  // der Knopf führt dann zur Hilfe statt ins Leere (Review #118)
+  await b.getByTestId('local-band-action').click();
+  await expect(page).toHaveURL(/#\/hilfe\/eltern-link-einfuegen$/);
+  await expect(
+    page.getByRole('heading', { name: 'Wie schalte ich ein Spiel live, das nur auf meinem Handy läuft?' }),
+  ).toBeVisible();
 });
