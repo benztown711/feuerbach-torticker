@@ -199,7 +199,9 @@ test('024 US2-S1 US2-S2 US2-S3 US2-S4 US2-S5 026 US2-S12 Anna übernimmt von Pau
 
   // S3: Rückfrage mit Name und Stand
   await expect(a.getByTestId('ticker-takeover')).toContainText('Paul tickert bereits (1:0');
-  await expect(a.getByTestId('ticker-takeover')).toContainText('Paul sieht, dass du übernommen hast.');
+  await expect(a.getByTestId('ticker-takeover')).toContainText(
+    'Bei Paul steht danach „Anna tickert jetzt E2“, von dort kommt nichts mehr.',
+  );
   await a.getByTestId('ticker-takeover-yes').click();
 
   // S4: Spiel mit Stand; ab jetzt sendet Anna

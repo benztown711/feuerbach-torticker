@@ -82,10 +82,13 @@ for (const [w, h] of [
     const picker = page.getByTestId('scorer-picker');
     await expect(picker).toContainText('Wer hat getroffen?');
     await expectGoalsFree(page, picker);
-    // Die Auswahl nimmt den ganzen Bereich unter der Kopfzeile ein; was darunter liegt, ruht unsichtbar.
+    // Die Auswahl nimmt den ganzen Bereich unter der Kopfzeile ein; was darunter liegt, ruht unsichtbar. Spec 025: Ein
+    // Spiel auf einem Handy ohne Kopplung trägt direkt unter der Kopfzeile das Band; die Auswahl beginnt unter ihm.
     const p = await box(picker);
-    const header = await box(page.locator('.game__header'));
-    expect(p.y - (header.y + header.height)).toBeLessThanOrEqual(12);
+    const localBand = page.getByTestId('local-band');
+    await expect(localBand).toBeVisible();
+    const top = await box(localBand);
+    expect(p.y - (top.y + top.height)).toBeLessThanOrEqual(12);
     for (const sel of ['.scoreboard', '.clock', '.controls', '.goal-list'])
       await expect(page.locator(sel)).toBeHidden();
     await expect(page.getByTestId('btn-pause')).toBeHidden();
@@ -112,7 +115,7 @@ test('021 US2-S2 SC-W02 "TOR Gegner" bei offener Auswahl zählt sofort und schli
   await expect(rows(page).first()).toContainText('TSV Musterstadt');
   await expect(rows(page).nth(1).locator('.goal-row__team')).toHaveText('Feuerbach');
   const band = page.getByTestId('undo-bar');
-  await expect(band).toContainText("Tor TSV Musterstadt 12' erfasst");
+  await expect(band).toContainText('Tor TSV Musterstadt, 1:1. Nur auf diesem Handy.');
   await page.getByTestId('btn-undo').click();
   await expect(page.getByTestId('score')).toHaveText('1 : 0');
   await expect(rows(page)).toHaveCount(1);

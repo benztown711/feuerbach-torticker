@@ -631,6 +631,21 @@ export const HELP_ENTRIES: HelpEntry[] = [
     related: ['live-anlegen', 'trainer-link'],
   },
   {
+    id: 'nur-auf-diesem-handy',
+    topic: 'live',
+    title: 'Warum steht „Nur auf diesem Handy“ in meinem Spiel?',
+    answer:
+      'Das Spiel geht nicht an den Live-Spieltag, Eltern sehen es nicht. Steht unter der Kopfzeile das Band „Nur auf diesem Handy.“, sendet dieses Handy das Spiel nicht: Es kennt keinen Link (auch die App vom Home-Bildschirm hat einen eigenen Speicher und kennt den Link aus Safari nicht) oder die Mannschaft gehört nicht zum Live-Spieltag. Jedes Tor trägt „nur hier“. Nur die kleine Kennzeichnung „Nur auf diesem Handy“ heißt: „Nicht live senden“, „Live aufs Dashboard“ aus oder „Nur hier erfassen (nicht live)“ war gewählt; „Live senden“ im Menü „…“ schaltet es wieder ein.',
+    steps: [
+      'Eltern: Link für Eltern aus der WhatsApp-Gruppe in Safari öffnen und dort tickern („Ich tickere dieses Spiel“).',
+      'Trainer: Handy unter „Mehr“, „Live für Eltern“ mit dem Trainer-Link koppeln; fehlt die Mannschaft, im Spiel über „…“, „Teilen“, „Live-Link für Eltern“ hinzufügen.',
+    ],
+    keywords:
+      'nur auf diesem handy lokal nur hier band eltern sehen nicht home bildschirm app link fehlt nicht live senden stille tore',
+    sources: ['025 US1'],
+    related: ['live-senden', 'trainer-link', 'eltern-home'],
+  },
+  {
     id: 'spiel-vorabend',
     topic: 'live',
     title: 'Kann ich das Spiel schon am Vorabend anlegen?',
@@ -666,10 +681,10 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie übernehme ich ein Spiel, das schon ein anderes Handy überträgt?',
     answer:
-      'Tickert ein anderes Handy gerade ein Spiel, steht auf dem Startbildschirm etwa „E2 übernehmen“ mit Stand und Minute, auch bei leerem Akku des anderen Handys. Antippen und „Spiel übernehmen“ bestätigen: Gegner, Uhr und Tore kommen mit, ab dann sendest nur du. Legst du unter „Neues Spiel“ ein Spiel derselben Mannschaft an, fragt die App ebenfalls nach; „Nur hier erfassen (nicht live)“ zählt nur für dich mit. Auch Eltern können über ihren Link einspringen („Paul tickert bereits“); du holst das Spiel genauso zurück.',
+      'Tickert ein anderes Handy gerade ein Spiel, steht auf dem Startbildschirm etwa „E2 übernehmen“ mit Stand und Minute, auch bei leerem Akku des anderen Handys. Antippen: Die Rückfrage nennt, wer tickert („Paul erfasst nur noch für sich“, bei Trainern „Trainer Jonas“, sonst „Ein anderes Handy“). Mit „Spiel übernehmen“ kommen Gegner, Uhr und Tore mit, ab dann sendest nur du. Legst du unter „Neues Spiel“ ein Spiel derselben Mannschaft an, fragt die App ebenfalls nach; „Nur hier erfassen (nicht live)“ zählt nur für dich mit. Auch Eltern können einspringen („Paul tickert bereits“).',
     keywords:
       'übernehmen übergabe doppelt zwei handys trainer wechseln gehen früher warten langsam empfang eltern zurückholen',
-    sources: ['006 US6', '018 US2', '024 US2'],
+    sources: ['006 US6', '018 US2', '024 US2', '025 US6'],
     related: ['live-senden', 'trainer-link', 'spiele-verfolgen'],
   },
   {
@@ -835,9 +850,10 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie sehe ich, ob schon jemand tickert?',
     answer:
-      'Auf der Tafel steht, wer tickert, etwa „Paul tickert · gerade aktualisiert“ oder „Trainer Jonas tickert“; auf deinem Handy „Du tickerst“, nach dem Spiel auf der Seite „Alle Tore“ „Getickert von Paul“. Dann musst du nichts tun. Muss Paul gehen, öffne „Alle Tore“ und tippe oben rechts auf „…“ und „Spiel übernehmen“, auch wenn seit 5 Minuten nichts kam. Nach der Rückfrage tickerst du mit Stand, Uhr und Toren weiter. Startet jemand kurz vor dir, fragt die App „Paul tickert bereits.“',
-    keywords: 'wer tickert schon bereits übernehmen spiel übernehmen doppelt zwei handys eltern menü getickert von',
-    sources: ['024 US2', '026 US2'],
+      'Auf der Tafel steht, wer tickert, etwa „Paul tickert · gerade aktualisiert“ oder „Trainer Jonas tickert“; auf deinem Handy „Du tickerst“, nach dem Spiel unter „Alle Tore“ „Getickert von Paul“. Muss Paul gehen, öffne „Alle Tore“ und tippe oben rechts auf „…“ und „Spiel übernehmen“, auch wenn seit 5 Minuten nichts kam. Die Rückfrage nennt Paul (ohne Namen „Ein anderes Handy“) und sagt, was danach passiert: Bei Paul steht „Anna tickert jetzt E2“, von dort kommt nichts mehr. Startet jemand kurz vor dir, fragt die App „Paul tickert bereits.“',
+    keywords:
+      'wer tickert schon bereits übernehmen spiel übernehmen doppelt zwei handys eltern menü getickert von ein anderes handy',
+    sources: ['024 US2', '025 US6', '026 US2'],
     parents: true,
     related: ['eltern-tickern', 'alle-tore'],
   },
@@ -858,13 +874,13 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie lege ich den Spieltag auf den Home-Bildschirm?',
     answer:
-      'Der Link für Eltern gilt die ganze Saison. Lege ihn auf den Home-Bildschirm, dann bist du mit einem Tipp dabei. Zeigt ein älteres Symbol „Neues Spiel“ statt des Spieltags, lösche es und lege den Link neu ab.',
+      'Wer ein Spiel in der App vom Home-Bildschirm startet, ohne den Link zu kennen, sieht „Nur auf diesem Handy“: Die App hat dort einen eigenen Speicher und kennt den Link aus Safari nicht. Der Link für Eltern gilt die ganze Saison. Lege ihn auf den Home-Bildschirm, dann bist du mit einem Tipp dabei. Zeigt ein älteres Symbol „Neues Spiel“ statt des Spieltags, lösche es und lege den Link neu ab.',
     steps: [
       'iPhone: Link in Safari öffnen, auf „Teilen“ tippen, dann „Zum Home-Bildschirm“.',
       'Android: Link in Chrome öffnen, Menü, dann „Zum Startbildschirm hinzufügen“.',
     ],
-    keywords: 'home bildschirm startbildschirm speichern lesezeichen saison',
-    sources: ['006 US3', '026 US1'],
+    keywords: 'home bildschirm startbildschirm speichern lesezeichen saison nur auf diesem handy',
+    sources: ['006 US3', '025 US1', '026 US1'],
     parents: true,
     related: ['eltern-dashboard', 'eltern-teilen'],
   },

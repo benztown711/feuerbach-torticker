@@ -351,7 +351,11 @@ test('026 US2-S12 US2-S15 US2-S16 Spielmenü "…" mit "Spiel übernehmen" nur f
   await a.getByTestId('spielmenue-uebernehmen').click();
   await a.getByTestId('ticker-name-input').fill('Anna');
   await a.getByTestId('ticker-name-ok').click();
+  // 025 FR-F35 Zeile 2 "Spielmenü Eltern"
   await expect(a.getByTestId('ticker-takeover')).toContainText("Paul tickert bereits (2:1, 14'). Übernehmen?");
+  await expect(a.getByTestId('ticker-takeover')).toContainText(
+    'Bei Paul steht danach „Anna tickert jetzt E2“, von dort kommt nichts mehr.',
+  );
   await a.getByTestId('ticker-takeover-no').click();
 
   // S15: nach 7 Minuten Stille heißt der Eintrag weiter "Spiel übernehmen", die Rückfrage nennt die Stille
@@ -360,6 +364,7 @@ test('026 US2-S12 US2-S15 US2-S16 Spielmenü "…" mit "Spiel übernehmen" nur f
   await expect(a.getByTestId('spielmenue-uebernehmen')).toHaveText('Spiel übernehmen');
   await a.getByTestId('spielmenue-uebernehmen').click();
   await expect(a.getByTestId('ticker-takeover')).toContainText('Von Paul kommt seit 7 Min nichts. Übernehmen?');
+  await expect(a.getByTestId('ticker-takeover')).toContainText('Bei Paul steht danach „Anna tickert jetzt E2“');
   await a.getByTestId('ticker-takeover-no').click();
 
   // S12: scheitert die Übernahme (Trainer schalten "Eltern dürfen tickern" währenddessen aus), steht die Meldung

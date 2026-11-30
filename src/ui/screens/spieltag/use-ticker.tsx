@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { BoardCard, BoardEntry } from '../../../domain/live-board';
-import { allowedTeams, tickerLine, type TickerLine } from '../../../domain/live-parent';
+import { allowedTeams, tickerLine, tickerWho, type TickerLine } from '../../../domain/live-parent';
 import type { SoonRow } from '../../../domain/spieltag';
 import type { PlanEntry, ViewerLink } from '../../../domain/types';
 import {
@@ -15,6 +15,7 @@ import {
   tickerName,
   trainerTakeOver,
 } from '../../../platform/parent-ticker';
+import { getSettings } from '../../../platform/db';
 import type { ReceiverState } from '../../../platform/live-receiver';
 import { BusySheet, ConfirmSheet, NameSheet, TakeoverSheet } from '../../components/ticker-sheets';
 import type { SpielmenueItem } from '../../components/spielmenue';
@@ -31,8 +32,8 @@ export type View = Pick<ViewerLink, 'topic' | 'viewKey' | 'orgPub' | 'title'>;
 /** Rückfrage vor dem Übernehmen (025 FR-F35, Zeile 2 bzw. Spec 024 US4-S5). */
 interface Takeover {
   entry: BoardEntry;
-  /** Hervorgehobener Name des bisherigen Tickers bzw. "Ein anderes Handy". */
-  who: string;
+  /** Name des bisherigen Tickers ("Paul", "Trainer Jonas"); null = "Ein anderes Handy" (025 FR-F35). */
+  who: string | null;
   /** "1:0, 12'". */
   state: string;
   staleMinutes: number | null;
@@ -47,14 +48,13 @@ type TickerSheet =
 const tickerOfSnap = (e: BoardEntry) =>
   e.snap.by !== undefined || e.snap.tr === 1 ? { name: e.snap.by ?? null, trainer: e.snap.tr === 1 } : null;
 
-const whoOf = (t: { name: string | null; trainer: boolean } | null): string =>
-  tickerLine(t ?? { name: null, trainer: false }, { own: false, ended: false })?.tag ?? 'Ein anderes Handy';
-
 export function useTicker(view: View, state: ReceiverState, serverNow: number, parentPath?: string) {
   const board = state.board;
   const [own, setOwn] = useState<string[]>([]);
   const [trainer, setTrainer] = useState(true);
   const [me, setMe] = useState('');
+  /** Spec 025 FR-F34: "Trainer Jonas" bzw. "Trainer" als Name dieses Trainer-Handys. */
+  const [trainerMe, setTrainerMe] = useState('Trainer');
   const [sheet, setSheet] = useState<TickerSheet | null>(null);
   const [error, setError] = useState('');
   /** Gegen Doppeltipps: ein Anlegen bzw. Übernehmen zur Zeit. */
@@ -68,12 +68,13 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
   };
   useEffect(() => {
     let alive = true;
-    void Promise.all([ownLiveIds(), isTrainerDevice(), tickerName()])
-      .then(([ids, t, name]) => {
+    void Promise.all([ownLiveIds(), isTrainerDevice(), tickerName(), getSettings()])
+      .then(([ids, t, name, s]) => {
         if (!alive) return;
         setOwn(ids);
         setTrainer(t);
         setMe(name);
+        setTrainerMe(tickerWho({ name: s.trainerName || null, trainer: true }) ?? 'Trainer');
       })
       .catch(() => undefined);
     return () => {
@@ -155,7 +156,7 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
       setSheet({
         kind: 'takeover',
         entry,
-        who: whoOf(c.ticker),
+        who: tickerWho(c.ticker),
         state: `${c.score}, ${c.phase}`,
         staleMinutes: stale ? c.staleMinutes : null,
         name,
@@ -165,7 +166,7 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
         type="button"
         class="btn btn--secondary btn--tall dash-takeover"
         data-testid={`dash-takeover-${c.key}`}
-        onClick={() => (trainerApp ? ask('Trainer') : needName(ask))}
+        onClick={() => (trainerApp ? ask(trainerMe) : needName(ask))}
       >
         {stale ? 'Weiter tickern' : 'Spiel übernehmen'}
       </button>
@@ -210,7 +211,7 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
       setSheet({
         kind: 'takeover',
         entry: e,
-        who: whoOf(tickerOfSnap(e)),
+        who: tickerWho(tickerOfSnap(e)),
         state: game.state,
         staleMinutes: game.staleMinutes,
         name,
@@ -287,6 +288,7 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
         state={score}
         staleMinutes={staleMinutes}
         me={name}
+        team={entry.snap.team}
         onNo={close}
         onYes={() =>
           trainerApp
