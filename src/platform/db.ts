@@ -110,6 +110,17 @@ export async function putSettings(settings: Settings): Promise<void> {
   await (await db()).put('settings', settings, SETTINGS_KEY);
 }
 
+/**
+ * Liest und schreibt die Einstellungen in einer Transaktion: ein gleichzeitiges Schreiben (anderer Bildschirm,
+ * anderer Tab) geht so nicht verloren. `change` liefert `null`, wenn nichts zu schreiben ist.
+ */
+export async function updateSettings(change: (s: Settings) => Settings | null): Promise<void> {
+  const tx = (await db()).transaction('settings', 'readwrite');
+  const next = change(withSettingsDefaults((await tx.store.get(SETTINGS_KEY)) as Settings | undefined));
+  if (next) await tx.store.put(next, SETTINGS_KEY);
+  await tx.done;
+}
+
 const PLAN_KEY = 'plan';
 
 /** Spec 015 R-P3: Spielplan unter eigenem Schlüssel, damit Bildschirme mit alten Einstellungen ihn nie überschreiben. */

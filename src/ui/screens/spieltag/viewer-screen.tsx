@@ -3,7 +3,7 @@ import { linkUrl, parseLinkPath, viewerShareText } from '../../../domain/live-li
 import { DEFAULT_LIVE_TITLE } from '../../../domain/live-spieltag';
 import { parseViewerSub, spielRef, spieltagView } from '../../../domain/spieltag';
 import type { ViewerLink } from '../../../domain/types';
-import { getSettings, putSettings } from '../../../platform/db';
+import { updateSettings } from '../../../platform/db';
 import { newReceiver, type ReceiverState } from '../../../platform/live-receiver';
 import { shareText } from '../../../platform/share';
 import { pointManifestTo } from '../../../platform/web-manifest';
@@ -43,9 +43,10 @@ export function ViewerScreen({ data, sub = '' }: { data: string; sub?: string })
   useEffect(() => (link.kind === 'view' ? pointManifestTo(`/live/${data}`) : undefined), [link, data]);
   useEffect(() => {
     if (link.kind !== 'view') return;
-    void getSettings()
-      .then((s) => (sameView(s.liveView, link.view) ? undefined : putSettings({ ...s, liveView: link.view })))
-      .catch(() => undefined);
+    // In einem Zug gelesen und geschrieben: ein gleichzeitig gemerkter Vorname (Tickern-Blatt) geht nicht verloren.
+    void updateSettings((s) => (sameView(s.liveView, link.view) ? null : { ...s, liveView: link.view })).catch(
+      () => undefined,
+    );
   }, [link]);
   if (link.kind !== 'view') {
     return (
