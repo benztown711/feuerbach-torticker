@@ -34,7 +34,7 @@ description: "Aufgabenliste Spec 026 Eltern-Spieltag zum Lesen"
 - [ ] T006 [US1] `src/styles/tafel.css` (neu) und Einbindung in `src/main.tsx`: nur Tokens (`card`, `ink` 2 px, `radius-md`, `rot-tief`/`on-rot`, `rot-hell`, `rot-text`), Stand `t-ergebnis` mit `tabular-nums lining-nums`, Kompaktform, Rahmen `rot-tief` 3 px, Hervorhebung 5 s ohne Bewegung bei `prefers-reduced-motion` (FR-W12), Container-Abfrage für gestapelte Darstellung (R-W4), Fuß ≥ 64 pt, Umbruch nur zwischen Wörtern [ui]
 - [ ] T007 [US1] `scripts/check-contrast.ts`: fehlende Paare der Tafel ergänzen (z. B. `rot-text` auf `card` für die Warnung), nur vorhandene Tokens; `npm run contrast` grün hell und dunkel [ui]
 - [ ] T008 [US1] Budget prüfen: `npm run build && npm run budget`, Einstieg unverändert 59,8 KB (Tafel wird von keinem Einstiegsmodul importiert, R-W8) [ui]
-- [ ] T009 Lokale Prüfung PR 1: `npm run check`; `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed` (erwartet: keine geänderten Specs); `/code-review`, `/security-review`; Design-Check entfällt (keine sichtbare Änderung) [e2e]
+- [x] T009 Lokale Prüfung PR 1: `npm run check`; `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed` (erwartet: keine geänderten Specs); `/code-review`, `/security-review`; Design-Check entfällt (keine sichtbare Änderung) [e2e]
 
 **Checkpoint**: Tafel auf `main`, 028 kann aufsetzen.
 
@@ -96,7 +96,7 @@ description: "Aufgabenliste Spec 026 Eltern-Spieltag zum Lesen"
 - [x] T043 `tests/e2e/a11y.spec.ts`: Spieltag und Spielseite hell/dunkel ohne Verstöße (Kennungen umstellen; Ton-Teil bleibt bis PR 3 auf `dash-sound`) [e2e]
 - [x] T044 [visual] `tests/e2e/visual.spec.ts`: `dashboard-${name}` → `spieltag-${name}` und neu `spielseite-${name}`; `tests/e2e/visual.spec.ts-snapshots/dashboard-*.png` (6) löschen, neue 12 Referenzbilder aus dem CI-Artefakt `playwright-report-<profil>` (Playwright-Image) übernehmen und prüfen [visual]
 - [x] T045 Budget `npm run build && npm run budget`: Einstieg unverändert (R-W8) [ui]
-- [ ] T046 Lokale Prüfung PR 2: `npm run check`; `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed`; gezielt `npx playwright test tests/e2e/eltern-spieltag-us1.spec.ts tests/e2e/eltern-spieltag-us2.spec.ts tests/e2e/eltern-spieltag-us3.spec.ts tests/e2e/eltern-tickern.spec.ts`; einmal volle Suite `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e` (Navigation, gemeinsame Helfer); `/code-review`, `/security-review`, Design-Check (`anthropic-skills:attila-design-check`, Spieltag und Spielseite iPhone hell/dunkel), Screenshots [e2e]
+- [x] T046 Lokale Prüfung PR 2: `npm run check`; `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed`; gezielt `npx playwright test tests/e2e/eltern-spieltag-us1.spec.ts tests/e2e/eltern-spieltag-us2.spec.ts tests/e2e/eltern-spieltag-us3.spec.ts tests/e2e/eltern-tickern.spec.ts`; einmal volle Suite `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e` (Navigation, gemeinsame Helfer); `/code-review`, `/security-review`, Design-Check (`anthropic-skills:attila-design-check`, Spieltag und Spielseite iPhone hell/dunkel), Screenshots [e2e]
 
 **Checkpoint**: Eltern lesen den Spieltag, sehen Torschützen und tickern wie bisher; 028 US1+US2 dürfen mergen.
 
@@ -142,7 +142,7 @@ Voraussetzung: PR 2 gemergt. Die vier Stories sind unabhängig voneinander umset
 - [x] T066 [visual] Referenzbilder `spieltag-{hell,dunkel}` je Profil neu aus dem CI-Artefakt (Kopf mit "Ton", Filter, Hinweis) [visual]
 - [x] T067 Hilfe gegenprüfen: alle Einträge aus spec.md Abschnitt "Hilfe" vorhanden, Bezeichnungen wörtlich wie in der App, kein Eintrag entfallen; `tests/unit/help-coverage.test.ts` grün [hilfe]
 - [x] T068 Budget `npm run build && npm run budget`: Einstieg unverändert [ui]
-- [ ] T069 Lokale Prüfung PR 3: `npm run check`; `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed`; gezielt `npx playwright test tests/e2e/eltern-spieltag-us4.spec.ts tests/e2e/eltern-spieltag-us5.spec.ts tests/e2e/eltern-spieltag-us6.spec.ts tests/e2e/eltern-spieltag-us7.spec.ts tests/e2e/eltern-spieltag-sc.spec.ts`; `/code-review`, `/security-review`, Design-Check (Spieltag mit Filter, Ton, Hinweis, Zustand unter der Woche; iPhone hell/dunkel), Screenshots [e2e]
+- [x] T069 Lokale Prüfung PR 3: `npm run check`; `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed`; gezielt `npx playwright test tests/e2e/eltern-spieltag-us4.spec.ts tests/e2e/eltern-spieltag-us5.spec.ts tests/e2e/eltern-spieltag-us6.spec.ts tests/e2e/eltern-spieltag-us7.spec.ts tests/e2e/eltern-spieltag-sc.spec.ts`; `/code-review`, `/security-review`, Design-Check (Spieltag mit Filter, Ton, Hinweis, Zustand unter der Woche; iPhone hell/dunkel), Screenshots [e2e]
 
 ---
 
