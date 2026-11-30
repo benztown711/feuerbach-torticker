@@ -66,8 +66,8 @@ Reihenfolge der Merges: PR 1, PR 2, PR 3 (gemeinsame Dateien: `help-entries.ts`,
 
 - [x] T026 Abgleich der Spec-Nachträge: `spec.md` FR-T04 ("ersetzt Spec 024 US1-S8 und FR-E05 für die Karte") mit dem tatsächlichen Stand von 026 abstimmen; Meldung an den Orchestrator, falls 026 die Karte schon entfernt hat (dann Formulierung "entfällt mit 026"). [hilfe]
 - [x] T027 Hauptbundle nach der Änderung messen (`npm run build && npm run budget`), Ergebnis in `research.md` R-T7; **Chunk-Prüfung**: `grep -l "Noch niemand tickert\|Wird gestartet" dist/assets/*.js` darf **keine** Einstiegs-Datei (die in `dist/index.html` verlinkten Skripte) nennen; neue Teile (`spieltag/*`, `free-game`, Blatt, `own-games`) werden nur aus nachgeladenen Modulen importiert, nie aus `app.tsx`/`game.tsx`/`router.ts`; bei Zuwachs der Einstiegssumme: Ursache suchen und beheben, Budget **nicht** anheben. [ui]
-- [ ] T028 Selbstprüfung nach CLAUDE.md Schritt 8: `/code-review`, `/security-review`, Design-Check (`anthropic-skills:attila-design-check`, Modus "Frei") auf Blatt und freie Spielseite; Screenshots iPhone hell/dunkel (Blatt mit gemerktem Namen, Blatt leer, freie Spielseite, Fall "tickert bereits"). [visual]
-- [ ] T029 PR-Beschreibung nach Vorlage, Abschnitt "Design-Check", "Annahmen geprüft" (A1 bis A9) und Messwerte (Budget); Draft bis CI grün. [hilfe]
+- [x] T028 Selbstprüfung nach CLAUDE.md Schritt 8: `/code-review`, `/security-review`, Design-Check (`anthropic-skills:attila-design-check`, Modus "Frei") auf Blatt und freie Spielseite; Screenshots iPhone hell/dunkel (Blatt mit gemerktem Namen, Blatt leer, freie Spielseite, Fall "tickert bereits"). [visual]
+- [x] T029 PR-Beschreibung nach Vorlage, Abschnitt "Design-Check", "Annahmen geprüft" (A1 bis A9) und Messwerte (Budget); Draft bis CI grün. [hilfe]
 - [x] T030 `[P]` Hilfe gegenprüfen: alle Einträge aus `spec.md` Abschnitt "Hilfe" für US1, US2, US5, US6 vorhanden, Bezeichnungen wörtlich wie in der App. [hilfe]
 - [x] T031 Lokale Prüfung nach CLAUDE.md "Lokal testen": `npm run check`; `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed`; gezielt `npx playwright test tests/e2e/tickern-einfach-us1.spec.ts tests/e2e/tickern-einfach-us2.spec.ts tests/e2e/tickern-einfach-us5.spec.ts tests/e2e/tickern-einfach-us6.spec.ts tests/e2e/eltern-tickern.spec.ts`; volle Suite nur, wenn `spieltag/use-ticker.tsx` oder gemeinsame Komponenten übergreifend umgebaut wurden. [e2e]
 
@@ -102,7 +102,7 @@ Reihenfolge der Merges: PR 1, PR 2, PR 3 (gemeinsame Dateien: `help-entries.ts`,
 ### Abschluss PR 2
 
 - [x] T115 [US4] Nachträge in älteren Specs vermerken: `specs/024-eltern-tickern/spec.md` (FR-E15, US1-S5 "Zum Spieltag" in der Kopfzeile entfällt). [hilfe]
-- [ ] T116 Selbstprüfung (CLAUDE.md Schritt 8): `/code-review`, `/security-review`, Design-Check auf Eltern-Spielbildschirm und "Dein Spiel"; Screenshots iPhone hell/dunkel; Budget messen (`game.tsx` ist Hauptbundle, `back-to-day.tsx` etwa 0,2 KB) und in `research.md` R-T7 eintragen; PR-Beschreibung. [visual]
+- [x] T116 Selbstprüfung (CLAUDE.md Schritt 8): `/code-review`, `/security-review`, Design-Check auf Eltern-Spielbildschirm und "Dein Spiel"; Screenshots iPhone hell/dunkel; Budget messen (`game.tsx` ist Hauptbundle, `back-to-day.tsx` etwa 0,2 KB) und in `research.md` R-T7 eintragen; PR-Beschreibung. [visual]
 - [x] T117 Lokale Prüfung nach CLAUDE.md "Lokal testen": `npm run check`; `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed`; gezielt `npx playwright test tests/e2e/tickern-einfach-us4.spec.ts tests/e2e/eltern-tickern.spec.ts tests/e2e/us2-layout-se.spec.ts`; volle Suite (`npm run e2e`) empfohlen, weil `game.tsx` (Kopfzeile, `--nav-h`) betroffen ist. [e2e]
 
 ---
@@ -135,7 +135,7 @@ Reihenfolge der Merges: PR 1, PR 2, PR 3 (gemeinsame Dateien: `help-entries.ts`,
 
 ### Hilfe, visuell, axe
 
-- [x] T215 [US3] Hilfe in `src/domain/help-entries.ts`: `torschuetze` (als Elternteil erscheint der ganze Kader in drei Spalten, "Weiß nicht", "Eigentor Gegner", Gegentor ohne Auswahl, schließt nach 8 Sekunden, Torliste für später; Quelle `027 US3`), `vorlage` (Eltern werden immer gefragt, "Keine / weiß nicht", nach 5 Sekunden von selbst; Trainer über die Einstellung; Quelle `027 US3`), `vorlage-aendern` prüfen; Antworten höchstens 600 Zeichen; Hilfe-Abdeckung grün. [hilfe]
+- [x] T215 [US3] Hilfe in `src/domain/help-entries.ts` (umgesetzt als neuer Eltern-Eintrag `torschuetze-eltern`, siehe Spec-Abschnitt Hilfe; `torschuetze` und `vorlage` bleiben für Trainer unverändert): `torschuetze` (als Elternteil erscheint der ganze Kader in drei Spalten, "Weiß nicht", "Eigentor Gegner", Gegentor ohne Auswahl, schließt nach 8 Sekunden, Torliste für später; Quelle `027 US3`), `vorlage` (Eltern werden immer gefragt, "Keine / weiß nicht", nach 5 Sekunden von selbst; Trainer über die Einstellung; Quelle `027 US3`), `vorlage-aendern` prüfen; Antworten höchstens 600 Zeichen; Hilfe-Abdeckung grün. [hilfe]
 - [x] T216 [P] [US3] [visual] `tests/e2e/visual.spec.ts`: `tickern-feld-hell/dunkel` (12 Namen, Schritt 1 und Schritt 2) im Profil `iphone-se` und den anderen; Referenzbilder aus dem CI-Lauf. [visual]
 - [x] T217 [P] [US3] axe in `a11y.spec.ts`: Feld Schritt 1 und 2 und Blatt aus der Torliste (hell und dunkel); Raster als Gruppe mit Namen (SC-027-10). [e2e]
 
@@ -143,7 +143,7 @@ Reihenfolge der Merges: PR 1, PR 2, PR 3 (gemeinsame Dateien: `help-entries.ts`,
 
 - [x] T218 [US3] Nachträge in älteren Specs vermerken: `specs/021-spielablauf/spec.md` (FR-W10, FR-W11, FR-W31 gelten für Eltern-Handys mit dem neuen Raster, flache Tor-Leiste), `specs/019-spielbildschirm-anzeigetafel/spec.md` (FR-A23 für die Dauer des Felds auf Eltern-Handys), `specs/009-vorlagen/spec.md` (FR-V05 Freitext-Torschütze, `assistText`), `specs/024-eltern-tickern/spec.md` (R-E5 "Vorlagen fragt die Eltern-Fassung nicht ab" entfällt). [hilfe]
 - [x] T219 Hauptbundle messen (`npm run build && npm run budget`), Ergebnis in `research.md` R-T7; Zuwachs gegenüber T201 darf das Budget nicht reißen (sonst T202). [ui]
-- [ ] T220 Selbstprüfung (CLAUDE.md Schritt 8): `/code-review`, `/security-review`, Design-Check auf Feld Schritt 1 und 2, flache Tor-Leiste; Screenshots iPhone hell/dunkel (12 Namen, 20 Namen, große Schrift); PR-Beschreibung mit Messwerten und G1-Entscheidung. [visual]
+- [x] T220 Selbstprüfung (CLAUDE.md Schritt 8): `/code-review`, `/security-review`, Design-Check auf Feld Schritt 1 und 2, flache Tor-Leiste; Screenshots iPhone hell/dunkel (12 Namen, 20 Namen, große Schrift); PR-Beschreibung mit Messwerten und G1-Entscheidung. [visual]
 - [x] T221 Lokale Prüfung nach CLAUDE.md "Lokal testen": `npm run check`; `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e:changed`; gezielt `npx playwright test tests/e2e/tickern-einfach-us3.spec.ts tests/e2e/eltern-tickern.spec.ts tests/e2e/us2-layout-se.spec.ts tests/e2e/vorlagen.spec.ts tests/e2e/spielablauf-us2.spec.ts`; **volle Suite** (`npm run e2e`), weil `game.tsx` und gemeinsame Domain betroffen sind. [e2e]
 
 ---

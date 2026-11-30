@@ -242,3 +242,22 @@ export async function fieldScene(
   await expect(v.getByTestId('scorer-picker')).toBeVisible();
   return v;
 }
+
+/**
+ * SC-027-01, SC-027-02: zählt Tipps auf Bedienelemente (Knöpfe, Links) ab jetzt; Texteingaben zählen nicht.
+ * Liefert eine Funktion, die die bisherige Zahl liest.
+ */
+export async function countTaps(p: Page): Promise<() => Promise<number>> {
+  await p.evaluate(() => {
+    const w = window as unknown as { __taps: number };
+    w.__taps = 0;
+    document.addEventListener(
+      'click',
+      (e) => {
+        if ((e.target as Element | null)?.closest('button, a, [role="button"], [role="switch"]')) w.__taps += 1;
+      },
+      true,
+    );
+  });
+  return () => p.evaluate(() => (window as unknown as { __taps: number }).__taps);
+}

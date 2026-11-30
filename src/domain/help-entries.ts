@@ -881,7 +881,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
       '027 US4',
     ],
     parents: true,
-    related: ['alle-tore', 'eltern-filter', 'dein-spiel'],
+    related: ['alle-tore', 'eltern-tickern', 'dein-spiel'],
   },
   {
     id: 'alle-tore',
@@ -940,7 +940,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie trage ich als Elternteil den Torschützen ein?',
     answer:
-      'Nach einem Tor für deine Mannschaft erscheint über den Tor-Knöpfen zum Beispiel „Tor für Feuerbach E1 · 1:0“ mit dem ganzen Kader. Tippe den Torschützen an, danach fragt die App „Wer hat vorgelegt?“. Weißt du es nicht, tippe „Weiß nicht“ bzw. „Keine / weiß nicht“ oder warte: Nach 8 bzw. 5 Sekunden schließt das Feld von selbst. „Eigentor Gegner“ zählt das Tor als Eigentor. Bei Gegentoren erscheint keine Auswahl. „Rückgängig“ nimmt das Tor zurück. Später tippst du das Tor in der Torliste an und wählst „Torschütze ändern“ oder „Vorlage ändern“.',
+      'Nach einem Tor für deine Mannschaft erscheint über den Tor-Knöpfen etwa „Tor für Feuerbach E1 · 1:0“ mit dem ganzen Kader in drei Spalten. Tippe den Torschützen an. Danach fragt die App im selben Feld „Wer hat vorgelegt?“; der Torschütze bleibt dort ausgegraut stehen. Weißt du es nicht, tippe „Weiß nicht“ bzw. „Keine / weiß nicht“ oder warte 8 bzw. 5 Sekunden. „Eigentor Gegner“ zählt als Eigentor. Bei Gegentoren erscheint keine Auswahl. „Rückgängig“ nimmt das Tor zurück. Später: Tor in der Torliste antippen, „Torschütze ändern“ oder „Vorlage ändern“.',
     keywords:
       'torschütze eltern weiß nicht keine eigentor gegner kader namen wer hat getroffen wer hat vorgelegt rückgängig',
     sources: ['027 US3'],
