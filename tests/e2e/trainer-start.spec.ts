@@ -326,7 +326,7 @@ test('028 US1-S12 FR-C09 Start ohne Netz: das Wappen steht, die Knöpfe sind sof
   await expect(b.getByTestId('start-follow-line')).toHaveText('Unser Spieltag · E1, E2, E3');
 });
 
-test('028 US1-S13 FR-C10 ohne Kopplung zeigt der Start nie eine Tafel und baut keine Verbindung auf', async ({
+test('028 US1-S13 SC-028-07 FR-C10 ohne Kopplung zeigt der Start nie eine Tafel und baut keine Verbindung auf', async ({
   page,
   recorded,
   relay,
@@ -485,7 +485,7 @@ for (const mode of modes) {
 }
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`028 US1-S15 iPhone SE: Tafel mit "Zuschauen", "Neues Spiel", "Spiele verfolgen" und "Eltern live zuschauen lassen" ohne Scrollen (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({
+  test(`028 US1-S15 SC-028-03 iPhone SE: Tafel mit "Zuschauen", "Neues Spiel", "Spiele verfolgen" und "Eltern live zuschauen lassen" ohne Scrollen (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({
     page,
     recorded,
     relay,
@@ -507,7 +507,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await inView(b, b.getByTestId(id)), `${id} ohne Scrollen sichtbar`).toBe(true);
   });
 
-  test(`028 US1-S16 axe: Start mit Tafel und mit Sammeltafel ohne Verstöße (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({
+  test(`028 US1-S16 SC-028-08 axe: Start mit Tafel und mit Sammeltafel ohne Verstöße (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({
     page,
     recorded,
     relay,
