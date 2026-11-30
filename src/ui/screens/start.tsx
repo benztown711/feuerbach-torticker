@@ -102,7 +102,7 @@ export function StartScreen() {
   return (
     <main class="start">
       <h1 class="start__bar t-kopfzeile">TORTICKER</h1>
-      <div class="start__head" data-testid="start-head">
+      <div class={coupled && !liveMod ? 'start__head start__head--wartet' : 'start__head'} data-testid="start-head">
         <div class="start__brand">
           <img
             class="start__wappen"

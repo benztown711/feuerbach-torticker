@@ -59,7 +59,8 @@ test('028 US1-S1 US1-S17 ohne laufendes Spiel stehen Wappen und Vereinsname, die
   await expectWappen(b);
   await expect(b.getByText('Sportvg Feuerbach', { exact: true })).toBeVisible();
   // Tabelle "Start-Angebote": Neues Spiel, Spiele verfolgen, Eltern live zuschauen lassen, Installationshinweis (Browser)
-  expect(await order(b)).toEqual(['btn-new-game', 'start-follow', 'start-live-quick', 'start-install-hint']);
+  // Die Angebote werden nachgeladen: auf den vollständigen Endzustand warten, nicht auf einen Zwischenstand.
+  await expect.poll(() => order(b)).toEqual(['btn-new-game', 'start-follow', 'start-live-quick', 'start-install-hint']);
   await expect(b.getByTestId('start-follow-line')).toHaveText('Unser Spieltag · E1, E2, E3');
   // FR-C07: nirgends ein "<Mannschaft> übernehmen"
   await expect(b.locator('[data-testid^="start-take-"]')).toHaveCount(0);
@@ -236,6 +237,28 @@ test('028 US1-S10 FR-C08 endet das Spiel, verschwindet die Tafel ohne Neuladen u
   await expectWappen(b);
   expect(buttonsOf(await startLayout(b))).toEqual(before);
   await expect(b.getByTestId('start-follow-line')).toHaveText('Unser Spieltag · E1, E2, E3');
+});
+
+test('028 US1-S10b FR-C02 lädt der Live-Teil langsam nach, springt "Neues Spiel" nicht', async ({
+  page,
+  recorded,
+  newDevice,
+}) => {
+  const { b } = await phones(page, recorded, newDevice);
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  await b.context().route(/live-start-.*\.js/, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await b.goto('./');
+  await expect(b.getByTestId('btn-new-game')).toBeVisible();
+  await expect(b.locator('.start__ghost')).toHaveCount(0);
+  const early = await b.getByTestId('btn-new-game').boundingBox();
+  release();
+  await expect(b.locator('.start__ghost')).toHaveCount(1);
+  const late = await b.getByTestId('btn-new-game').boundingBox();
+  expect(late?.y).toBe(early?.y);
 });
 
 test('028 US1-S11 FR-C09 Netz weg: die Tafel bleibt mit "Keine Verbindung · Stand von …", "Zuschauen" bedienbar; Netz zurück', async ({
