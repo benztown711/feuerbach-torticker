@@ -112,6 +112,9 @@ const CATALOG: [string, string][] = [
   ['vorlage', 'vorlage'],
   ['spiel übernehmen', 'spiel-uebernehmen'],
   ['übergabe', 'spiel-uebernehmen'],
+  ['zuschauen', 'spiel-zuschauen'],
+  ['stand als text teilen', 'spiel-zuschauen'],
+  ['spiele laufen', 'spiel-zuschauen'],
   ['assist ändern', 'vorlage-aendern'],
   ['ton ändern', 'signalton'],
   ['mehrere spiele löschen', 'spiele-loeschen-mehrere'],
@@ -138,5 +141,42 @@ describe('010 SC-H02 Geschwindigkeit', () => {
     for (let i = 0; i < 10; i++) for (const q of queries) searchHelp(q, HELP_ENTRIES);
     const perQuery = (performance.now() - t0) / 100;
     expect(perQuery).toBeLessThan(10);
+  });
+});
+
+describe('028 US1 US2 Hilfe: Zuschauen und Übernehmen', () => {
+  const entry = (id: string) => HELP_ENTRIES.find((e) => e.id === id);
+
+  it('spiel-zuschauen nennt die Bezeichnungen der App wörtlich und beide User Stories als Quelle', () => {
+    const e = entry('spiel-zuschauen');
+    expect(e?.topic).toBe('live');
+    expect(e?.sources).toEqual(['028 US1', '028 US2']);
+    for (const label of [
+      'Zuschauen',
+      '2 Spiele laufen',
+      'Zum Spieltag',
+      'Du schaust zu. Eingreifen nur über „…“.',
+      'Stand als Text teilen',
+      'Spiel übernehmen',
+      'Spiel korrigieren',
+    ])
+      expect(e?.answer, label).toContain(label);
+  });
+
+  it('spiel-uebernehmen nennt den neuen Weg statt des Start-Knopfs "E2 übernehmen"', () => {
+    const e = entry('spiel-uebernehmen');
+    expect(e?.answer).toContain('„Zuschauen“');
+    expect(e?.answer).toContain('„…“');
+    expect(e?.answer).toContain('„Spiel übernehmen“');
+    expect(e?.answer).not.toContain('E2 übernehmen');
+    expect(e?.sources).toContain('028 US2');
+  });
+
+  it('navigation und spiele-verfolgen nennen Zuschauen und "· 1 läuft"', () => {
+    expect(entry('navigation')?.answer).toContain('zum Zuschauen oder um die Spiele zu verfolgen');
+    expect(entry('navigation')?.sources).toContain('028 US1');
+    expect(entry('spiele-verfolgen')?.answer).toContain('„· 1 läuft“');
+    expect(entry('spiele-verfolgen')?.related).toContain('spiel-zuschauen');
+    expect(entry('spiele-verfolgen')?.keywords).toContain('dashboard');
   });
 });
