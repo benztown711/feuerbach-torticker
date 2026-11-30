@@ -186,6 +186,19 @@ describe('T072 FR-024 Sicherung', () => {
     }
   });
 
+  it('025 FR-F06 Sicherung enthält „Nur auf diesem Handy lassen“ (localOnly: true), ohne Feld gültig, sonst abgelehnt', () => {
+    const backup = buildBackup([{ ...game(G1), localOnly: true }, game(G2)], players, T0);
+    expect(validate(JSON.parse(JSON.stringify(backup)))).toBe(true);
+    const parsed = parseBackup(JSON.stringify(backup));
+    expect(parsed.ok && parsed.backup.games.map((g) => g.localOnly)).toEqual([true, undefined]);
+    for (const v of [false, 'ja', 1, null]) {
+      const b = JSON.parse(JSON.stringify(backup)) as { games: Record<string, unknown>[] };
+      b.games[0]!.localOnly = v;
+      expect(parseBackup(JSON.stringify(b)).ok).toBe(false);
+      expect(validate(b)).toBe(false);
+    }
+  });
+
   it('009 FR-V10 Sicherung enthält Vorlagen (Schema), ältere ohne Feld bleiben gültig, ungültige abgelehnt', () => {
     const roster: Player[] = [...players, { id: 'ben-id', name: 'Ben', number: 9, deletedAt: null }];
     const plain = game(G1);

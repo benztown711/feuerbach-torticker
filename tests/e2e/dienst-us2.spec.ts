@@ -159,8 +159,8 @@ test('007 US2-S3 FR-N12 neu ausgestellt: alte Trainer-Handys und Dashboards erfa
   const v = await newDevice();
   await v.clock.setSystemTime(MATCHDAY + 3 * DAY);
   await v.goto(asPath(old.viewer));
-  await expect(v.getByTestId('dash-retired')).toBeVisible();
-  await expect(v.getByTestId('dash-card-E1')).toHaveCount(0);
+  await expect(v.getByTestId('spieltag-retired')).toBeVisible();
+  await expect(v.locator('[data-team="E1"]')).toHaveCount(0);
   // Der Dienst nimmt auf dem alten Topic nichts mehr an.
   expect(relay.statuses).toContain(200);
 });

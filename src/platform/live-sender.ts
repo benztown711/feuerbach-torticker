@@ -1,8 +1,11 @@
-import { buildSnapshot, tombstone, type LiveSnapshot } from '../domain/live-snapshot';
+import { kitOf, tickerSpieltag } from '../domain/live-parent';
+import { buildSnapshot, tombstone, type LiveSnapshot, type SnapshotTicker } from '../domain/live-snapshot';
 import { isRecentGame, isRetired, liveTeamFor, sendsFor } from '../domain/live-spieltag';
+import { ackRecord, parseAck, tickerKey, type AckRecord } from '../domain/ticker-status';
 import type { Game, LiveSpieltag, LiveTeamCred, Player, Settings } from '../domain/types';
 import { getPlayers, getSettings, listGames, onGameWrite, type GameChange } from './db';
 import { MAX_MESSAGE, sealMessage, type MessageParts } from './live-crypto';
+import { onNetChange } from './net';
 import { sendGame } from './relay-write';
 
 /**
@@ -44,12 +47,39 @@ export interface SenderDeps {
    * Fehlt: jedes Spiel gilt als jüngst (wie vor Spec 017).
    */
   isRecent?(game: Game): Promise<boolean>;
+  /** Spec 024 R-E4: wer sendet (Name, Trainer-Handy); fehlt: keine Angabe. */
+  ticker?(): SnapshotTicker;
+  /** Spec 025 R-03: Bestätigungs-Einträge je Spiel (Text); fehlt: nur in dieser Sitzung. */
+  acks?: AckStore;
+  /** Spec 025 FR-F28: meldet, wenn das Handy wieder Netz hat (sofortiger Versuch). */
+  onOnline?(cb: () => void): () => void;
+}
+
+/** Gerätespeicher für die Bestätigungs-Einträge (`localStorage`, `torticker-ack:<gameId>`). */
+export interface AckStore {
+  read(gameId: string): string | null;
+  write(gameId: string, text: string): void;
+  remove(gameId: string): void;
+  ids(): string[];
+}
+
+/** Spec 025 R-03: Einträge älter als das räumt der Start weg. */
+export const ACK_MAX_AGE_MS = 48 * 60 * 60_000;
+
+/** Spec 025: was der Spielbildschirm für die Statuszeile braucht (research.md R-05). */
+export interface SenderProgress {
+  pending: { key: string; since: number } | null;
+  ack: AckRecord | null;
 }
 
 interface Pending {
   build: () => LiveSnapshot;
   /** Seit wann diese Änderung auf Übertragung wartet. */
   since: number;
+  /** Spec 025: Inhaltsschlüssel (`tickerKey`) bzw. Art des Grabsteins. */
+  key: string;
+  /** Spec 025: der gesendete Stand (für den Bestätigungs-Eintrag); fehlt bei Grabsteinen. */
+  game?: Game;
 }
 
 const ACTIVE = new Set(['running', 'paused', 'break']);
@@ -61,9 +91,12 @@ const endedAt = (game: Game): number => game.clockEvents.at(-1)?.at ?? game.crea
 const onlySharedAtChanged = (a: Game, b: Game): boolean =>
   a.sharedAt !== b.sharedAt && JSON.stringify({ ...a, sharedAt: 0 }) === JSON.stringify({ ...b, sharedAt: 0 });
 
-/** FR-L09: beim Anlegen ausgenommen und nie eingeschaltet; FR-L24: von einem anderen Handy übernommen. */
+/**
+ * FR-L09: beim Anlegen ausgenommen und nie eingeschaltet; FR-L24: von einem anderen Handy übernommen; Spec 025 FR-F06:
+ * "Nur auf diesem Handy lassen". Nie senden, auch kein "off" und beim Löschen kein Grabstein.
+ */
 const isPrivate = (game: Game): boolean =>
-  game.live === false && (game.livePrivate === true || game.liveHandedOver === true);
+  game.localOnly === true || (game.live === false && (game.livePrivate === true || game.liveHandedOver === true));
 
 export class LiveSender {
   private live: LiveSpieltag;
@@ -86,6 +119,9 @@ export class LiveSender {
   private players: Player[] = [];
   private playersAt = Number.NEGATIVE_INFINITY;
   private stopped = false;
+  /** Spec 025: Bestätigungs-Einträge dieser Sitzung (auch, wenn der Gerätespeicher nicht schreibt). */
+  private readonly acks = new Map<string, AckRecord | null>();
+  private readonly offOnline: () => void;
 
   constructor(
     live: LiveSpieltag,
@@ -97,6 +133,97 @@ export class LiveSender {
       deps.visibility?.onChange(() => {
         if (!deps.visibility?.hidden()) this.resendActive(true);
       }) ?? (() => undefined);
+    this.offOnline = deps.onOnline?.(() => this.retryNow()) ?? (() => undefined);
+  }
+
+  /** Spec 025 FR-F28: wieder Netz: offene Änderungen sofort versuchen, nicht erst nach der Wartezeit. */
+  private retryNow(): void {
+    if (this.pending.size === 0 || this.stopped) return;
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+    this.retry = 0;
+    this.schedule(0);
+  }
+
+  /** Spec 025: Bestätigungs-Eintrag des Spiels (aus dieser Sitzung oder dem Gerätespeicher). */
+  private ackOf(gameId: string): AckRecord | null {
+    const known = this.acks.get(gameId);
+    if (known !== undefined) return known;
+    // Auch Fehltreffer merken: der Spielbildschirm fragt viermal je Sekunde.
+    const stored = parseAck(this.readAck(gameId));
+    this.acks.set(gameId, stored);
+    return stored;
+  }
+
+  private readAck(gameId: string): string | null {
+    try {
+      return this.deps.acks?.read(gameId) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private storeAck(gameId: string, rec: AckRecord | null): void {
+    if (rec) this.acks.set(gameId, rec);
+    else this.acks.delete(gameId);
+    try {
+      if (rec) this.deps.acks?.write(gameId, JSON.stringify(rec));
+      else this.deps.acks?.remove(gameId);
+    } catch {
+      // Privates Surfen: nach einem Neustart fehlt dann nur S (data-model.md).
+    }
+  }
+
+  /** Spec 025 F16: neuer Inhalt bekommt einen neuen Eintrag; derselbe Inhalt (Herzschlag) behält `firstAt`. */
+  private acknowledge(gameId: string, p: Pending, sentAt: number): void {
+    if (!p.game) {
+      this.storeAck(gameId, null);
+      return;
+    }
+    const now = this.deps.now();
+    const prev = this.ackOf(gameId);
+    this.storeAck(gameId, prev?.key === p.key ? { ...prev, at: now } : ackRecord(p.game, p.key, sentAt, now, prev));
+  }
+
+  /** Spec 025 R-05: offene Sendung und letzter bestätigter Stand des Spiels. */
+  progress(gameId: string): SenderProgress {
+    const p = this.pending.get(gameId);
+    return { pending: p ? { key: p.key, since: p.since } : null, ack: this.ackOf(gameId) };
+  }
+
+  /** Spec 025: Inhaltsschlüssel, mit dem dieses Handy das Spiel senden würde; null, wenn es nicht dafür sendet. */
+  keyFor(game: Game): string | null {
+    const team = this.teamFor(game);
+    return team ? tickerKey(game, team.key) : null;
+  }
+
+  /** Spec 025 F4: erstes Echo des bestätigten Stands gesehen (Beginn von "eben bestätigt", gesehene Tore). */
+  seen(gameId: string, at: number): void {
+    const rec = this.ackOf(gameId);
+    if (!rec || rec.seenAt !== null) return;
+    this.storeAck(gameId, { ...rec, seenAt: at, seenGoals: rec.goals });
+  }
+
+  /**
+   * Spec 025 R-03: beim Start alte Einträge (älter als 48 Stunden oder ohne Spiel) wegräumen und jedes gesendete
+   * Spiel, dessen Inhalt vom bestätigten abweicht (auch ein beendetes), erneut senden.
+   */
+  resume(games: Game[]): void {
+    const now = this.deps.now();
+    let ids: string[] = [];
+    try {
+      ids = this.deps.acks?.ids() ?? [];
+    } catch {
+      // ohne Gerätespeicher nichts aufzuräumen
+    }
+    for (const id of ids) {
+      const rec = this.ackOf(id);
+      if (!rec || now - rec.at > ACK_MAX_AGE_MS || !games.some((g) => g.id === id)) this.storeAck(id, null);
+    }
+    for (const game of games) {
+      const rec = this.acks.get(game.id);
+      if (rec && this.keyFor(game) !== rec.key) this.handle({ kind: 'put', game });
+    }
   }
 
   spieltag(): LiveSpieltag {
@@ -138,7 +265,7 @@ export class LiveSender {
       const at = this.deps.now();
       // FR-L23: mit dem Übergabezähler des Spiels, sonst ignoriert das Dashboard das Löschen.
       const h = game?.liveTakeover ?? 0;
-      this.enqueue(change.id, () => tombstone(change.id, team.key, at, h), team);
+      this.enqueue(change.id, () => tombstone(change.id, team.key, at, h), team, 'deleted');
       return;
     }
     const team = this.teamFor(change.game);
@@ -197,11 +324,17 @@ export class LiveSender {
   }
 
   private enqueueGame(game: Game, team: LiveTeamCred): void {
-    this.enqueue(game.id, () => buildSnapshot(game, this.players, team.key, this.deps.now()), team);
+    this.enqueue(
+      game.id,
+      () => buildSnapshot(game, this.players, team.key, this.deps.now(), this.deps.ticker?.() ?? {}),
+      team,
+      tickerKey(game, team.key),
+      game,
+    );
   }
 
-  private enqueue(id: string, build: () => LiveSnapshot, team: LiveTeamCred): void {
-    this.pending.set(id, { build, since: this.pending.get(id)?.since ?? this.deps.now() });
+  private enqueue(id: string, build: () => LiveSnapshot, team: LiveTeamCred, key: string, game?: Game): void {
+    this.pending.set(id, { build, since: this.pending.get(id)?.since ?? this.deps.now(), key, game });
     this.teamOfPending.set(id, team);
     this.schedule();
     this.notify();
@@ -215,7 +348,7 @@ export class LiveSender {
   private resendActive(foreground = false): void {
     const now = this.deps.now();
     for (const { game, team } of this.games.values()) {
-      if (game.live === false || this.pending.has(game.id)) continue;
+      if (game.live === false || isPrivate(game) || this.pending.has(game.id)) continue;
       const stale = now - (this.sentAt.get(game.id) ?? Number.NEGATIVE_INFINITY) >= RESEND_CREATED_MS;
       if (ACTIVE.has(game.status) || (foreground && preparedAt(game, now) && stale)) this.enqueueGame(game, team);
     }
@@ -270,6 +403,8 @@ export class LiveSender {
           continue;
         }
         this.sentAt.set(id, this.deps.now());
+        // Spec 025 R-05: auch eine endgültige Ablehnung gilt als gespeichert; das fehlende Echo zeigt es (F1).
+        this.acknowledge(id, entry, snap.sentAt);
         // Nur entfernen, wenn während des Sendens keine neuere Änderung kam.
         if (this.pending.get(id) === entry) {
           this.pending.delete(id);
@@ -331,6 +466,7 @@ export class LiveSender {
     if (this.timer !== null) clearTimeout(this.timer);
     clearInterval(this.heartbeat);
     this.offVisibility();
+    this.offOnline();
     this.listeners.clear();
   }
 }
@@ -338,8 +474,22 @@ export class LiveSender {
 /* ---------- Einbindung in die App ---------- */
 
 let current: LiveSender | null = null;
+/** Spec 024 R-E4: Name und Rolle für die nächsten Stände. */
+let ticker: SnapshotTicker = {};
 let offDb: (() => void) | null = null;
 const startListeners = new Set<() => void>();
+
+/** Spec 025 R-03: Bestätigungs-Einträge in `localStorage`; Fehler (privates Surfen) fängt der Sender ab. */
+const ACK_PREFIX = 'torticker-ack:';
+const localAcks: AckStore = {
+  read: (id) => localStorage.getItem(ACK_PREFIX + id),
+  write: (id, text) => localStorage.setItem(ACK_PREFIX + id, text),
+  remove: (id) => localStorage.removeItem(ACK_PREFIX + id),
+  ids: () =>
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith(ACK_PREFIX))
+      .map((k) => k.slice(ACK_PREFIX.length)),
+};
 
 const docVisibility = {
   hidden: () => document.visibilityState === 'hidden',
@@ -350,6 +500,24 @@ const docVisibility = {
 };
 
 export const liveSender = (): LiveSender | null => current;
+
+/** Spec 025 R-05: Fortschritt eines Spiels; ohne laufenden Sender (z. B. alles ausgeschaltet) der gemerkte Eintrag. */
+/** Ohne laufenden Sender gelesene Einträge (je Spiel einmal; ohne Sender schreibt niemand neue). */
+const idleAcks = new Map<string, AckRecord | null>();
+
+export function senderProgress(gameId: string): SenderProgress {
+  if (current) return current.progress(gameId);
+  if (!idleAcks.has(gameId)) {
+    let text: string | null = null;
+    try {
+      text = localAcks.read(gameId);
+    } catch {
+      // privates Surfen: nichts gemerkt
+    }
+    idleAcks.set(gameId, parseAck(text));
+  }
+  return { pending: null, ack: idleAcks.get(gameId) ?? null };
+}
 
 const sameSpieltag = (a: LiveSpieltag, b: LiveSpieltag): boolean =>
   a.topic === b.topic && a.viewKey === b.viewKey && a.orgPub === b.orgPub;
@@ -362,6 +530,7 @@ export function onSenderChange(cb: () => void): () => void {
 
 export function stopLiveSender(): void {
   current?.stop();
+  idleAcks.clear();
   offDb?.();
   current = null;
   offDb = null;
@@ -375,7 +544,10 @@ export function stopLiveSender(): void {
  */
 export async function startLiveSender(settings?: Settings): Promise<void> {
   const s = settings ?? (await getSettings());
-  const live = s.live;
+  // Spec 024 R-E3: ein Eltern-Handy (ohne Trainer-Link) sendet mit dem Eltern-Paket des Zuschauer-Links.
+  const kit = s.live ? null : kitOf(s.liveTicker?.kit);
+  const live = s.live ?? (s.liveTicker && kit ? tickerSpieltag(s.liveTicker, kit) : null);
+  const who: SnapshotTicker = s.live ? { by: s.trainerName ?? '', tr: true } : { by: s.tickerName ?? '' };
   // US5-S3: neu ausgestellt (auf einem anderen Trainer-Handy): nichts mehr senden.
   if (!live || isRetired(live) || !live.teams.some((t) => sendsFor(live, t))) {
     stopLiveSender();
@@ -383,6 +555,7 @@ export async function startLiveSender(settings?: Settings): Promise<void> {
   }
   // Anderer Live-Spieltag: neuer Sender, damit nichts vom alten an das neue Topic geht.
   if (current && !sameSpieltag(current.spieltag(), live)) stopLiveSender();
+  ticker = who;
   if (current) {
     current.updateLive(live);
     return;
@@ -394,6 +567,9 @@ export async function startLiveSender(settings?: Settings): Promise<void> {
     publish: sendGame,
     visibility: docVisibility,
     isRecent: async (game) => isRecentGame(await listGames(), game, current?.spieltag() ?? null),
+    ticker: () => ticker,
+    acks: localAcks,
+    onOnline: (cb) => onNetChange((online) => online && cb()),
   });
   const sender = current;
   offDb = onGameWrite((c) => sender.handle(c));
@@ -402,4 +578,6 @@ export async function startLiveSender(settings?: Settings): Promise<void> {
   const open = games.find((g) => g.status !== 'finished');
   const now = Date.now();
   for (const game of games) if (game === open || preparedAt(game, now)) sender.handle({ kind: 'put', game });
+  // Spec 025 R-03: gesendete Spiele, deren Stand vor dem Neustart nicht mehr hinausging (auch beendete).
+  sender.resume(games);
 }

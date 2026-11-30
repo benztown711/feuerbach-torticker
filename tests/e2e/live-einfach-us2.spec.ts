@@ -1,4 +1,3 @@
-import { webcrypto } from 'node:crypto';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test, type Recorded } from './fixtures';
 import {
@@ -14,7 +13,7 @@ import {
   shareAsText,
   startGame,
 } from './helpers';
-import { createLive, linkData, openTrainerSection, pasteLink, recordedOf } from './live-helpers';
+import { createLive, leadLinkFor, linkData, openTrainerSection, pasteLink, recordedOf } from './live-helpers';
 
 /**
  * Spec 020 US2: "Live für Eltern" mit einem Hauptknopf und eingeklapptem "Für Trainer"; im Spiel "Teilen" mit
@@ -43,36 +42,6 @@ async function openLiveFresh(page: Page): Promise<void> {
 /** Sichtbarer Text der Seite außerhalb von "Für Trainer" (zugeklappt). */
 const visibleText = (page: Page): Promise<string> => page.locator('main.page').innerText();
 
-/**
- * Lead-Link der ersten Version (Spec 006, contracts/live-link.md) für eine Mannschaft, gebaut aus dem Trainer-Link:
- * eigener Lead-Schlüssel, Zertifikat und Konfiguration mit dem Organisator-Schlüssel signiert.
- */
-async function leadLinkFor(trainerUrl: string, team: string): Promise<string> {
-  const subtle = webcrypto.subtle;
-  const link = linkData(trainerUrl) as Record<string, unknown> & { q: { d: string; x: string; y: string } };
-  const org = await subtle.importKey(
-    'jwk',
-    { kty: 'EC', crv: 'P-256', ...link.q },
-    { name: 'ECDSA', namedCurve: 'P-256' },
-    false,
-    ['sign'],
-  );
-  const sign = async (text: string): Promise<{ d: string; s: string }> => ({
-    d: text,
-    s: Buffer.from(await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, org, new TextEncoder().encode(text))).toString(
-      'base64url',
-    ),
-  });
-  const pair = (await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair;
-  const pub = Buffer.from(await subtle.exportKey('raw', pair.publicKey)).toString('base64url');
-  const jwk = await subtle.exportKey('jwk', pair.privateKey);
-  const [key, name, homeColor, awayColor] = (link.m as string[][]).find((t) => t[0] === team) as string[];
-  const c = await sign(JSON.stringify({ key, name, homeColor, awayColor, pub, iat: Date.now() }));
-  const g = await sign(JSON.stringify(link.config));
-  const data = { v: 1, t: link.t, k: link.k, o: link.o, n: link.n, c, p: { d: jwk.d, x: jwk.x, y: jwk.y }, g };
-  return `${trainerUrl.slice(0, trainerUrl.indexOf('#'))}#/lead/${Buffer.from(JSON.stringify(data)).toString('base64url')}`;
-}
-
 test('020 US2-S1 Eintrag "Live für Eltern" unter "Mehr" mit Unterzeile, Seitentitel', async ({ page }) => {
   await page.goto('./#/mehr');
   const item = page.getByTestId('more-live');
@@ -94,23 +63,28 @@ test('020 US2-S2 US2-S3 Übersicht: ein Hauptknopf, "Für Trainer" eingeklappt, 
   await openLiveFresh(page);
   const overview = page.getByTestId('live-overview');
   await expect(page.getByTestId('live-title')).toHaveText('Unser Spieltag');
-  await expect(page.getByTestId('live-lead')).toHaveText(
-    'Eltern sehen Stand, Minute und Tore live, ohne App. Der Link gilt die ganze Saison.',
+  // Spec 028 FR-C34, FR-C35: Satz und Knöpfe stehen auf der Karte "Eltern einladen".
+  await expect(page.getByTestId('invite-text')).toHaveText(
+    'Eltern sehen alle Spiele live. Der Link gilt die ganze Saison.',
   );
   const share = page.getByTestId('btn-share-viewer');
   await expect(share).toHaveText('Link für Eltern teilen');
   await expect(share).toHaveClass(/btn--primary/);
   await expect(page.locator('main.page .btn--primary')).toHaveCount(1);
-  await expect(page.getByTestId('btn-live-dashboard')).toHaveText('Dashboard ansehen');
+  // Spec 028 FR-C34: "Dashboard ansehen" entfällt bei Organisator-Handys (Weg: "Spiele verfolgen" auf dem Start).
+  await expect(page.getByTestId('btn-live-dashboard')).toHaveCount(0);
   await expect(toggle(page)).toHaveText(/Für Trainer/);
   await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false');
   expect((await toggle(page).boundingBox())!.height).toBeGreaterThanOrEqual(64);
   await expect(page.getByTestId('live-trainer')).toHaveCount(0);
-  expect(await ids(overview)).toEqual([
+  const outside = await ids(overview);
+  expect(outside.filter((id) => id !== null && !/^(parent-|live-parent-row-)/.test(id))).toEqual([
     'live-title',
-    'live-lead',
+    'invite-card',
+    'invite-text',
     'btn-share-viewer',
-    'btn-live-dashboard',
+    'btn-qr',
+    'live-parent-card',
     'live-trainer-toggle',
   ]);
 
@@ -279,7 +253,7 @@ test('020 US2 Randfall: Lead-Handy der ersten Version mit einem Hauptknopf, "Liv
   const share = b.getByTestId('btn-share-viewer');
   await expect(share).toHaveText('Link für Eltern teilen');
   await expect(b.locator('main.page .btn--primary')).toHaveCount(1);
-  await expect(b.getByTestId('btn-live-dashboard')).toBeVisible();
+  await expect(b.getByTestId('btn-live-dashboard')).toHaveText('Spieltag ansehen');
   await expect(toggle(b)).toHaveAttribute('aria-expanded', 'false');
   expect(await visibleText(b)).not.toMatch(/Kopplung|Zuschauer-Link/);
   await toggle(b).click();
@@ -459,7 +433,7 @@ test('020 US2-S13 FR-E60 Spielmenü ohne "Eltern live zuschauen lassen": "Teilen
   await expect.poll(async () => (await recorded()).shares.length).toBe(1);
   await expect(page.getByTestId('live-start-done')).toBeVisible();
   await page.getByTestId('live-start-sheet').getByRole('button', { name: 'Schließen' }).click();
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'on');
+  await expect(page.getByTestId('ticker-status')).toBeVisible();
   await page.clock.runFor(6_000);
   await expect.poll(() => relay.all().length).toBeGreaterThan(0);
 
@@ -467,12 +441,12 @@ test('020 US2-S13 FR-E60 Spielmenü ohne "Eltern live zuschauen lassen": "Teilen
   await openMenu(page);
   await expect(page.getByTestId('menu-live-quick')).toHaveCount(0);
   await page.getByTestId('menu-live-toggle').click();
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'off');
+  await expect(page.getByTestId('local-tag')).toBeVisible();
   await openMenu(page);
   await page.getByTestId('menu-share').click();
   await page.getByTestId('share-live').click();
   await expect.poll(async () => (await recorded()).shares.length).toBe(2);
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'on');
+  await expect(page.getByTestId('ticker-status')).toBeVisible();
 });
 
 test('020 US2-S14 FR-E61 "Nicht live senden" ist der letzte Eintrag und wie "Live beenden …" gestaltet', async ({

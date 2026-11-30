@@ -74,9 +74,9 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'start',
     title: 'Wo finde ich was?',
     answer:
-      'Unten stehen immer drei Einträge: „Spiel“ für das laufende oder ein neues Spiel, zum Übernehmen oder um die Spiele zu verfolgen, „Historie“ für alle bisherigen Spiele und „Mehr“ für Kader, Einstellungen, Live für Eltern und diese Hilfe. Läuft ein Spiel, zeigt „Spiel“ die Minute und führt direkt zurück. Wo du gerade bist, zeigt die rote Marke über dem Eintrag.',
+      'Unten stehen immer drei Einträge: „Spiel“ für das laufende oder ein neues Spiel, zum Zuschauen oder um die Spiele zu verfolgen, „Historie“ für alle bisherigen Spiele und „Mehr“ für Kader, Einstellungen, Live für Eltern und diese Hilfe. Läuft ein Spiel, zeigt „Spiel“ die Minute und führt direkt zurück. Wo du gerade bist, zeigt die rote Marke über dem Eintrag.',
     keywords: 'menü navigation leiste unten übersicht reiter wo bin ich',
-    sources: ['001 FR-037', '011 US3', '018 US1', '020 US2'],
+    sources: ['001 FR-037', '011 US3', '018 US1', '020 US2', '028 US1'],
     related: ['neues-spiel', 'historie', 'hilfe-suche'],
   },
   {
@@ -116,7 +116,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'spiel',
     title: 'Wie lege ich ein Spiel an?',
     answer:
-      'Auf der Startseite tippst du auf „Neues Spiel“. Deine Mannschaft, Trikots, Spielzeit und Aufgebot sind schon vorbelegt; den Gegner trägst du ein, wenn du ihn kennst („Gegner (optional)“); ohne Eintrag heißt er „Gegner“ und lässt sich in den Spieldetails mit „Gegner ändern“ nachtragen. Steht das Spiel im Spielplan, tippst du es oben unter „Aus dem Spielplan“ an. Gegner, Heim/Gast und Trikots stehen zusammen auf der Karte „Begegnung“. Die Uhr startet erst mit „Anpfiff“.',
+      'Auf der Startseite tippst du auf „Neues Spiel“. Deine Mannschaft, Trikots, Spielzeit und Aufgebot sind schon vorbelegt; den Gegner trägst du ein, wenn du ihn kennst („Gegner (optional)“); ohne Eintrag heißt er „Gegner“ und lässt sich in den Spieldetails mit „Gegner ändern“ nachtragen. Steht das Spiel im Spielplan, tippst du es oben unter „Aus dem Spielplan“ an. Gegner, Heim/Gast und Trikots stehen zusammen auf der Karte „Begegnung“. Die Uhr startet erst mit „Anpfiff“. Läuft das Spiel schon, schalte „Spiel läuft schon“ ein: Dann stellst du gleich Abschnitt, Restzeit und Spielstand ein.',
     steps: [
       '„Neues Spiel“ antippen.',
       'Gegner eintragen (oder leer lassen), bei Bedarf Spielzeit, Trikots und Aufgebot ändern.',
@@ -124,23 +124,40 @@ export const HELP_ENTRIES: HelpEntry[] = [
       'Im Spielbildschirm auf „Anpfiff“ tippen.',
     ],
     keywords: 'anlegen starten beginnen gegner spielzeit minuten anpfiff',
-    sources: ['001 US2', '004 US3', '011 US1', '011 US4', '015 US2', '022 US2'],
+    sources: ['001 US2', '004 US3', '011 US1', '011 US4', '015 US2', '022 US2', '023 US1'],
     open: { label: 'Neues Spiel', path: '/neu' },
-    related: ['tor', 'aufgebot', 'spiel-aus-plan'],
+    related: ['tor', 'aufgebot', 'spiel-laeuft-schon'],
+  },
+  {
+    id: 'spiel-laeuft-schon',
+    topic: 'spiel',
+    title: 'Wie steige ich in ein laufendes Spiel ein?',
+    answer:
+      'Niemand tickert und das Spiel läuft schon? Lege das Spiel an und tippe im Spiel statt auf „Anpfiff“ auf „Spiel läuft schon“ (oder schalte es unter „Neues Spiel“ ein). Wähle den Abschnitt oder die Pause, stelle mit „−5“, „−1“, „+1“, „+5“ die Restzeit wie auf der Uhr am Platz ein und trage mit „+“ den Spielstand ein. Mit „Trikots ändern“ passt du die Farben an. Nach „Übernehmen“ läuft die Uhr ab dieser Restzeit, auch im Spieltag. Die Tore stehen als „vor Tickerbeginn“ in der Torliste; tippe sie an, um Torschütze und Vorlage nachzutragen.',
+    steps: [
+      'Spiel anlegen, im Spiel auf „Spiel läuft schon“ tippen.',
+      'Abschnitt wählen, z. B. „3. Drittel“, oder die Pause.',
+      'Restzeit einstellen, z. B. „Noch 7 Min“.',
+      'Spielstand mit „+“ eintragen und „Übernehmen“ tippen.',
+    ],
+    keywords:
+      'zu spät später einsteigen läuft schon mitten im spiel restzeit spielstand übernehmen anfangen vergessen dashboard zuschauer-link',
+    sources: ['023 US1', '023 US2', '028 US6'],
+    related: ['uhr-korrigieren', 'torschuetze', 'neues-spiel'],
   },
   {
     id: 'spiel-aus-plan',
     topic: 'spiel',
     title: 'Wie lege ich ein Spiel aus dem Spielplan an?',
     answer:
-      'Unter „Neues Spiel“ stehen oben unter „Aus dem Spielplan“ die heutigen Spiele aller Mannschaften; „Weitere Spiele“ zeigt die nächsten 14 Tage. Ein Tipp füllt Mannschaft, Gegner, Heim oder Auswärts, Trikot und Spielzeit aus. Du kannst alles noch ändern, auch das Aufgebot; das gilt nur für dein Spiel, nicht für den Plan. Nach „Weiter zum Anpfiff“ steht das Spiel im Spielplan als „angelegt“. Fehlt ein Spiel, legst du es wie gewohnt von Hand an.',
+      'Unter „Neues Spiel“ stehen oben unter „Aus dem Spielplan“ die heutigen Spiele aller Mannschaften; „Weitere Spiele“ zeigt die nächsten 14 Tage. Ein Tipp füllt Mannschaft, Gegner, Heim oder Auswärts, Trikot und Spielzeit aus. Du kannst alles noch ändern, auch das Aufgebot; das gilt nur für dein Spiel, nicht für den Plan. Nach „Weiter zum Anpfiff“ steht das Spiel im Spielplan als „angelegt“. Fehlt ein Spiel, legst du es wie gewohnt von Hand an. Trainer starten immer hier, ohne Namensfrage und ohne das Blatt der Eltern.',
     steps: [
       '„Neues Spiel“ öffnen.',
       'Unter „Aus dem Spielplan“ das Spiel antippen.',
       'Bei Bedarf Aufgebot oder Angaben ändern, dann „Weiter zum Anpfiff“.',
     ],
     keywords: 'spielplan plan vorbelegt auswählen picken heute weitere spiele angelegt lead',
-    sources: ['015 US2'],
+    sources: ['015 US2', '027 US6'],
     open: { label: 'Neues Spiel', path: '/neu' },
     related: ['neues-spiel', 'spielplan', 'spielplan-fehlt'],
   },
@@ -179,9 +196,10 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'spiel',
     title: 'Wie trage ich ein vergessenes Tor nach?',
     answer:
-      'Tippe im Spiel auf „…“ und „Tor nachtragen“, oder später in den Spieldetails auf „Tor nachtragen“ unter dem Spielverlauf. Wähle die Mannschaft und die Minute und tippe auf „Eintragen“. Stand, Torliste, geteilter Text und Dashboard stimmen danach. Bei einem eigenen Tor fragt der Torticker anschließend nach dem Torschützen.',
-    keywords: 'vergessen nachtragen nachträglich tor fehlt später schlusspfiff ergebnis falsch',
-    sources: ['012 US2', '017 US1'],
+      'Tippe im Spiel auf „…“ und „Tor nachtragen“, oder später in den Spieldetails auf „Tor nachtragen“ unter dem Spielverlauf. Wähle die Mannschaft und die Minute und tippe auf „Eintragen“. Stand, Torliste, geteilter Text und Spieltag stimmen danach. Bei einem eigenen Tor fragt der Torticker anschließend nach dem Torschützen.',
+    keywords:
+      'vergessen nachtragen nachträglich tor fehlt später schlusspfiff ergebnis falsch dashboard zuschauer-link',
+    sources: ['012 US2', '017 US1', '028 US6'],
     related: ['tor-minute', 'tor-entfernen'],
   },
   {
@@ -209,10 +227,11 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'spiel',
     title: 'Was tue ich, wenn die Uhr falsch geht?',
     answer:
-      'Anpfiff zu spät oder zu früh getippt? Tippe auf „…“ und „Uhr korrigieren“, stelle mit „+1 Min“ oder „−1 Min“ die richtige Spielminute ein und tippe auf „Übernehmen“. Restzeit, Pfiff, die Minuten der Tore dieser Halbzeit und das Dashboard folgen.',
-    keywords: 'uhr falsch zu spät anpfiff vergessen minute stimmt nicht verstellen zeit korrigieren',
-    sources: ['012 US4'],
-    related: ['uhr-anhalten', 'tor-minute'],
+      'Anpfiff zu spät oder zu früh getippt? Tippe auf „…“ und „Uhr korrigieren“, stelle mit „−5“, „−1“, „+1“ oder „+5“ die Restzeit wie auf der Uhr am Platz ein („Noch 7 Min“) und tippe auf „Übernehmen“. Die Uhr läuft dann genau ab dieser Restzeit weiter. Pfiff, die Minuten der Tore dieses Abschnitts und der Spieltag passen sich an; frühere Tore behalten ihre Minute. Das geht auch direkt nach einem Pausenpfiff.',
+    keywords:
+      'uhr falsch zu spät anpfiff vergessen minute stimmt nicht verstellen zeit korrigieren restzeit dashboard zuschauer-link',
+    sources: ['012 US4', '023 US3', '028 US6'],
+    related: ['uhr-anhalten', 'tor-minute', 'spiel-laeuft-schon'],
   },
   {
     id: 'uhr-anhalten',
@@ -259,14 +278,15 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'spiel',
     title: 'Wie starte ich das nächste Spiel?',
     answer:
-      'Nach dem Schlusspfiff steht unten „Nächstes Spiel“. Ein Tipp öffnet „Neues Spiel“ mit Mannschaft, Spielzeit, Heim/Gast, Feuerbach-Trikot, Aufgebot und „Live aufs Dashboard“ wie im eben beendeten Spiel. Steht das nächste Spiel deiner Mannschaft heute im Spielplan, ist es schon gewählt; spielt ihr dort auf der anderen Seite, gilt das Heim- bzw. Auswärtstrikot. Das Gegner-Trikot richtet sich wie immer nach dem Gegner. Ideal im Turnier: vom Schlusspfiff zum nächsten Anpfiff mit drei Tipps.',
+      'Nach dem Schlusspfiff steht unten „Nächstes Spiel“. Ein Tipp öffnet „Neues Spiel“ mit Mannschaft, Spielzeit, Heim/Gast, Feuerbach-Trikot, Aufgebot und „Live im Spieltag“ wie im eben beendeten Spiel. Steht das nächste Spiel deiner Mannschaft heute im Spielplan, ist es schon gewählt; spielt ihr dort auf der anderen Seite, gilt das Heim- bzw. Auswärtstrikot. Das Gegner-Trikot richtet sich wie immer nach dem Gegner. Ideal im Turnier: vom Schlusspfiff zum nächsten Anpfiff mit drei Tipps.',
     steps: [
       'Nach dem Schlusspfiff auf „Nächstes Spiel“ tippen.',
       'Gegner eintragen, falls er noch fehlt.',
       '„Weiter zum Anpfiff“ und im Spiel „Anpfiff“ antippen.',
     ],
-    keywords: 'nächstes spiel turnier spieltag folgespiel weiter wieder neues spiel gleiche einstellungen schnell',
-    sources: ['021 US1'],
+    keywords:
+      'nächstes spiel turnier spieltag folgespiel weiter wieder neues spiel gleiche einstellungen schnell dashboard zuschauer-link',
+    sources: ['021 US1', '028 US6'],
     related: ['neues-spiel', 'spiel-aus-plan', 'pausenpfiff'],
   },
 
@@ -276,9 +296,9 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'ereignisse',
     title: 'Wie trage ich den Torschützen nach?',
     answer:
-      'Nach jedem Tor öffnet sich über dem Spielstand die Auswahl mit deinem Aufgebot; tippe auf den Namen oder auf „Ohne Torschütze“. Die Tor-Knöpfe bleiben frei: Fällt gleich das nächste Tor, tippst du einfach darauf, die Auswahl schließt ohne Torschützen und das Tor zählt. Später tippst du das Tor in der Torliste (Zeilen mit Pfeil rechts) oder in den Spieldetails an und wählst „Torschütze ändern“. Beim Gegner trägst du Name oder Rückennummer ein, zum Beispiel „Nr. 9“.',
-    keywords: 'torschütze schütze spieler name nachtragen wer gegentor schnell gesperrt',
-    sources: ['001 US3', '017 US1', '021 US2', '021 US3'],
+      'Nach jedem Tor öffnet sich über dem Spielstand die Auswahl mit deinem Aufgebot; tippe auf den Namen oder auf „Ohne Torschütze“. Die Tor-Knöpfe bleiben frei: Fällt gleich das nächste Tor, tippst du einfach darauf, die Auswahl schließt ohne Torschützen und das Tor zählt. Später tippst du das Tor in der Torliste (Zeilen mit Pfeil rechts) oder in den Spieldetails an und wählst „Torschütze ändern“. Beim Gegner trägst du Name oder Rückennummer ein, zum Beispiel „Nr. 9“. Das gilt auch für Tore „vor Tickerbeginn“.',
+    keywords: 'torschütze schütze spieler name nachtragen wer gegentor schnell gesperrt tickerbeginn',
+    sources: ['001 US3', '017 US1', '021 US2', '021 US3', '023 US2'],
     related: ['tor', 'elfmeter', 'kader'],
   },
   {
@@ -286,9 +306,9 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'ereignisse',
     title: 'Wie erfasse ich, wer das Tor vorgelegt hat?',
     answer:
-      'Schalte in den Einstellungen unter „Im Spiel erfassen“ die „Torvorlagen (Assists)“ ein. Wählst du nach einem Tor den Torschützen, fragt die App „Vorlage von?“: Tipp auf den Namen, „Ohne Vorlage“ oder einfach warten, nach 5 Sekunden schließt das Fenster. Auch dabei bleiben die Tor-Knöpfe frei. In Torliste und Spieldetails steht dann zum Beispiel „Max (Vorlage: Ben)“, nur mit Vornamen.',
+      'Schalte in den Einstellungen unter „Im Spiel erfassen“ die „Torvorlagen (Assists)“ ein. Wählst du nach einem Tor den Torschützen, fragt die App „Vorlage von?“: Tipp auf den Namen, „Ohne Vorlage“ oder einfach warten, nach 5 Sekunden schließt das Fenster. Auch dabei bleiben die Tor-Knöpfe frei. In Torliste und Spieldetails steht dann zum Beispiel „Max (Vorlage: Ben)“, im Spieltag für Eltern unter „Alle Tore“ „Vorlage Ben“, nur mit Vornamen.',
     keywords: 'vorlage vorlagen assist vorgelegt pass zuspiel vorlagengeber',
-    sources: ['009 US1', '009 US4', '021 US2', '022 US3'],
+    sources: ['009 US1', '009 US4', '021 US2', '022 US3', '026 US2'],
     open: { label: 'Einstellungen', path: '/einstellungen' },
     related: ['vorlage-aendern', 'torschuetze', 'vorlage-teilen'],
   },
@@ -395,9 +415,9 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'teilen',
     title: 'Wo erscheinen Vorlagen?',
     answer:
-      'In der Torliste, in den Spieldetails, im geteilten Text und im Dashboard für Eltern steht die Vorlage beim Tor, zum Beispiel „Max (Vorlage: Ben)“. Die Zeile mit den Torschützen am Ende des Textes bleibt, wie sie ist.',
-    keywords: 'vorlage teilen whatsapp dashboard text assist',
-    sources: ['009 US3'],
+      'In der Torliste, in den Spieldetails, im geteilten Text und im Spieltag für Eltern steht die Vorlage beim Tor, zum Beispiel „Max (Vorlage: Ben)“. Die Zeile mit den Torschützen am Ende des Textes bleibt, wie sie ist.',
+    keywords: 'vorlage teilen whatsapp dashboard text assist zuschauer-link',
+    sources: ['009 US3', '028 US6'],
     related: ['vorlage', 'ergebnis-teilen'],
   },
   {
@@ -438,9 +458,9 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'kader',
     title: 'Wie ändere ich die Trikotfarben für ein Spiel?',
     answer:
-      'Beim Anlegen des Spiels stehen unter „Trikots“ die Farben deiner Mannschaft und des Gegners. Mit „Ändern“ wählst du eine andere Farbe nur für dieses Spiel. Später geht das im Spiel über „…“ und „Trikots ändern“ oder in den Spieldetails; erst „Übernehmen“ ändert die Farben. Eine neue Gegnerfarbe schlägt der Torticker beim nächsten Spiel gegen diesen Gegner vor.',
+      'Beim Anlegen des Spiels stehen unter „Trikots“ die Farben deiner Mannschaft und des Gegners. Mit „Ändern“ wählst du eine andere Farbe nur für dieses Spiel. Später geht das im Spiel über „…“ und „Trikots ändern“, beim Einstieg im Blatt „Spiel läuft schon“ oder in den Spieldetails; erst „Übernehmen“ ändert die Farben. Eine neue Gegnerfarbe schlägt der Torticker beim nächsten Spiel gegen diesen Gegner vor.',
     keywords: 'trikot farbe leibchen auswärtstrikot heimtrikot falsche farbe gegner ändern',
-    sources: ['004 US2', '017 US2'],
+    sources: ['004 US2', '017 US2', '023 US1'],
     open: { label: 'Neues Spiel', path: '/neu' },
     related: ['mannschaft', 'neues-spiel'],
   },
@@ -518,9 +538,10 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'historie',
     title: 'Wie korrigiere ich ein Spiel nach dem Schlusspfiff?',
     answer:
-      'Öffne das Spiel unter „Historie“. In den Spieldetails tippst du im Spielverlauf auf ein Tor und änderst wie im Spiel Torschütze, Vorlage oder Minute oder wählst „Tor entfernen“. Ein vergessenes Tor trägst du mit „Tor nachtragen“ nach, die Farben änderst du mit „Trikots ändern“, den Namen des Gegners mit „Gegner ändern“. Das geht ohne Frist; Stand, Teilen-Text und Dashboard folgen, und war das Ergebnis schon geteilt, erinnert die Leiste „Korrigiert. Ergebnis neu teilen?“. Korrigieren kann nur das Handy, das das Spiel erfasst hat.',
-    keywords: 'korrigieren korrektur nachträglich ändern falsch später historie spieldetails torschütze minute vorlage',
-    sources: ['017 US1', '017 US2', '017 US3', '022 US2'],
+      'Öffne das Spiel unter „Historie“. In den Spieldetails tippst du im Spielverlauf auf ein Tor und änderst wie im Spiel Torschütze, Vorlage oder Minute oder wählst „Tor entfernen“. Ein vergessenes Tor trägst du mit „Tor nachtragen“ nach, die Farben änderst du mit „Trikots ändern“, den Namen des Gegners mit „Gegner ändern“. Das geht ohne Frist; Stand, Teilen-Text und Spieltag folgen, und war das Ergebnis schon geteilt, erinnert die Leiste „Korrigiert. Ergebnis neu teilen?“. Korrigieren kann nur das Handy, das das Spiel erfasst hat.',
+    keywords:
+      'korrigieren korrektur nachträglich ändern falsch später historie spieldetails torschütze minute vorlage dashboard zuschauer-link',
+    sources: ['017 US1', '017 US2', '017 US3', '022 US2', '028 US6'],
     open: { label: 'Historie', path: '/historie' },
     related: ['torschuetze', 'tor-minute', 'trikots'],
   },
@@ -560,11 +581,28 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie lasse ich Eltern live zuschauen?',
     answer:
-      'Tippe auf dem Startbildschirm auf „Eltern live zuschauen lassen“, im Spiel unter „…“ auf „Teilen“ und „Live-Link für Eltern“. Gibt es schon einen Live-Spieltag, öffnet sich gleich das Teilen-Menü mit dem Link, und das Spiel geht live. Sonst tippst du auf „Live-Spieltag anlegen“ (Mannschaften wie unter „Mit …“) oder, wenn ein anderer Trainer schon einen Link hat, auf „Link einfügen“. Danach teilst du mit „Link für Eltern teilen“ den Link an die Elterngruppe (er gilt die ganze Saison) und mit „Trainer-Link teilen“ den für die anderen Trainer. Ohne eigene Mannschaft legst du zuerst eine an.',
-    keywords: 'eltern zuschauen live link elterngruppe schicken senden schnell neu starten mitschauen verfolgen',
-    sources: ['020 US1', '020 US2', '022 US4'],
+      'Tippe auf dem Startbildschirm auf „Eltern live zuschauen lassen“ oder im Spiel unter „…“ auf „Teilen“ und „Live-Link für Eltern“. Gibt es schon einen Live-Spieltag, öffnet sich gleich das Teilen-Menü mit dem Link. Sonst tippst du auf „Live-Spieltag anlegen“ oder, wenn ein anderer Trainer schon einen Link hat, auf „Link einfügen“. Danach steht unter „Mehr“ → „Live für Eltern“ die Karte „Eltern einladen“: „Link für Eltern teilen“ schickt den Link an die Elterngruppe (er gilt die ganze Saison), „QR-Code für die Halle“ zeigt ihn zum Scannen. Den Trainer-Link teilst du unter „Für Trainer“.',
+    keywords:
+      'eltern zuschauen live link elterngruppe schicken senden schnell neu starten mitschauen verfolgen dashboard zuschauer-link',
+    sources: ['020 US1', '020 US2', '022 US4', '028 US4'],
     open: { label: 'Live für Eltern', path: '/live-spieltag' },
-    related: ['live-anlegen', 'live-senden', 'trainer-link'],
+    related: ['live-anlegen', 'eltern-qr', 'trainer-link'],
+  },
+  {
+    id: 'eltern-qr',
+    topic: 'live',
+    title: 'Wie zeige ich Eltern den Link als QR-Code?',
+    answer:
+      'Tippe unter „Mehr“ → „Live für Eltern“ auf „QR-Code für die Halle“ und halte das Handy hoch. Eltern scannen den Code mit der Kamera und sind im Spieltag dabei. Der Code zeigt denselben Link wie in WhatsApp, entsteht auf deinem Handy und geht auch ohne Netz. Wer den Code scannt, hat den Link und kann bei „Eltern dürfen tickern“ tickern und den Kader der Mannschaft sehen; zeige ihn nur dort, wo das passt.',
+    steps: [
+      '„Mehr“ und „Live für Eltern“ öffnen.',
+      'Auf „QR-Code für die Halle“ tippen.',
+      'Handy hochhalten oder an der Bande zeigen, Eltern scannen mit der Kamera.',
+    ],
+    keywords: 'qr code scannen halle bande kamera link eltern einladen ohne netz weitergeben',
+    sources: ['028 US4'],
+    open: { label: 'Live für Eltern', path: '/live-spieltag' },
+    related: ['eltern-zuschauen', 'eltern-tickern-aus', 'trainer-link'],
   },
   {
     id: 'live-anlegen',
@@ -598,9 +636,10 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie bekommen Trainerkollegen die Kader?',
     answer:
-      'Beim ersten Tippen auf „Trainer-Link teilen“ fragt die App „Kader mit den Trainern teilen?“; die Kader sind angekreuzt, „Teilen“ teilt sie. Unter „Kader“ zeigt der Schalter „Mit Trainern geteilt“, ob der angezeigte Kader geteilt ist. Wer den Trainer-Link einfügt, bekommt die geteilten Kader automatisch, auch wer schon gekoppelt ist. Ein neues Kind, eine neue Rückennummer oder ein gelöschtes Kind ist in wenigen Sekunden auf allen Trainer-Handys, ohne erneutes Einfügen. Auch der Kader einer Mannschaft gilt für alle. Eltern sehen die Kader nicht.',
-    keywords: 'kader teilen trainer kollegen geteilt abgleich automatisch mit trainern geteilt schalter neues kind',
-    sources: ['016 US1', '016 US2', '016 US3'],
+      'Beim ersten Tippen auf „Trainer-Link teilen“ fragt die App „Kader mit den Trainern teilen?“; die Kader sind angekreuzt, „Teilen“ teilt sie. Unter „Kader“ zeigt der Schalter „Mit Trainern geteilt“, ob der Kader geteilt ist. Wer den Trainer-Link einfügt, bekommt die geteilten Kader automatisch; Änderungen sind in wenigen Sekunden auf allen Trainer-Handys. Eltern sehen einen geteilten Kader nur beim Tickern, solange „Eltern dürfen tickern“ für die Mannschaft an ist. Auf „Live für Eltern“ steht je Mannschaft der Status; ist der Kader nicht geteilt, verteilst du ihn mit „Kader verteilen“.',
+    keywords:
+      'kader teilen trainer kollegen geteilt abgleich automatisch mit trainern geteilt schalter neues kind dashboard zuschauer-link',
+    sources: ['016 US1', '016 US2', '016 US3', '024 FR-E22', '028 US5'],
     open: { label: 'Kader', path: '/kader' },
     related: ['trainer-link', 'kader-liste'],
   },
@@ -609,19 +648,54 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Woran sehe ich, dass mein Spiel live gesendet wird?',
     answer:
-      'Oben im Spiel steht „Live“. Ohne Netz steht dort „Wartet auf Netz“; Tore zählen trotzdem sofort und werden nachgeschickt. Soll ein Spiel nicht gesendet werden, zum Beispiel ein Testspiel, tippst du auf „…“ und „Nicht live senden“. „Nicht live senden“ steht ganz unten im Menü. „Teilen“ und „Live-Link für Eltern“ schaltet ein Spiel, das auf „Nicht live senden“ steht, wieder ein.',
-    keywords: 'live senden netz funkloch wartet nicht live testspiel',
-    sources: ['006 US2', '020 US1', '020 US2'],
-    related: ['live-anlegen', 'trainer-link'],
+      'Unter der Kopfzeile steht die Statuszeile: „Wird gesendet“, „Gesendet“, dann „Im Spieltag sichtbar“ mit dem Stand. Ohne Netz steht dort „Kein Netz. Im Spieltag steht noch …“ mit „1 Tor wartet“; Tore zählen trotzdem sofort und gehen automatisch raus. Steht dort keine Statuszeile, sondern „Nur auf diesem Handy“, sendet dieses Handy das Spiel nicht. Soll ein Spiel nicht gesendet werden, zum Beispiel ein Testspiel, tippst du auf „…“ und „Nicht live senden“ (ganz unten im Menü). „Teilen“ und „Live-Link für Eltern“ schaltet es wieder ein.',
+    keywords: 'live senden netz funkloch kein netz wartet gesendet sichtbar statuszeile nicht live testspiel',
+    sources: ['006 US2', '020 US1', '020 US2', '025 US2', '025 US3'],
+    related: ['ticker-status', 'nur-auf-diesem-handy', 'live-anlegen'],
+  },
+  {
+    id: 'nur-auf-diesem-handy',
+    topic: 'live',
+    title: 'Warum steht „Nur auf diesem Handy“ in meinem Spiel?',
+    answer:
+      'Das Spiel geht nicht an den Spieltag, Eltern sehen es nicht. Steht unter der Kopfzeile das Band „Nur auf diesem Handy.“, sendet dieses Handy das Spiel nicht: Es kennt keinen Link (auch die App vom Home-Bildschirm hat einen eigenen Speicher) oder die Mannschaft gehört nicht zum Live-Spieltag. Jedes Tor trägt „nur hier“. Die kleine Kennzeichnung „Nur auf diesem Handy“ heißt: „Nur auf diesem Handy lassen“, „Nicht live senden“, „Nur hier erfassen (nicht live)“ oder „Live aufs Dashboard“ aus war gewählt. Das gilt nur für dieses eine Spiel.',
+    steps: [
+      'Eltern: im Band auf „Eltern-Link einfügen“ tippen, den Link für Eltern aus der WhatsApp-Gruppe einfügen und „Live schalten“; Stand, Uhr und Tore bleiben.',
+      'Trainer mit gekoppeltem Handy: im Band auf „Live-Link für Eltern“ tippen; fehlt die Mannschaft, kommt sie dazu.',
+      'Trainer ohne Kopplung: Handy unter „Mehr“, „Live für Eltern“ mit dem Trainer-Link koppeln.',
+      'Kleine Kennzeichnung zurücknehmen: im Menü „…“ auf „Eltern-Link einfügen“ bzw. „Live senden“ tippen.',
+    ],
+    keywords:
+      'nur auf diesem handy lokal nur hier band eltern sehen nicht home bildschirm app link fehlt nicht live senden stille tore eltern-link einfügen live-link für eltern nur auf diesem handy lassen',
+    sources: ['025 US1', '025 US5'],
+    related: ['eltern-link-einfuegen', 'live-senden', 'eltern-home'],
+  },
+  {
+    id: 'eltern-link-einfuegen',
+    topic: 'live',
+    title: 'Wie schalte ich ein Spiel live, das nur auf meinem Handy läuft?',
+    answer:
+      'Mit dem Link für Eltern, ohne etwas zu verlieren: „Live schalten“ übernimmt Stand, Uhr und Tore. Passt der Name deiner Mannschaft nicht, fragt die App „Für welche Mannschaft?“, beim ersten Mal auch nach deinem Vornamen. Steht „Paul tickert bereits E1.“, wähle „Zuschauen“ oder „Trotzdem live schalten“. Bei „Dieser Link gilt nicht mehr“ frag in der Elterngruppe nach dem neuen Link. Ohne Netz kann die App den Link nicht prüfen: später „Noch einmal prüfen“ tippen. „Nur auf diesem Handy lassen“ lässt das Spiel, wie es ist.',
+    steps: [
+      'Im Band „Nur auf diesem Handy.“ auf „Eltern-Link einfügen“ tippen.',
+      'In der WhatsApp-Elterngruppe den Link lange drücken und „Kopieren“ wählen.',
+      'Zurück im Torticker „Link einfügen“ tippen; die App erkennt den Spieltag.',
+      '„Live schalten“ tippen. Die Statuszeile zeigt dann „Gesendet“ und „Im Spieltag sichtbar“.',
+    ],
+    keywords:
+      'eltern-link einfügen live schalten nachträglich lokales spiel nur auf diesem handy whatsapp elterngruppe link kopieren spieltag erkannt mannschaft vorname trotzdem live schalten link gilt nicht mehr kein netz noch einmal prüfen home bildschirm',
+    sources: ['025 US5'],
+    related: ['nur-auf-diesem-handy', 'ticker-status', 'eltern-home'],
   },
   {
     id: 'spiel-vorabend',
     topic: 'live',
     title: 'Kann ich das Spiel schon am Vorabend anlegen?',
     answer:
-      'Ja. Das angelegte Spiel geht gleich an den Dienst des Live-Spieltags, und der hebt es auf. Alle Eltern sehen es mit „noch nicht angepfiffen“, auch wer den Zuschauer-Link erst am Spieltag öffnet. Den Torticker musst du dafür am Spieltag nicht vorher öffnen.',
-    keywords: 'vorabend vorher anlegen vorbereiten abend früher fehlt nicht sichtbar eltern sehen nicht nur ein spiel',
-    sources: ['006 US2', '007 US1'],
+      'Ja. Das angelegte Spiel geht gleich an den Dienst des Live-Spieltags, und der hebt es auf. Alle Eltern sehen es mit „noch nicht angepfiffen“, auch wer den Link für Eltern erst am Spieltag öffnet. Den Torticker musst du dafür am Spieltag nicht vorher öffnen.',
+    keywords:
+      'vorabend vorher anlegen vorbereiten abend früher fehlt nicht sichtbar eltern sehen nicht nur ein spiel dashboard zuschauer-link',
+    sources: ['006 US2', '007 US1', '028 US6'],
     related: ['live-senden', 'eltern-dashboard'],
   },
   {
@@ -629,9 +703,10 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie sehe ich während des Spiels, wie es bei den anderen steht?',
     answer:
-      "Ist dein Handy mit einem Live-Spieltag gekoppelt, steht im Spiel unter der Kopfzeile eine Zeile wie „E2 2:1 · 31'“ mit den heutigen Spielen der anderen Mannschaften. Fällt dort ein Tor, leuchtet die Zeile kurz auf, ohne Ton. Ein Tipp auf die Zeile oder auf „Live“ öffnet das Dashboard; mit „Spiel“ unten kommst du zurück, die Uhr läuft weiter.",
-    keywords: 'andere spiele mannschaften stand zwischenstand parallel gleichzeitig nebenan platz dashboard',
-    sources: ['006 US4'],
+      "Ist dein Handy mit einem Live-Spieltag gekoppelt, steht im Spiel unter der Kopfzeile eine Zeile wie „E2 2:1 · 31'“ mit den heutigen Spielen der anderen Mannschaften. Fällt dort ein Tor, leuchtet die Zeile kurz auf, ohne Ton. Ein Tipp auf die Zeile oder auf „Live“ öffnet den Spieltag; mit „Spiel“ unten kommst du zurück, die Uhr läuft weiter.",
+    keywords:
+      'andere spiele mannschaften stand zwischenstand parallel gleichzeitig nebenan platz dashboard zuschauer-link',
+    sources: ['006 US4', '028 US6'],
     related: ['live-senden', 'eltern-dashboard'],
   },
   {
@@ -639,21 +714,33 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie verfolge ich die Spiele, wenn ein anderer Trainer tickert?',
     answer:
-      'Auf dem Startbildschirm „Spiele verfolgen“ antippen. Du siehst das Dashboard wie die Eltern: laufende Spiele mit Stand und Minute, die nächsten Spiele und „Letzte Spiele“. Mit „Spiel“ unten kommst du zurück. Links teilen, Mannschaften und Spielplan verwaltest du weiter unter „Mehr“, „Live für Eltern“ und „Für Trainer“.',
+      'Auf dem Startbildschirm „Spiele verfolgen“ antippen. Du siehst den Spieltag wie die Eltern: laufende Spiele mit Stand und Minute, die nächsten Spiele und „Letzte Spiele“. Hinter den Mannschaften steht, wie viele Spiele gerade laufen („· 1 läuft“). Mit „Spiel“ unten kommst du zurück. Links teilen, Mannschaften und Spielplan verwaltest du weiter unter „Mehr“, „Live für Eltern“ und „Für Trainer“.',
     keywords:
-      'zusehen zuschauen verfolgen ergebnisse dashboard spielstand nicht tickern kollege trainer startbildschirm',
-    sources: ['018 US1'],
-    related: ['spiel-uebernehmen', 'andere-spiele', 'eltern-dashboard'],
+      'zusehen zuschauen verfolgen ergebnisse dashboard spielstand nicht tickern kollege trainer startbildschirm zuschauer-link',
+    sources: ['018 US1', '028 US1', '028 US6'],
+    related: ['spiel-zuschauen', 'spiel-uebernehmen', 'andere-spiele'],
+  },
+  {
+    id: 'spiel-zuschauen',
+    topic: 'live',
+    title: 'Wie schaue ich einem Spiel zu, das ein anderes Handy tickert?',
+    answer:
+      'Tickert ein anderes Handy ein Spiel, steht auf dem Startbildschirm statt des Wappens eine Tafel, etwa „Paul tickert“, mit „Zuschauen“. Laufen mehrere Spiele, steht dort „2 Spiele laufen“ mit „Zum Spieltag“. Die Spielseite zeigt Stand und alle Tore; darunter steht „Du schaust zu. Eingreifen nur über „…“.“ Über „…“ teilst du den Stand („Stand als Text teilen“) oder übernimmst das Spiel. Ein falsches Tor änderst du nach dem Schlusspfiff („Spiel korrigieren“) oder nach „Spiel übernehmen“.',
+    keywords:
+      'zuschauen zusehen tafel läuft gerade live wappen start sammeltafel spiele laufen stand text teilen whatsapp passiv',
+    sources: ['028 US1', '028 US2'],
+    related: ['spiel-uebernehmen', 'spiele-verfolgen', 'spiel-korrigieren'],
   },
   {
     id: 'spiel-uebernehmen',
     topic: 'live',
     title: 'Wie übernehme ich ein Spiel, das schon ein anderes Handy überträgt?',
     answer:
-      'Tickert ein anderes Handy gerade ein Spiel, steht auf dem Startbildschirm etwa „E2 übernehmen“ mit Stand und Minute, auch bei leerem Akku des anderen Handys. Antippen und „Spiel übernehmen“ bestätigen: Gegner, Uhr und Tore kommen mit, ab dann sendest nur du. Legst du unter „Neues Spiel“ ein Spiel derselben Mannschaft an, fragt die App ebenfalls nach; „Nur hier erfassen (nicht live)“ zählt nur für dich mit.',
-    keywords: 'übernehmen übergabe doppelt zwei handys trainer wechseln gehen früher warten langsam empfang',
-    sources: ['006 US6', '018 US2'],
-    related: ['live-senden', 'trainer-link', 'spiele-verfolgen'],
+      'Tickert ein anderes Handy gerade ein Spiel, tippst du auf dem Startbildschirm bei der Tafel auf „Zuschauen“, dann oben rechts auf „…“ und „Spiel übernehmen“; das geht auch bei leerem Akku des anderen Handys. Die Rückfrage nennt, wer tickert („Paul erfasst nur noch für sich“, bei Trainern „Trainer Jonas“, sonst „Ein anderes Handy“). Mit „Spiel übernehmen“ kommen Gegner, Uhr und Tore mit, ab dann sendest nur du. Legst du unter „Neues Spiel“ ein Spiel derselben Mannschaft an, fragt die App ebenfalls nach. Auch Eltern können einspringen („Paul tickert bereits“).',
+    keywords:
+      'übernehmen übergabe doppelt zwei handys trainer wechseln gehen früher warten langsam empfang eltern zurückholen zuschauen',
+    sources: ['006 US6', '018 US2', '024 US2', '025 US6', '028 US2'],
+    related: ['spiel-zuschauen', 'live-senden', 'trainer-link'],
   },
   {
     id: 'live-verwalten',
@@ -688,7 +775,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie sage ich an, dass ich ein Spiel tickere?',
     answer:
-      'Tippe im „Spielplan“ auf das Spiel und wähle „Ich tickere“. Nach der Bestätigung sehen alle Trainer-Handys „Tickert:“ mit deinem Vornamen; beim ersten Mal fragt die App danach (ändern in den Einstellungen), ohne Namen steht „vergeben“. Am Spieltag steht das Spiel oben auf deinem Startbildschirm unter „Heute tickerst du“: ein Tipp, dann „Weiter zum Anpfiff“. Will ein anderer Trainer übernehmen, fragt die App nach. „Nicht mehr tickern“ gibt das Spiel frei.',
+      'Tippe im „Spielplan“ auf das Spiel und wähle „Ich tickere“. Nach der Bestätigung sehen alle Trainer-Handys „Tickert:“ mit deinem Vornamen; beim ersten Mal fragt die App danach (ändern in den Einstellungen), ohne Namen steht „vergeben“. Am Spieltag steht das Spiel oben auf deinem Startbildschirm unter „Heute tickerst du“: ein Tipp, dann „Weiter zum Anpfiff“. Will ein anderer Trainer übernehmen, fragt die App nach. „Nicht mehr tickern“ gibt das Spiel frei. Eltern sehen Vormerkungen nicht, beim Tickern aber „Trainer Jonas tickert bereits“.',
     steps: [
       '„Mehr“, „Live für Eltern“, „Für Trainer“, „Spielplan“ öffnen.',
       'Das Spiel antippen und „Ich tickere“ wählen.',
@@ -696,7 +783,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     ],
     keywords:
       'vormerken tickern lead handy wer tickert übernehmen zuständig ankündigen reservieren startbildschirm heute tickerst du name vergeben',
-    sources: ['015 US6'],
+    sources: ['015 US6', '024 FR-E06a', '024 FR-E08'],
     open: { label: 'Live für Eltern', path: '/live-spieltag' },
     related: ['spielplan', 'spiel-aus-plan'],
   },
@@ -740,13 +827,35 @@ export const HELP_ENTRIES: HelpEntry[] = [
     related: ['live-verwalten', 'trainer-link'],
   },
   {
+    id: 'eltern-tickern-aus',
+    topic: 'live',
+    title: 'Wie verhindere ich, dass Eltern tickern?',
+    answer:
+      'Unter „Mehr“ und „Live für Eltern“ steht die Karte „Eltern dürfen tickern“ mit einem Schalter je Mannschaft (Vorgabe an) und dem Kader-Status, z. B. „Ticker sehen den Kader (12) · vor 2 Min verteilt“; „Kader verteilen“ teilt ihn. Schaltest du aus, sehen Eltern keinen Knopf zum Tickern und keinen Kader mehr. Wer gerade tickert, sieht „Deine Tore erscheinen nicht im Spieltag.“ und „Eltern-Tickern für E2 ist aus. Sprich einen Trainer an.“ und erfasst nur noch für sich. Trainer-Tore werden nie verworfen. „Spiel übernehmen“ holt ein Spiel zurück.',
+    keywords:
+      'eltern tickern ausschalten verbieten sperren schalter missbrauch eltern dürfen tickern zurückholen dashboard zuschauer-link verworfen nicht sichtbar',
+    sources: ['024 US4', '028 US5', '028 US6', '025 US4'],
+    open: { label: 'Live für Eltern', path: '/live-spieltag' },
+    related: ['spiel-uebernehmen', 'eltern-spiel-uebernehmen', 'links-neu'],
+  },
+  {
+    id: 'eltern-spiel-uebernehmen',
+    topic: 'live',
+    title: 'Wie kommt ein Spiel, das Eltern getickert haben, in meine Historie?',
+    answer:
+      'Nach dem Schlusspfiff steht auf deinem Startbildschirm „Paul hat E2 gegen … getickert: 3:1. In deine Spiele übernehmen?“. „Übernehmen“ legt das Spiel mit allen Toren und Torschützen in deine Historie; in den Spieldetails steht „Getickert von Paul“. Danach ist es ein normales Spiel, das du korrigieren und teilen kannst. „Nein danke“ blendet die Frage aus.',
+    keywords: 'eltern spiel historie übernehmen statistik getickert von nachholspiel startbildschirm nein danke',
+    sources: ['024 US5'],
+    related: ['eltern-tickern-aus', 'historie'],
+  },
+  {
     id: 'kopplung-beenden',
     topic: 'live',
     title: 'Wie höre ich auf, live zu senden?',
     answer:
-      'Unter „Mehr“, „Live für Eltern“ und „Für Trainer“ tippst du auf „Live beenden …“. Dein Handy sendet dann nichts mehr; deine Spiele bleiben in der Historie. Die anderen Trainer-Handys und das Dashboard laufen weiter. Einzelne Spiele nimmst du im Spiel über „…“ und „Nicht live senden“ aus.',
-    keywords: 'kopplung beenden live beenden aufhören live senden abmelden ausschalten handy',
-    sources: ['006 US5', '020 US2'],
+      'Unter „Mehr“, „Live für Eltern“ und „Für Trainer“ tippst du auf „Live beenden …“. Dein Handy sendet dann nichts mehr; deine Spiele bleiben in der Historie. Die anderen Trainer-Handys und der Spieltag laufen weiter. Einzelne Spiele nimmst du im Spiel über „…“ und „Nicht live senden“ aus.',
+    keywords: 'kopplung beenden live beenden aufhören live senden abmelden ausschalten handy dashboard zuschauer-link',
+    sources: ['006 US5', '020 US2', '028 US6'],
     open: { label: 'Live für Eltern', path: '/live-spieltag' },
     related: ['live-senden', 'trainer-link'],
   },
@@ -755,36 +864,114 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie verfolge ich die Spiele als Elternteil?',
     answer:
-      'Öffne den Link aus der Elterngruppe. Je Mannschaft siehst du eine Karte: das laufende Spiel mit Stand und Minute, sonst das heutige oder nächste Spiel mit Anstoß bzw. das letzte Ergebnis mit „Nächstes Spiel“ darunter; die Seite aktualisiert sich von selbst. Ein laufendes Spiel zeigt, wann es zuletzt aktualisiert wurde. Tippe auf ein Spiel für Tore und Details. Darunter steht der „Spielplan“ ab morgen, nach Datum zum Aufklappen, und „Vergangene Spiele“ mit Endstand. Ganz unten stehen „Letzte Spiele“ mit früheren Ergebnissen. Steht „heute noch kein Spiel“, hat der Trainer noch nichts gesendet.',
+      'Öffne den Link aus der Elterngruppe. Beim ersten Mal erklärt ein Hinweis die Seite; „OK“ blendet ihn aus. Oben steht „Spieltag“, darunter „Jetzt“, „Gleich“ und „Vorbei“. Unter „Jetzt“ zeigt eine Tafel je laufendes Spiel den Stand, „Zuletzt:“ mit dem letzten Tor und „Paul tickert · gerade aktualisiert“. Für alle Torschützen tippe auf „Alle Tore“. Ohne Spiel steht dort „Nächstes Spiel“. Fehlt ein Spiel, gibt es „Spiel nicht dabei? Selbst tickern“. Unten steht der „Spielplan“.',
     keywords:
-      'eltern zuschauen verfolgen dashboard link spieltag live kein spiel nächstes spiel anstoß uhrzeit spielplan termine vergangene ergebnisse letzte spiele',
-    sources: ['006 US3', '012 US5', '015 US3', '015 US7', '007 US3', '020 US4'],
+      'eltern zuschauen verfolgen spieltag link live jetzt gleich vorbei tafel stand zuletzt alle tore kein spiel nächstes spiel unter der woche anstoß uhrzeit spielplan termine tickert hinweis ok erstes mal',
+    sources: [
+      '006 US3',
+      '012 US5',
+      '015 US3',
+      '015 US7',
+      '020 US4',
+      '024 US1',
+      '026 US1',
+      '026 US5',
+      '026 US7',
+      '025 US2',
+    ],
     parents: true,
-    related: ['eltern-home', 'letzte-spiele', 'keine-verbindung'],
+    related: ['alle-tore', 'eltern-filter', 'eltern-tickern'],
+  },
+  {
+    id: 'alle-tore',
+    topic: 'live',
+    title: 'Wo sehe ich Torschützen und Torverlauf?',
+    answer:
+      'Tippe auf der Tafel auf „Alle Tore“ oder auf eine Zeile unter „Vorbei“. Die Seite zeigt alle Tore mit Minute, Torschütze, Vorlage und Stand, neuestes zuerst; die Halbzeit steht als Trenner dazwischen. Neue Tore kommen von selbst. „‹ Spieltag“ oben links führt zurück.',
+    keywords: 'torschützen torschütze tore torverlauf alle tore vorlage minute halbzeit verlauf wer hat getroffen',
+    sources: ['026 US2'],
+    parents: true,
+    related: ['eltern-dashboard', 'wer-tickert'],
+  },
+
+  {
+    id: 'eltern-filter',
+    topic: 'live',
+    title: 'Wie sehe ich nur die Spiele einer Mannschaft?',
+    answer:
+      'Oben unter dem Kopf stehen „Alle“, „E1“, „E2“ und so weiter. Tippe auf deine Mannschaft: „Jetzt“, „Gleich“, „Vorbei“, „Nächstes Spiel“ und „Spielplan“ zeigen dann nur ihre Spiele. Dein Handy merkt sich die Wahl. Auch die Hinweise bei Toren gelten dann nur für diese Mannschaft. „Spiel nicht dabei? Selbst tickern“ bleibt. Hat der Spieltag nur eine Mannschaft, gibt es die Leiste nicht.',
+    keywords: 'filter mannschaft nur e1 e2 alle auswählen gemerkt kind team nur meine mannschaft',
+    sources: ['026 US4'],
+    parents: true,
+    related: ['eltern-dashboard', 'tor-hinweis', 'letzte-spiele'],
+  },
+  {
+    id: 'eltern-tickern',
+    topic: 'live',
+    title: 'Wie tickere ich ein Spiel als Elternteil?',
+    answer:
+      'Beginnt ein Spiel in den nächsten 30 Minuten und tickert niemand, steht unter der Zeile unter „Gleich“ der Knopf „Ich tickere dieses Spiel“. Er öffnet die Spielseite mit „Noch niemand tickert“; tippe dort unten „Ich tickere dieses Spiel“. Im Blatt steht dein Vorname (sehen alle, nicht den deines Kindes), beim nächsten Mal „gemerkt“. Nach „Los geht’s“ folgen „Anpfiff“ oder „Spiel läuft schon“. Zum Starten braucht die App kurz Netz, danach nicht. Fehlt das Spiel: „Spiel nicht dabei? Selbst tickern“. „Weiter tickern“ führt zurück ins Spiel.',
+    steps: [
+      'Unter der Zeile „Ich tickere dieses Spiel“ tippen (oder „Spiel nicht dabei? Selbst tickern“).',
+      'Auf der Spielseite unten „Ich tickere dieses Spiel“ tippen.',
+      'Im Blatt deinen Vornamen prüfen, „Los geht’s“, dann „Anpfiff“ oder „Spiel läuft schon“.',
+    ],
+    keywords:
+      'eltern tickern selbst einspringen kein trainer nachholspiel turnier spiel fehlt nicht dabei ich tickere dieses spiel noch niemand tickert name vorname gemerkt los gehts kader weiter tickern kein netz',
+    sources: ['024 US1', '024 US3', '026 US3', '025 US2', '025 US4', '027 US1', '027 US2', '027 US5'],
+    parents: true,
+    related: ['ticker-status', 'wer-tickert', 'eltern-dashboard'],
+  },
+
+  {
+    id: 'wer-tickert',
+    topic: 'live',
+    title: 'Wie sehe ich, ob schon jemand tickert?',
+    answer:
+      'Auf der Tafel steht, wer tickert, etwa „Paul tickert · gerade aktualisiert“; auf deinem Handy „Du tickerst“, danach „Getickert von Paul“. Muss Paul gehen, öffne „Alle Tore“ und tippe oben rechts auf „…“ und „Spiel übernehmen“ (nur mit Netz); die Rückfrage sagt, was danach passiert, und fragt nach deinem Vornamen, falls nötig. Startet jemand vor oder fast gleichzeitig mit dir, zeigt das Blatt „Paul tickert bereits.“ mit „Zuschauen“ und „Abbrechen“; zwei Handys geben nie zwei Spiele. Trainer starten über „Neues Spiel“.',
+    keywords:
+      'wer tickert schon bereits übernehmen spiel übernehmen doppelt zwei handys eltern menü getickert von ein anderes handy',
+    sources: ['024 US2', '025 US6', '026 US2', '027 US2', '027 US5', '027 US6'],
+    parents: true,
+    related: ['eltern-tickern', 'alle-tore'],
+  },
+
+  {
+    id: 'ticker-status',
+    topic: 'live',
+    title: 'Was bedeuten „Gesendet“ und „Im Spieltag sichtbar“?',
+    answer:
+      'Wer tickert, sieht unter der Kopfzeile, was mit den Toren passiert: „Wird gesendet“, dann „Gesendet“ (der Dienst hat den Stand gespeichert), dann „Im Spieltag sichtbar“ (der Spieltag auf deinem Handy zeigt ihn). Das sagt nichts über die Handys der anderen. „Kein Netz“ mit „1 Tor wartet“: weiter tickern ist ok, die Tore gehen automatisch raus. „Senden klappt gerade nicht“ heißt dasselbe bei Netz. „Deine Tore erscheinen nicht im Spieltag.“: Eltern-Tickern ist für die Mannschaft aus, sprich einen Trainer an. Jedes Tor trägt „wartet“, „gesendet“, „sichtbar“, „nicht sichtbar“ oder „nur hier“.',
+    keywords:
+      'gesendet im spieltag sichtbar wird gesendet status statuszeile kein netz wartet tor wartet senden klappt nicht nicht sichtbar eltern tickern aus noch nicht bestätigt halle wlan',
+    sources: ['025 US2', '025 US3', '025 US4'],
+    parents: true,
+    related: ['eltern-tickern', 'wer-tickert', 'eltern-dashboard'],
   },
   {
     id: 'letzte-spiele',
     topic: 'live',
     title: 'Wo sehe ich frühere Ergebnisse?',
     answer:
-      'Ganz unten auf dem Dashboard tippst du auf „Letzte Spiele“. Dort stehen je Mannschaft bis zu 10 frühere Spiele, neuestes zuerst, mit Datum, Ergebnis und Gegner. Mit „Alle“, „E1“, „E2“ oder „E3“ wählst du die Mannschaft; dein Handy merkt sich die Auswahl. Spiele von heute stehen oben in den Karten, nicht noch einmal unten.',
-    keywords: 'frühere ergebnisse letzte spiele vergangene spiele ergebnis woche saison verpasst filter mannschaft',
-    sources: ['007 US3'],
+      'Einen Block „Letzte Spiele“ gibt es nicht mehr. „Vorbei“ zeigt die Spiele von heute und füllt mit früheren Spielen auf bis zu 10 Zeilen auf, neuestes zuerst, mit Datum, Ergebnis und Gegner. Tippe oben auf „E1“, „E2“ und so weiter, dann steht dort „Vorbei · E2 · letzte 10“ mit den letzten 10 Spielen dieser Mannschaft. Ein Tipp auf eine Zeile öffnet „Alle Tore“.',
+    keywords:
+      'frühere ergebnisse letzte spiele vergangene spiele ergebnis woche saison verpasst filter mannschaft vorbei letzte 10',
+    sources: ['007 US3', '026 US1', '026 US5'],
     parents: true,
-    related: ['eltern-dashboard'],
+    related: ['eltern-dashboard', 'eltern-filter', 'alle-tore'],
   },
   {
     id: 'eltern-home',
     topic: 'live',
     title: 'Wie lege ich den Spieltag auf den Home-Bildschirm?',
     answer:
-      'Der Zuschauer-Link gilt die ganze Saison. Lege ihn auf den Home-Bildschirm, dann bist du mit einem Tipp dabei. Zeigt ein älteres Symbol „Neues Spiel“ statt des Spieltags, lösche es und lege den Link neu ab.',
+      'Wer ein Spiel in der App vom Home-Bildschirm startet, ohne den Link zu kennen, sieht „Nur auf diesem Handy“: Die App hat dort einen eigenen Speicher und kennt den Link aus Safari nicht. „Eltern-Link einfügen“ schaltet es live. Der Link für Eltern gilt die ganze Saison. Lege ihn auf den Home-Bildschirm, dann bist du mit einem Tipp dabei. Zeigt ein älteres Symbol „Neues Spiel“ statt des Spieltags, lösche es und lege den Link neu ab.',
     steps: [
       'iPhone: Link in Safari öffnen, auf „Teilen“ tippen, dann „Zum Home-Bildschirm“.',
       'Android: Link in Chrome öffnen, Menü, dann „Zum Startbildschirm hinzufügen“.',
     ],
-    keywords: 'home bildschirm startbildschirm speichern lesezeichen saison',
-    sources: ['006 US3'],
+    keywords: 'home bildschirm startbildschirm speichern lesezeichen saison nur auf diesem handy',
+    sources: ['006 US3', '025 US1', '025 US5', '026 US1'],
     parents: true,
     related: ['eltern-dashboard', 'eltern-teilen'],
   },
@@ -793,9 +980,9 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie teile ich den Spieltag mit Familie und Freunden?',
     answer:
-      'Tippe unten auf „Teilen“ und wähle zum Beispiel WhatsApp. Der Link gilt die ganze Saison und zeigt nur Spielstände und Torschützen mit Vornamen. Gib ihn nur an Menschen weiter, die die Kinder kennen.',
+      'Tippe oben im Kopf auf „Teilen“ und wähle zum Beispiel WhatsApp. Der Link für Eltern gilt die ganze Saison und zeigt nur Spielstände und Torschützen mit Vornamen. Gib ihn nur an Menschen weiter, die die Kinder kennen.',
     keywords: 'teilen weiterleiten oma opa großeltern familie freunde link schicken',
-    sources: ['010 US2'],
+    sources: ['010 US2', '026 US1'],
     parents: true,
     related: ['eltern-dashboard', 'datenschutz'],
   },
@@ -804,9 +991,9 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Was bedeutet „Keine Verbindung“?',
     answer:
-      'Dein Handy hat gerade kein Netz. Du siehst den letzten bekannten Stand. Sobald das Netz zurück ist, aktualisiert sich die Seite von selbst; du musst nichts tun. Solange das Netz fehlt, zeigen die Spiele keine eigene Warnung. Sonst steht oben „Aktualisiert sich automatisch“.',
+      'Dein Handy hat gerade kein Netz. Du siehst den letzten bekannten Stand. Sobald das Netz zurück ist, aktualisiert sich die Seite von selbst; du musst nichts tun. „Keine Verbindung“ steht dann als Zeile unter dem Kopf; solange das Netz fehlt, zeigen die Tafeln keine eigene Warnung. Mit Verbindung gibt es keine solche Zeile.',
     keywords: 'keine verbindung netz offline alt stand aktualisieren automatisch',
-    sources: ['006 US3', '020 US4'],
+    sources: ['006 US3', '020 US4', '026 US1'],
     parents: true,
     related: ['eltern-dashboard', 'keine-meldung'],
   },
@@ -815,21 +1002,21 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Merke ich, wenn ein Tor fällt?',
     answer:
-      'Ja, solange die Seite offen ist: Im Tab steht kurz „Tor! …“ mit dem Stand, ein Screenreader sagt das Tor an, und Android-Handys vibrieren kurz (das iPhone nicht). Mit dem Schalter „Ton bei Toren“ spielt zusätzlich der Signalton; er ist aus, bis du ihn einschaltest, dann leuchtet er rot. Steht darunter „Ton aus · tippen“, tippe darauf, auf den Schalter oder irgendwo auf die Seite; der Schalter bleibt an. Ist die Seite zu oder verdeckt (anderer Tab, Handy gesperrt), gibt es keine Benachrichtigung.',
+      'Ja, solange die Seite offen ist: Im Tab steht kurz „Tor! …“ mit dem Stand, ein Screenreader sagt das Tor an, und Android-Handys vibrieren kurz (das iPhone nicht). Oben im Kopf steht „Ton aus“ oder „Ton an“: Ein Tipp darauf schaltet um und spielt den Signalton zur Probe. Zeigt er nach dem Neuladen „Ton aus“, tippe irgendwo auf die Seite, dann steht dort wieder „Ton an“. Alle Hinweise gelten für die gewählte Mannschaft. Ist die Seite zu oder verdeckt (anderer Tab, Handy gesperrt), gibt es keine Benachrichtigung.',
     keywords:
-      'tor ton vibrieren benachrichtigung push hinweis tab titel schalter ton bei toren voiceover screenreader pfiff',
-    sources: ['020 US3', '022 US4'],
+      'tor ton an aus vibrieren benachrichtigung push hinweis tab titel ton bei toren schalter probeton voiceover screenreader pfiff lautsprecher',
+    sources: ['020 US3', '022 US4', '026 US4', '026 US6'],
     parents: true,
-    related: ['eltern-dashboard', 'keine-meldung'],
+    related: ['eltern-dashboard', 'eltern-filter', 'keine-meldung'],
   },
   {
     id: 'keine-meldung',
     topic: 'live',
     title: 'Was bedeutet „keine Meldung vom Spielfeld“?',
     answer:
-      '„vor 2 Min aktualisiert“ zeigt, wie frisch der Stand ist. Steht dort „Seit 7 Min keine Meldung vom Spielfeld“, hat das Handy am Spielfeld nichts gesendet (Funkloch, leerer Akku, App zu). Die Minute läuft weiter, der Stand kann aber veraltet sein. In der Halbzeit und nach dem Spiel gibt es keine Warnung. Hat dein Handy selbst kein Netz („Keine Verbindung“), steht sie nicht dort, sondern oben.',
+      'In der Zeile „Paul tickert“ auf der Tafel zeigt „vor 2 Min aktualisiert“, wie frisch der Stand ist. Steht dort „Seit 7 Min keine Meldung vom Spielfeld“, hat das Handy am Spielfeld nichts gesendet (Funkloch, leerer Akku, App zu). Die Minute läuft weiter, der Stand kann aber veraltet sein. In der Halbzeit und nach dem Spiel gibt es keine Warnung. Hat dein Handy selbst kein Netz („Keine Verbindung“), steht sie nicht dort, sondern unter dem Kopf.',
     keywords: 'keine meldung spielfeld veraltet aktualisiert funkloch akku alt stand warnung minuten frisch',
-    sources: ['020 US4'],
+    sources: ['020 US4', '026 US1'],
     parents: true,
     related: ['keine-verbindung', 'eltern-dashboard'],
   },
@@ -930,10 +1117,10 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'datenschutz',
     title: 'Welche Daten verlassen mein Handy?',
     answer:
-      'Keine, solange du nichts teilst. Daten gehen nur weg, wenn du selbst teilst oder sicherst oder ein Live-Spieltag läuft. Dann gehen Mannschaften, Spielplan und Spielstände verschlüsselt an einen eigenen Dienst des Vereins bei Cloudflare (Gratis-Plan, ohne Konto). Er kann nichts davon lesen, hebt je Mannschaft die letzten 10 Spiele auf und löscht alles nach einem Jahr ohne Meldung oder beim Neu-Ausstellen der Links. Kader, Karten und Lesezeichen bleiben auf dem Handy, außer Trainer teilen Kader: Die lesen nur Handys mit Trainer-Link, Eltern nicht.',
+      'Keine, solange du nichts teilst. Daten gehen nur weg, wenn du selbst teilst oder sicherst oder ein Live-Spieltag läuft. Dann gehen Mannschaften, Spielplan und Spielstände verschlüsselt an einen eigenen Dienst des Vereins bei Cloudflare (Gratis-Plan, ohne Konto). Er kann nichts davon lesen, hebt je Mannschaft die letzten 10 Spiele auf und löscht alles nach einem Jahr ohne Meldung oder beim Neu-Ausstellen der Links. Kader, Karten und Lesezeichen bleiben auf dem Handy, außer Trainer teilen Kader: Die lesen Trainer und Eltern, die tickern. Der Vorname des Tickers geht verschlüsselt mit.',
     keywords:
       'datenschutz daten privat verschlüsselt server tracking cloudflare dienst speichern löschen kader trainer',
-    sources: ['006 US2', '007 FR-N05', '007 FR-N12', '016 FR-B05'],
+    sources: ['006 US2', '007 FR-N05', '007 FR-N12', '016 FR-B05', '024 FR-E22', '024 FR-E23'],
     parents: true,
     related: ['eltern-teilen'],
   },

@@ -1,8 +1,10 @@
+import { parentAllowed, parseParentKit, type ParentKit, type Ticker } from './live-parent';
+import { parseViewerSquad, type ViewerSquad } from './viewer-squad';
 import { deriveClock, type ClockState } from './clock';
 import { homeAway } from './goals';
 import { parseSnapshot, type LiveGameSnapshot, type LiveGoal, type LiveSnapshot } from './live-snapshot';
 import { newerConfig, parseConfig } from './live-spieltag';
-import { isObj, isText, isTime, type Obj } from './live-validate';
+import { isObj, isSignedData, isText, isTime, type Obj } from './live-validate';
 import { formatMinute } from './minute';
 import {
   compareEntries,
@@ -16,7 +18,7 @@ import {
   pruneEntries,
 } from './plan';
 import { shortTeamName } from './team-name';
-import type { LiveConfig, PlanEntry, Schema, Score, Side, TeamDetail } from './types';
+import type { LiveConfig, PlanEntry, Schema, Score, Side, SignedData, TeamDetail } from './types';
 
 /**
  * Spec 006 FR-L12 bis FR-L16: Stand des Dashboards aus geprüften Meldungen und die Karten daraus.
@@ -43,6 +45,8 @@ export interface BoardEntry {
   snap: LiveGameSnapshot;
   /** Serverzeit der Meldung in ms. */
   at: number;
+  /** Spec 024: Stand kam mit dem Eltern-Zertifikat (Zuschauer-Link). */
+  parent?: true;
 }
 
 export interface Board {
@@ -52,9 +56,43 @@ export interface Board {
   removed: [string, number, number][];
   /** Spec 015 R-P7: empfangene Planspiele, je Planspiel die jüngste Änderung. */
   plan: PlanEntry[];
+  /** Spec 024 R-E3: jüngste Konfiguration, wie vom Organisator signiert (für das Senden der Eltern). */
+  signedConfig: SignedData | null;
+  /** Spec 024 R-E1: jüngstes geprüftes Eltern-Paket (geprüft und wie signiert). */
+  kit: { kit: ParentKit; signed: SignedData } | null;
+  /** Spec 024 R-E5: Kader-Kopien für Eltern, die tickern. */
+  squads: ViewerSquad[];
 }
 
-export const emptyBoard = (): Board => ({ config: null, games: [], removed: [], plan: [] });
+export const emptyBoard = (): Board => ({
+  config: null,
+  games: [],
+  removed: [],
+  plan: [],
+  signedConfig: null,
+  kit: null,
+  squads: [],
+});
+
+/** Spec 024 R-E3: signierte Fassung der geltenden Konfiguration merken (gleich alt oder jünger). */
+export function applySignedConfig(board: Board, config: LiveConfig, signed: SignedData): Board {
+  if (!board.config || config.iat < board.config.iat || board.signedConfig?.d === signed.d) return board;
+  return { ...board, signedConfig: signed };
+}
+
+/** Spec 024 R-E1: das jüngere Eltern-Paket gilt. */
+export function applyKit(board: Board, kit: ParentKit, signed: SignedData): Board {
+  if (board.kit && board.kit.kit.iat >= kit.iat) return board;
+  return { ...board, kit: { kit, signed } };
+}
+
+/** Spec 024 R-E5: Kopie eines Kaders übernehmen (jüngere ersetzt, Grabstein entfernt). */
+export function applyViewerSquad(board: Board, copy: ViewerSquad): Board {
+  const old = board.squads.find((q) => q.s === copy.s);
+  if (old && old.at > copy.at) return board;
+  const others = board.squads.filter((q) => q.s !== copy.s);
+  return { ...board, squads: copy.t.length === 0 ? others : [...others, copy] };
+}
 
 /** Spiel-IDs gelten je Mannschaft: ein Lead-Handy kann kein Spiel einer anderen Mannschaft ändern. */
 const idOf = (s: { team: string; gameId: string }): string => `${s.team}/${s.gameId}`;
@@ -72,7 +110,7 @@ function kickoffOf(s: LiveGameSnapshot): number | null {
 }
 
 /** Erster Anpfiff, sonst Anlegezeit (wie in der Historie), in Serverzeit. */
-const startOf = (e: BoardEntry): number => real(e, kickoffOf(e.snap) ?? e.snap.createdAt);
+export const startOf = (e: BoardEntry): number => real(e, kickoffOf(e.snap) ?? e.snap.createdAt);
 
 /** Formate je Zeitzone nur einmal anlegen: das Dashboard rechnet jede Sekunde neu. */
 function perZone(make: (timeZone?: string) => Intl.DateTimeFormat): (timeZone?: string) => Intl.DateTimeFormat {
@@ -110,7 +148,7 @@ interface DateParts {
   year: string;
 }
 
-function dateParts(ms: number, timeZone?: string): DateParts {
+export function dateParts(ms: number, timeZone?: string): DateParts {
   const parts = dateFormat(timeZone).formatToParts(ms);
   return Object.fromEntries(parts.map((p) => [p.type, p.value])) as unknown as DateParts;
 }
@@ -122,7 +160,7 @@ export function formatDay(ms: number, timeZone?: string): string {
 }
 
 /** "07.11." */
-function shortDay(ms: number, timeZone?: string): string {
+export function shortDay(ms: number, timeZone?: string): string {
   const p = dateParts(ms, timeZone);
   return `${p.day}.${p.month}.`;
 }
@@ -143,7 +181,7 @@ function dayBefore(day: string): string {
  * Spieltag eines Spiels (FR-L16): Tag des ersten Anpfiffs; vor dem Anpfiff der Tag des Anlegens, außer das Spiel
  * wurde am Vortag von `now` angelegt (am Vorabend vorbereitet, research.md R-L21): dann zählt es zum Tag von `now`.
  */
-function dayOf(e: BoardEntry, now: number, timeZone?: string): string {
+export function dayOf(e: BoardEntry, now: number, timeZone?: string): string {
   const kickoff = kickoffOf(e.snap);
   if (kickoff !== null) return dayKey(real(e, kickoff), timeZone);
   const created = dayKey(real(e, e.snap.createdAt), timeZone);
@@ -186,7 +224,9 @@ const notNewer = (a: { h: number; sentAt: number }, b: { h: number; sentAt: numb
  * Übernimmt einen geprüften Live-Stand (R-L5): je Spiel gilt der größte Übergabezähler, dann das größte `sentAt`;
  * "off" und "deleted" entfernen das Spiel.
  */
-export function applySnapshot(board: Board, snap: LiveSnapshot, at: number, timeZone?: string): Board {
+export function applySnapshot(board: Board, snap: LiveSnapshot, at: number, timeZone?: string, parent = false): Board {
+  // Spec 024 FR-E03: Stände vom Zuschauer-Link nur für Mannschaften, bei denen Eltern tickern dürfen.
+  if (parent && !parentAllowed(board.config, snap.team)) return board;
   const id = idOf(snap);
   const known = board.games.find((e) => idOf(e.snap) === id);
   const gone = board.removed.find(([r]) => r === id);
@@ -196,7 +236,11 @@ export function applySnapshot(board: Board, snap: LiveSnapshot, at: number, time
     const removed = [...board.removed.filter(([r]) => r !== id), [id, snap.sentAt, snap.h] as [string, number, number]];
     return { ...board, games: others, removed: removed.slice(-MAX_REMOVED) };
   }
-  return { ...board, games: prune([...others, { snap, at }], timeZone) };
+  // Spec 024: Eltern-Stände dürfen sich nicht als Trainer ausgeben ("Trainer … tickert bereits").
+  const shown: LiveGameSnapshot = parent && snap.tr === 1 ? { ...snap, tr: undefined } : snap;
+  if (shown !== snap) delete shown.tr;
+  const entry: BoardEntry = parent ? { snap: shown, at, parent: true } : { snap, at };
+  return { ...board, games: prune([...others, entry], timeZone) };
 }
 
 /** Spec 015 R-P7: geprüfte Planspiele übernehmen (jüngste Änderung je Planspiel, Grabsteine, Grenzen). */
@@ -216,7 +260,9 @@ export function parseBoard(v: unknown): Board {
   if (!isObj(v) || !Array.isArray(v.games) || !Array.isArray(v.removed)) return emptyBoard();
   const games = (v.games as unknown[]).flatMap((e): BoardEntry[] => {
     const snap = isObj(e) && isTime(e.at) ? parseSnapshot(e.snap) : null;
-    return snap?.state === 'live' ? [{ snap, at: (e as { at: number }).at }] : [];
+    if (snap?.state !== 'live') return [];
+    const entry: BoardEntry = { snap, at: (e as { at: number }).at };
+    return [(e as Obj).parent === true ? { ...entry, parent: true } : entry];
   });
   // Ältere Stände ohne Übergabezähler gelten als 0.
   const removed = (v.removed as unknown[]).flatMap((r): [string, number, number][] =>
@@ -224,11 +270,18 @@ export function parseBoard(v: unknown): Board {
       ? [[r[0], r[1], (r[2] as number | undefined) ?? 0]]
       : [],
   );
+  const k = isObj(v.kit) ? v.kit : null;
+  const kit = k ? parseParentKit(k.kit) : null;
   return {
     config: parseConfig(v.config),
     games: games.slice(-MAX_GAMES),
     removed: removed.slice(-MAX_REMOVED),
     plan: parsePayloadValue(v.plan, MAX_STORED_PLAN) ?? [],
+    signedConfig: isSignedData(v.signedConfig) ? { d: v.signedConfig.d, s: v.signedConfig.s } : null,
+    kit: kit && isSignedData(k?.signed) ? { kit, signed: k.signed } : null,
+    squads: Array.isArray(v.squads)
+      ? (v.squads as unknown[]).map(parseViewerSquad).filter((q): q is ViewerSquad => q !== null)
+      : [],
   };
 }
 
@@ -247,6 +300,8 @@ export interface GoalLine {
   team: string;
   /** Spec 020 FR-E23: übertragener Torschütze, bei einem Eigentor "Eigentor", sonst `null`. */
   scorer: string | null;
+  /** Spec 023 FR-J12: Tor vor Tickerbeginn (Minute "–"). */
+  beforeTicker?: true;
 }
 
 /** Spec 020 FR-E30, FR-E31: wie frisch der Stand eines laufenden Spiels ist. */
@@ -282,6 +337,8 @@ export interface BoardCard {
   updatedAt: number;
   /** Spec 015 FR-P14: sichtbar unter der Karte, "Danach: …" bzw. "Nächstes Spiel: …". */
   lines: string[];
+  /** Spec 024 FR-E06: wer das Spiel tickert; null ohne Angabe (ältere Handys, Planspiel). */
+  ticker: Ticker | null;
 }
 
 export interface BoardView {
@@ -318,7 +375,7 @@ export interface RecentTeam {
   rows: RecentRow[];
 }
 
-interface GameState {
+export interface GameState {
   entry: BoardEntry;
   group: CardGroup;
   live: boolean;
@@ -336,20 +393,20 @@ const clockOfEntry = (e: BoardEntry, serverNow: number): ClockState =>
     e.snap.schema,
   );
 
-function endLabel(s: LiveGameSnapshot): string {
+export function endLabel(s: LiveGameSnapshot): string {
   if (s.shootout) return 'Ende i. E.';
   const fullTime = s.clock.filter(([type]) => type === 'fullTime').pop();
   return fullTime && fullTime[2] > s.schema.sections ? 'Ende n. V.' : 'Ende';
 }
 
-function runningPhase(c: ClockState, schema: Schema): string {
+export function runningPhase(c: ClockState, schema: Schema): string {
   if (c.status === 'running') return formatMinute(c.minute, c.stoppage);
   if (c.status === 'paused') return 'Uhr angehalten';
   if (c.kickoffSection === schema.sections + 1) return 'Verlängerung';
   return schema.sections === 2 && c.kickoffSection === 2 ? 'Halbzeit' : 'Pause';
 }
 
-function stateOf(e: BoardEntry, serverNow: number, today: string, timeZone?: string): GameState {
+export function stateOf(e: BoardEntry, serverNow: number, today: string, timeZone?: string): GameState {
   const c = clockOfEntry(e, serverNow);
   const s = e.snap;
   const isToday = dayOf(e, serverNow, timeZone) === today;
@@ -371,7 +428,7 @@ function stateOf(e: BoardEntry, serverNow: number, today: string, timeZone?: str
 
 const count = (goals: LiveGoal[], side: Side): number => goals.filter((g) => g.side === side).length;
 
-const scoreOf = (s: LiveGameSnapshot, goals: LiveGoal[] = s.goals): string => {
+export const scoreOf = (s: LiveGameSnapshot, goals: LiveGoal[] = s.goals): string => {
   const ha = homeAway(s.venue, { own: count(goals, 'own'), opp: count(goals, 'opp') });
   return `${ha.home}:${ha.away}`;
 };
@@ -384,7 +441,7 @@ function whoOf(g: LiveGoal, s: LiveGameSnapshot): string {
   return g.penalty ? `${base}${assist} (Elfmeter)` : `${base}${assist}`;
 }
 
-function goalLines(s: LiveGameSnapshot): GoalLine[] {
+export function goalLines(s: LiveGameSnapshot): GoalLine[] {
   const running = { own: 0, opp: 0 };
   return s.goals
     .map((g) => {
@@ -392,18 +449,19 @@ function goalLines(s: LiveGameSnapshot): GoalLine[] {
       const ha = homeAway(s.venue, running);
       return {
         side: g.side,
-        minute: formatMinute(g.minute, g.stoppage),
+        minute: g.pre ? '–' : formatMinute(g.minute, g.stoppage),
         score: `${ha.home}:${ha.away}`,
         who: whoOf(g, s),
         team: g.side === 'own' ? s.own : s.opp,
         scorer: g.side === 'own' && g.ownGoal ? 'Eigentor' : g.who,
+        ...(g.pre ? { beforeTicker: true as const } : {}),
       };
     })
     .reverse();
 }
 
 /** Spec 020 FR-E30, FR-E31: Aktualität aus der Stille seit der letzten Meldung (Serverzeit). */
-function freshnessOf(silentMs: number): Freshness {
+export function freshnessOf(silentMs: number): Freshness {
   if (silentMs < FRESH_MS) return { kind: 'fresh' };
   const minutes = Math.floor(silentMs / 60_000);
   return silentMs >= STALE_MS ? { kind: 'silent', minutes } : { kind: 'age', minutes };
@@ -503,15 +561,16 @@ function cardOf(
     earlier: rest.length > 0 ? `${label}: ${rest.map(earlierEntry).join('; ')}` : null,
     updatedAt: main.entry.at,
     lines,
+    ticker: s.by !== undefined || s.tr === 1 ? { name: s.by ?? null, trainer: s.tr === 1 } : null,
   };
 }
 
 /* ---------- Planspiele (Spec 015 US3, US7) ---------- */
 
 /** US3-S5, US7-S4: Planspiele ohne Gegner erscheinen nicht. */
-const onDashboard = (e: PlanEntry): boolean => !e.deleted && e.opponent !== '';
+export const onDashboard = (e: PlanEntry): boolean => !e.deleted && e.opponent !== '';
 
-const versus = (e: PlanEntry): string => `${e.venue === 'home' ? 'gegen' : 'bei'} ${e.opponent}`;
+export const versus = (e: PlanEntry): string => `${e.venue === 'home' ? 'gegen' : 'bei'} ${e.opponent}`;
 
 /**
  * FR-P13, FR-P29: "heute 12:00", "Sa 14.11., 12:00", ohne Anstoß nur der Tag; abgesagt statt Anstoß (als Karte
@@ -568,6 +627,7 @@ function plannedCard(
     earlier: rest.length > 0 ? `Heute außerdem: ${rest.map(earlierEntry).join('; ')}` : null,
     updatedAt: 0,
     lines,
+    ticker: null,
   };
 }
 
@@ -589,8 +649,11 @@ function teamCard(
   timeZone?: string,
 ): BoardCard | null {
   // FR-P15: ein angelegtes Planspiel erscheint als sein Spiel, auch nicht mehr, wenn das Spiel gelöscht wurde.
+  // Spec 024: Eltern verknüpfen nicht im Plan; ihr Spiel trägt die Kennung des Planspiels.
   const known = new Set([...states.map((s) => s.entry.snap.gameId), ...gone]);
-  const entries = plan.filter((e) => e.team === key && !(e.gameId && known.has(e.gameId))).sort(compareEntries);
+  const entries = plan
+    .filter((e) => e.team === key && !(e.gameId && known.has(e.gameId)) && !known.has(e.id))
+    .sort(compareEntries);
   const todays = entries.filter((e) => e.date === today);
   const todayOpen = [...todays.filter((e) => !e.cancelled), ...todays.filter((e) => e.cancelled)];
   const future = entries.filter((e) => e.date > today && !e.cancelled);
@@ -740,6 +803,31 @@ export function takeoverOffers(
   return boardView(board, serverNow, timeZone)
     .cards.filter((c) => c.group === 'running' && teams.includes(c.key) && !localIds.includes(c.gameId))
     .map((card) => ({ card, entry: board.games.find((e) => e.snap.gameId === card.gameId) as BoardEntry }));
+}
+
+/**
+ * Spec 024 US5 (FR-E20): beendete Spiele, die Eltern getickert haben, für die Frage "In deine Spiele übernehmen?":
+ * nur Mannschaften `teams`, nicht schon auf diesem Handy (`localIds`) und nicht beantwortet (`done`,
+ * "<Mannschaft>/<Spiel>"); neueste zuerst, höchstens drei.
+ */
+export function parentGameOffers(
+  board: Board,
+  teams: string[],
+  localIds: string[],
+  done: string[],
+  serverNow: number,
+): BoardEntry[] {
+  return board.games
+    .filter(
+      (e) =>
+        e.parent === true &&
+        teams.includes(e.snap.team) &&
+        !localIds.includes(e.snap.gameId) &&
+        !done.includes(`${e.snap.team}/${e.snap.gameId}`) &&
+        clockOfEntry(e, serverNow).status === 'finished',
+    )
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 3);
 }
 
 /* ---------- Abschnitt "Spielplan" (Spec 015 US7) ---------- */

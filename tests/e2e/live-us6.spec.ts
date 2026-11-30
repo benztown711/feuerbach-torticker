@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 import { forward, MIN, startGame } from './helpers';
 import { asPath, createLive, latestState, liveStates, pasteLink } from './live-helpers';
 import type { FakeRelay } from './relay';
+import { stand } from './spieltag-helpers';
 
 /**
  * Spec 006 US6: Spiel übernehmen. Handy A (Organisator, Trainer-Handy) überträgt E2, Handy B fügt den
@@ -11,6 +12,9 @@ import type { FakeRelay } from './relay';
 
 // Service Worker blockieren, damit WebKit die Anfragen an den Vermittlungsdienst durch den Nachbau leitet (fixtures.ts).
 test.use({ serviceWorkers: 'block' });
+// "Übernehmen" gilt nur für Spiele von heute (Spec 006 FR-L16): Uhren auf heute 12 Uhr, damit ein Lauf kurz nach
+// Mitternacht die eben angepfiffenen Spiele nicht dem Vortag zuordnet.
+test.use({ midday: true });
 
 const E2 = 'Sportvg Feuerbach E2';
 type State = Record<string, unknown> & { gameId?: string; h?: number; goals?: unknown[] };
@@ -51,7 +55,7 @@ test('006 US6-S1 US6-S2 US6-S3 B übernimmt das laufende E2-Spiel von A mit Stan
   await pasteLink(b, links.trainer);
   await bCreatesE2(b);
   const dialog = b.getByTestId('takeover-dialog');
-  await expect(dialog).toContainText('Das Spiel der E2 überträgt bereits ein anderes Handy');
+  await expect(dialog).toContainText('Trainer tickert bereits das Spiel der E2');
   await expect(b.getByTestId('takeover-summary')).toHaveText("Feuerbach E2 1:0 TSV Musterstadt · 4'");
   await b.getByTestId('takeover-yes').click();
 
@@ -60,7 +64,7 @@ test('006 US6-S1 US6-S2 US6-S3 B übernimmt das laufende E2-Spiel von A mit Stan
   await expect(b.getByTestId('team-away')).toHaveText('TSV Musterstadt');
   await expect(b.getByTestId('score')).toContainText('1');
   await expect(b.getByTestId('btn-pause')).toBeVisible();
-  await expect(b.getByTestId('live-pill')).toHaveAttribute('data-state', 'on');
+  await expect(b.getByTestId('ticker-status')).toBeVisible();
   await b.getByTestId('btn-goal-own').click();
   await b.clock.runFor(6_000);
   await expect
@@ -71,14 +75,17 @@ test('006 US6-S1 US6-S2 US6-S3 B übernimmt das laufende E2-Spiel von A mit Stan
     .toEqual([1, 2]);
 
   // US6-S3: A merkt die Übernahme, sendet nichts mehr; das Dashboard bleibt bei B
-  await expect(page.getByTestId('live-handed-over')).toContainText('E2 überträgt jetzt ein anderes Handy');
+  await expect(page.getByTestId('live-handed-over')).toContainText(
+    // Spec 024 FR-E12: mit dem neuen Ticker (Trainer-Handy ohne Namen: "Trainer").
+    'Trainer tickert jetzt E2. Hier wird nur noch lokal erfasst.',
+  );
   // Spec 019 FR-A04: Hinweis im Meldeplatz, höchstens drei Zeilen
   const lines = await page
     .getByTestId('live-handed-over')
     .evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
   expect(lines).toBeLessThanOrEqual(3);
   await expect(page.locator('.band')).toHaveCount(1);
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'handed');
+  await expect(page.getByTestId('ticker-status')).toHaveAttribute('data-rank', '1');
   const before = relay.all().length;
   await page.getByTestId('btn-goal-opp').click();
   await settle(page);
@@ -88,10 +95,10 @@ test('006 US6-S1 US6-S2 US6-S3 B übernimmt das laufende E2-Spiel von A mit Stan
 
   const v = await newDevice();
   await v.goto(asPath(links.viewer));
-  await expect(v.getByTestId('dash-score-E2')).toHaveText('2:0');
-  await expect(v.locator('[data-testid^="dash-card-"]')).toHaveCount(1);
-  await v.getByTestId('dash-toggle-E2').click();
-  await expect(v.getByTestId('dash-earlier-E2')).toHaveCount(0);
+  await expect(stand(v, 'E2')).toHaveText('2:0');
+  // 026: eine Tafel, keine zweite Zeile für dasselbe Spiel
+  await expect(v.getByTestId('tafel')).toHaveCount(1);
+  await expect(v.getByTestId('zeile')).toHaveCount(0);
 });
 
 test('006 US6-S4 "Nur hier erfassen" legt das Spiel an, ohne es zu senden', async ({
@@ -108,7 +115,7 @@ test('006 US6-S4 "Nur hier erfassen" legt das Spiel an, ohne es zu senden', asyn
   await b.getByTestId('takeover-private').click();
   await expect(b.getByTestId('btn-kickoff')).toBeVisible();
   await b.getByTestId('btn-kickoff').click();
-  await expect(b.getByTestId('live-pill')).toHaveAttribute('data-state', 'off');
+  await expect(b.getByTestId('local-tag')).toBeVisible();
   await b.clock.runFor(6_000);
   const ids = new Set((await liveStates(relay, links.viewer)).map((s) => s.gameId));
   expect([...ids]).toEqual([gameId]);
@@ -149,5 +156,5 @@ test('006 US6-S6 FR-L22 langsamer Empfang: "Weiter zum Anpfiff" wartet auf den L
   });
   await bCreatesE2(b);
   await expect(b.getByTestId('btn-create')).toBeDisabled();
-  await expect(b.getByTestId('takeover-dialog')).toContainText('Das Spiel der E2 überträgt bereits ein anderes Handy');
+  await expect(b.getByTestId('takeover-dialog')).toContainText('Trainer tickert bereits das Spiel der E2');
 });

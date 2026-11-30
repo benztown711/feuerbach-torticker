@@ -197,7 +197,15 @@ describe('006 FR-L03 FR-L04 Zertifikat und Konfiguration prüfen', () => {
     ['zu viele', { ...cfg, teams: ['1', '2', '3', '4', '5', '6', '7'] }],
     ['Eintrag ungültig', { ...cfg, teams: [''] }],
     ['Zeit fehlt', { ...cfg, iat: null }],
+    ['024 x keine Liste', { ...cfg, x: 'E1' }],
+    ['024 x Eintrag ungültig', { ...cfg, x: [''] }],
+    ['024 x zu viele', { ...cfg, x: ['1', '2', '3', '4', '5', '6', '7'] }],
   ])('Konfiguration ungültig: %s', (_, v) => expect(parseConfig(v)).toBeNull());
+
+  it('024 R-E2: Mannschaften ohne Eltern-Tickern (x); leere Liste entfällt', () => {
+    expect(parseConfig({ ...cfg, x: ['E2'] })).toEqual({ ...cfg, x: ['E2'] });
+    expect(parseConfig({ ...cfg, x: [] })).toEqual(cfg);
+  });
 
   it('jüngere Konfiguration gewinnt', () => {
     const a = { ...cfg, iat: 1 };
@@ -377,6 +385,8 @@ describe('006 FR-L06 FR-L09 Welche Spiele sendet dieses Gerät?', () => {
     expect(sendingTeamFor(game('  sportvg feuerbach   e1'), live)?.key).toBe('E1');
     expect(sendingTeamFor({ ...game('Sportvg Feuerbach E1'), live: true }, live)?.key).toBe('E1');
     expect(sendingTeamFor({ ...game('Sportvg Feuerbach E1'), live: false }, live)).toBeNull();
+    // Spec 025 FR-F06: "Nur auf diesem Handy lassen"
+    expect(sendingTeamFor({ ...game('Sportvg Feuerbach E1'), localOnly: true }, live)).toBeNull();
     expect(sendingTeamFor(game('Sportvg Feuerbach E2'), live)?.key).toBe('E2'); // FR-L04: je Spiel
     expect(sendingTeamFor(game('Sportvg Feuerbach D3'), live)).toBeNull();
     expect(sendingTeamFor(game('Sportvg Feuerbach E1'), null)).toBeNull();

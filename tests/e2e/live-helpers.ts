@@ -63,6 +63,36 @@ export async function createLive(
   return { viewer: urlIn(viewer?.text), trainer: urlIn(trainer?.text) };
 }
 
+/**
+ * Lead-Link der ersten Version (Spec 006, contracts/live-link.md) für eine Mannschaft, gebaut aus dem Trainer-Link:
+ * eigener Lead-Schlüssel, Zertifikat und Konfiguration mit dem Organisator-Schlüssel signiert.
+ */
+export async function leadLinkFor(trainerUrl: string, team: string): Promise<string> {
+  const subtle = webcrypto.subtle;
+  const link = linkData(trainerUrl) as Record<string, unknown> & { q: { d: string; x: string; y: string } };
+  const org = await subtle.importKey(
+    'jwk',
+    { kty: 'EC', crv: 'P-256', ...link.q },
+    { name: 'ECDSA', namedCurve: 'P-256' },
+    false,
+    ['sign'],
+  );
+  const sign = async (text: string): Promise<{ d: string; s: string }> => ({
+    d: text,
+    s: Buffer.from(await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, org, new TextEncoder().encode(text))).toString(
+      'base64url',
+    ),
+  });
+  const pair = (await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair;
+  const pub = Buffer.from(await subtle.exportKey('raw', pair.publicKey)).toString('base64url');
+  const jwk = await subtle.exportKey('jwk', pair.privateKey);
+  const [key, name, homeColor, awayColor] = (link.m as string[][]).find((t) => t[0] === team) as string[];
+  const c = await sign(JSON.stringify({ key, name, homeColor, awayColor, pub, iat: Date.now() }));
+  const g = await sign(JSON.stringify(link.config));
+  const data = { v: 1, t: link.t, k: link.k, o: link.o, n: link.n, c, p: { d: jwk.d, x: jwk.x, y: jwk.y }, g };
+  return `${trainerUrl.slice(0, trainerUrl.indexOf('#'))}#/lead/${Buffer.from(JSON.stringify(data)).toString('base64url')}`;
+}
+
 /** Fügt einen Trainer- oder Lead-Link im Torticker ein und bestätigt die Kopplung. */
 export async function pasteLink(page: Page, url: string, text = 'Hier der Link:'): Promise<void> {
   await page.goto('./#/live-spieltag');
@@ -262,6 +292,36 @@ export async function sendPlan(relay: FakeRelay, trainerUrl: string, entries: Js
   relay.inject(link.t as string, `t1.${Buffer.concat([iv, ct]).toString('base64url')}`);
 }
 
+/**
+ * Spec 025 US5-S11, S12: Link für Eltern auf einem eigenen Topic mit den Schlüsseln aus dem Trainer-Link. Mit
+ * `config` liegt dort nur eine Konfiguration ohne Eltern-Paket (älterer Spieltag); ohne kennt der Dienst ihn nicht.
+ */
+export async function otherViewerLink(
+  relay: FakeRelay,
+  trainerUrl: string,
+  viewerUrl: string,
+  o: { config: boolean },
+): Promise<string> {
+  const link = linkData(trainerUrl);
+  const topic = Buffer.from(webcrypto.getRandomValues(new Uint8Array(16)))
+    .toString('base64url')
+    .slice(0, 22);
+  if (o.config) {
+    const q = link.q as { d: string; x: string; y: string };
+    const org: JsonWebKey = { kty: 'EC', crv: 'P-256', d: q.d, x: q.x, y: q.y };
+    const cfg = (link.config ?? JSON.parse((link.g as { d: string }).d)) as Json;
+    const d = JSON.stringify({ ...cfg, title: 'Alter Spieltag', iat: Date.now() + relay.offsetMs });
+    const env = { g: { d, s: await signWith(org, d) } };
+    const packed = deflateRawSync(Buffer.from(JSON.stringify(env), 'utf8'));
+    const key = await subtle.importKey('raw', b64(link.k as string), 'AES-GCM', false, ['encrypt']);
+    const iv = webcrypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, key, packed));
+    relay.inject(topic, `t1.${Buffer.concat([iv, ct]).toString('base64url')}`);
+  }
+  const view = { v: 1, t: topic, k: link.k, o: link.o, n: 'Alter Spieltag' };
+  return viewerUrl.replace(/#\/live\/.*$/, `#/live/${Buffer.from(JSON.stringify(view), 'utf8').toString('base64url')}`);
+}
+
 export type ClockSpec = [type: string, minutesAgo: number, section: number];
 export interface GoalSpec {
   side: 'own' | 'opp';
@@ -340,7 +400,7 @@ export async function openViewer(
   await v.emulateMedia({ colorScheme: scheme });
   await v.clock.setSystemTime(Date.now() + relay.offsetMs);
   await v.goto(asPath(links.viewer));
-  await expect(v.getByTestId('dashboard')).toBeVisible();
+  await expect(v.getByTestId('spieltag')).toBeVisible();
   return v;
 }
 
@@ -404,13 +464,17 @@ export const e3Ended = (now = MATCHDAY): Json =>
     ],
   });
 
-/** Dashboard wie im Mockup: E1 läuft (37'), E2 in der Halbzeit, E3 beendet; E1 aufgeklappt. */
+/**
+ * Spieltag wie im Mockup: E1 läuft (37'), E2 in der Halbzeit, E3 beendet (Spec 026: Tafeln statt Karten, nichts
+ * zum Aufklappen). Mit `goals` ist danach die Spielseite "Alle Tore" von E1 offen (Bild und axe).
+ */
 export async function sampleDashboard(
   page: Page,
   recorded: () => Promise<Recorded>,
   relay: FakeRelay,
   newDevice: () => Promise<Page>,
   scheme: 'light' | 'dark' = 'light',
+  o: { goals?: boolean } = {},
 ): Promise<Page> {
   const links = await createLive(page, recorded, { teams: ['E1', 'E2', 'E3'] });
   onMatchday(relay);
@@ -418,9 +482,12 @@ export async function sampleDashboard(
   await sendAs(relay, links.trainer, { ...e2AtHalf(), goals: [goal('own', 4), goal('opp', 9)] });
   await sendAs(relay, links.trainer, e3Ended());
   const v = await openViewer(newDevice, relay, links, scheme);
-  await expect(v.getByTestId('dash-card-E3')).toBeVisible();
-  await v.getByTestId('dash-toggle-E1').click();
-  await expect(v.getByTestId('dash-details-E1')).toBeVisible();
+  await expect(v.locator('[data-testid="zeile"][data-team="E3"]')).toBeVisible();
+  await expect(v.locator('[data-testid="tafel"][data-team="E1"]')).toBeVisible();
+  if (o.goals) {
+    await v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('alle-tore').click();
+    await expect(v.getByTestId('torliste')).toBeVisible();
+  }
   return v;
 }
 

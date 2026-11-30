@@ -187,6 +187,10 @@ describe('006 FR-L06 FR-L10 Live-Stand bauen (contracts/live-message.md)', () =>
     expect([priv.live, priv.livePrivate]).toEqual([false, true]);
     expect(setLive(priv, false).livePrivate).toBe(true);
     expect('livePrivate' in setLive(priv, true)).toBe(false);
+    // Spec 025 FR-F06: "Live senden" (gekoppelt) nimmt "Nur auf diesem Handy lassen" zurück
+    const only = { ...game(), localOnly: true as const };
+    expect('localOnly' in setLive(only, true)).toBe(false);
+    expect(setLive(only, false).localOnly).toBe(true);
   });
 });
 
@@ -204,6 +208,24 @@ describe('006 FR-L11 R-L9 Live-Stand prüfen', () => {
     const off = { v: 1, kind: 'game', state: 'off', h: 0, gameId: 'g1', team: 'E1', sentAt: T0 };
     expect(parseSnapshot({ ...off, own: 'egal' })).toEqual(off);
     expect(parseSnapshot({ ...off, state: 'deleted' })).toEqual({ ...off, state: 'deleted' });
+  });
+
+  it('024 R-E4: Name des Tickers (by, 1 bis 20 Zeichen) und Trainer-Kennzeichen (tr) optional', () => {
+    const named = buildSnapshot(game(), players, 'E1', T0, { by: 'Paul' }) as LiveGameSnapshot;
+    expect(named.by).toBe('Paul');
+    expect('tr' in named).toBe(false);
+    const trainer = buildSnapshot(game(), players, 'E1', T0, { by: 'Jonas', tr: true }) as LiveGameSnapshot;
+    expect([trainer.by, trainer.tr]).toEqual(['Jonas', 1]);
+    const anon = buildSnapshot(game(), players, 'E1', T0, { by: '', tr: true }) as LiveGameSnapshot;
+    expect('by' in anon).toBe(false);
+    expect(anon.tr).toBe(1);
+    expect(buildSnapshot(game(), players, 'E1', T0, { by: 'x'.repeat(30) }) as LiveGameSnapshot).toMatchObject({
+      by: 'x'.repeat(20),
+    });
+    expect(parseSnapshot(JSON.parse(JSON.stringify(trainer)))).toEqual(trainer);
+    expect(parseSnapshot({ ...ok, by: 'x'.repeat(21) })).toBeNull();
+    expect(parseSnapshot({ ...ok, by: 3 })).toBeNull();
+    expect(parseSnapshot({ ...ok, tr: true })).toBeNull();
   });
 
   it('FR-L23 Übergabezähler: fehlt = 0 (ältere Handys), sonst ganze Zahl von 0 bis 100', () => {

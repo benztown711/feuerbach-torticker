@@ -82,10 +82,13 @@ for (const [w, h] of [
     const picker = page.getByTestId('scorer-picker');
     await expect(picker).toContainText('Wer hat getroffen?');
     await expectGoalsFree(page, picker);
-    // Die Auswahl nimmt den ganzen Bereich unter der Kopfzeile ein; was darunter liegt, ruht unsichtbar.
+    // Die Auswahl nimmt den ganzen Bereich unter der Kopfzeile ein; was darunter liegt, ruht unsichtbar. Spec 025: Ein
+    // Spiel auf einem Handy ohne Kopplung trägt direkt unter der Kopfzeile das Band; die Auswahl beginnt unter ihm.
     const p = await box(picker);
-    const header = await box(page.locator('.game__header'));
-    expect(p.y - (header.y + header.height)).toBeLessThanOrEqual(12);
+    const localBand = page.getByTestId('local-band');
+    await expect(localBand).toBeVisible();
+    const top = await box(localBand);
+    expect(p.y - (top.y + top.height)).toBeLessThanOrEqual(12);
     for (const sel of ['.scoreboard', '.clock', '.controls', '.goal-list'])
       await expect(page.locator(sel)).toBeHidden();
     await expect(page.getByTestId('btn-pause')).toBeHidden();
@@ -112,7 +115,7 @@ test('021 US2-S2 SC-W02 "TOR Gegner" bei offener Auswahl zählt sofort und schli
   await expect(rows(page).first()).toContainText('TSV Musterstadt');
   await expect(rows(page).nth(1).locator('.goal-row__team')).toHaveText('Feuerbach');
   const band = page.getByTestId('undo-bar');
-  await expect(band).toContainText("Tor TSV Musterstadt 12' erfasst");
+  await expect(band).toContainText('Tor TSV Musterstadt, 1:1. Nur auf diesem Handy.');
   await page.getByTestId('btn-undo').click();
   await expect(page.getByTestId('score')).toHaveText('1 : 0');
   await expect(rows(page)).toHaveCount(1);
@@ -450,10 +453,13 @@ test.describe('021 FR-W10 Auswahl mit Zusatzzeile unter der Kopfzeile', () => {
     const picker = page.getByTestId('scorer-picker');
     await expect(picker).toBeVisible();
     await expectGoalsFree(page, picker);
-    const header = await box(page.locator('.game__header'));
+    // Spec 025 FR-F19: auf einem sendenden Handy gehört die Statuszeile (höchstens 64 pt, F23) zum Kopfbereich.
+    const header = await box(page.getByTestId('ticker-status'));
+    expect(header.height).toBeLessThanOrEqual(64);
+    expect(header.y).toBeGreaterThanOrEqual((await box(page.locator('.game__header'))).y);
     const dock = await box(page.locator('.goal-dock'));
     const goal = await box(page.getByTestId('btn-goal-own'));
-    // Zwischen Kopfzeile und Tor-Knöpfen, ohne Überlappung und ohne Lücke (Abstand höchstens 8 pt + Rundung).
+    // Zwischen Kopfbereich und Tor-Knöpfen, ohne Überlappung und ohne Lücke (Abstand höchstens 8 pt + Rundung).
     expect(dock.y).toBeGreaterThanOrEqual(header.y + header.height - 0.5);
     expect(dock.y - (header.y + header.height)).toBeLessThanOrEqual(9);
     expect(dock.y + dock.height).toBeLessThanOrEqual(goal.y + 0.5);

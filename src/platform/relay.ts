@@ -1,4 +1,5 @@
 import { parseServerFrame, type RelayWrite } from '../domain/relay-protocol';
+import { onNetChange } from './net';
 
 /**
  * Spec 007 research.md R-N6, contracts/relay-api.md: eigener Vermittlungsdienst (Cloudflare Worker).
@@ -199,11 +200,21 @@ export function subscribe(target: RelayTarget, opts: SubscribeOptions): () => vo
     backoff = 1000;
     connect();
   });
+  // Spec 025 FR-F28: meldet das Handy wieder Netz, sofort neu verbinden (sonst bis zu 30 s Wartezeit).
+  const offNet = onNetChange((online) => {
+    if (!online || state === 'live') return;
+    drop();
+    if (retry !== null) clearTimeout(retry);
+    retry = null;
+    backoff = 1000;
+    connect();
+  });
 
   connect();
   return () => {
     stopped = true;
     offVis();
+    offNet();
     if (retry !== null) clearTimeout(retry);
     drop();
   };

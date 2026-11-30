@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { joinList } from '../../domain/format';
 import { getColor } from '../../domain/jersey-colors';
 import {
@@ -14,20 +15,18 @@ import {
   type PlanSection,
   type RecentTeam,
 } from '../../domain/live-board';
-import { linkUrl, parseLinkPath, viewerShareText } from '../../domain/live-link';
 import { configOf, DEFAULT_LIVE_TITLE, viewerOf } from '../../domain/live-spieltag';
+import type { TickerLine } from '../../domain/live-parent';
 import type { LiveConfig, ViewerLink } from '../../domain/types';
-import { getSettings, putSettings } from '../../platform/db';
+import { TickerText } from '../components/ticker-sheets';
+import { getSettings } from '../../platform/db';
 import { newReceiver, type ReceiverState } from '../../platform/live-receiver';
 import type { RelayState } from '../../platform/relay';
-import { shareText } from '../../platform/share';
 import { audioReady, playGoalSignal, unlockAudio } from '../../platform/signal';
-import { pointManifestTo } from '../../platform/web-manifest';
-import { ViewerNav } from '../components/viewer-nav';
 import { useGoalFlash, useNow } from '../hooks';
 import { navigate } from '../router';
 import { useGoalAlert } from '../use-goal-alert';
-import { HelpView } from './help';
+import { useTicker } from './spieltag/use-ticker';
 
 /** Spec 006 US3: Dashboard für Eltern (Zuschauer-Link) und in der App (FR-L17). Nur lesen. */
 
@@ -51,6 +50,15 @@ function NoSignal() {
   return (
     <svg class="dash__icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M4 20v-3M9 20v-7M14 20v-11M19 20V5M3 3l18 18" />
+    </svg>
+  );
+}
+
+/** Spec 024: Stift vor "… tickert bereits", nur Schmuck. */
+function Pen() {
+  return (
+    <svg class="dash-ticker__icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4" />
     </svg>
   );
 }
@@ -84,6 +92,9 @@ function Card({
   flash,
   offline,
   onToggle,
+  line = null,
+  action = null,
+  takeover = null,
 }: {
   card: BoardCard;
   open: boolean;
@@ -91,6 +102,12 @@ function Card({
   /** FR-E64: ohne eigene Verbindung keine Aktualität auf der Karte. */
   offline: boolean;
   onToggle: () => void;
+  /** Spec 024 FR-E06: "Paul tickert bereits". */
+  line?: TickerLine | null;
+  /** Spec 024: "Ich tickere dieses Spiel" bzw. "Weiter tickern", auch zugeklappt. */
+  action?: ComponentChildren;
+  /** Spec 024 US2-S2: "Spiel übernehmen", nur aufgeklappt. */
+  takeover?: ComponentChildren;
 }) {
   const k = card.key;
   // Tabellenzeilen (Nachtrag 07.11.2026): Heim oben, Gast darunter, Tore rechts; ein Planspiel hat keinen Stand.
@@ -156,11 +173,20 @@ function Card({
         <Chevron />
       </button>
       {/* Spec 015 FR-P14: "Danach" bzw. "Nächstes Spiel" ohne Aufklappen. */}
-      {card.lines.map((line) => (
-        <p key={line} class="dash-card__line" data-testid={`dash-line-${k}`}>
-          {line}
+      {card.lines.map((l) => (
+        <p key={l} class="dash-card__line" data-testid={`dash-line-${k}`}>
+          {l}
         </p>
       ))}
+      {line && (
+        <p class="dash-ticker" data-testid={`dash-ticker-${k}`}>
+          <Pen />
+          <span>
+            <TickerText line={line} />
+          </span>
+        </p>
+      )}
+      {action && <div class="dash-card__act">{action}</div>}
       {open && (
         <div class="dash-card__details" id={`dash-details-${k}`} data-testid={`dash-details-${k}`}>
           <p class="dash-card__info">{card.info}</p>
@@ -177,7 +203,11 @@ function Card({
                 >
                   <b>{g.minute}</b>
                   <span>{g.score}</span>
-                  <span>{g.who}</span>
+                  <span>
+                    {g.who}
+                    {/* Spec 023 FR-J12 */}
+                    {g.beforeTicker && <span class="dash-goal__pre"> · vor Tickerbeginn</span>}
+                  </span>
                 </li>
               ))}
             </ol>
@@ -189,6 +219,7 @@ function Card({
               {card.earlier}
             </p>
           )}
+          {takeover}
         </div>
       )}
     </article>
@@ -260,7 +291,7 @@ function savedFilter(): string {
 }
 
 /** Spec 007 US3: "Letzte Spiele" ganz unten, beim Öffnen zugeklappt; Filter Alle und je Mannschaft. */
-function DashRecent({ recent }: { recent: RecentTeam[] }) {
+export function DashRecent({ recent }: { recent: RecentTeam[] }) {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState(savedFilter);
   if (!recent.some((t) => t.rows.length > 0)) return null;
@@ -332,7 +363,7 @@ function DashRecent({ recent }: { recent: RecentTeam[] }) {
 }
 
 /** Spec 015 US7: "Spielplan" unter den Karten, nächstes Datum offen, "Vergangene Spiele" zugeklappt. */
-function DashPlan({ section }: { section: PlanSection }) {
+export function DashPlan({ section }: { section: PlanSection }) {
   const [open, setOpen] = useState<Set<string> | null>(null);
   if (section.days.length === 0 && section.past.length === 0) return null;
   const expanded = open ?? new Set(section.days[0] ? [section.days[0].date] : []);
@@ -375,7 +406,7 @@ function DashPlan({ section }: { section: PlanSection }) {
 /** Spec 020 FR-E25: "Ton bei Toren" auf diesem Gerät merken (nur Eltern-Ansicht); Fehler (privates Surfen) egal. */
 const GOAL_SOUND = 'torticker-goal-sound';
 
-function savedGoalSound(): boolean {
+export function savedGoalSound(): boolean {
   try {
     return window.localStorage.getItem(GOAL_SOUND) === '1';
   } catch {
@@ -383,7 +414,7 @@ function savedGoalSound(): boolean {
   }
 }
 
-function saveGoalSound(on: boolean): void {
+export function saveGoalSound(on: boolean): void {
   try {
     window.localStorage.setItem(GOAL_SOUND, on ? '1' : '0');
   } catch {
@@ -407,7 +438,7 @@ const only =
  * Spec 020 FR-E25, FR-E26: Schalter "Ton bei Toren"; gesperrter Ton steht als Knopf "Ton aus · tippen" darunter. Bei
  * gesperrtem Ton schaltet auch der Schalter nur frei und bleibt an.
  */
-function GoalSound({
+export function GoalSound({
   on,
   locked,
   onToggle,
@@ -457,6 +488,7 @@ export function Dashboard({
   hidden = false,
   onInfo,
   adopt = false,
+  parentPath,
 }: {
   view: View;
   inApp: boolean;
@@ -467,6 +499,8 @@ export function Dashboard({
   hidden?: boolean;
   /** Titel und Mannschaften für "Teilen" in der Eltern-Leiste (FR-H17). */
   onInfo?: (info: { title: string; teams: string[] }) => void;
+  /** Spec 024: Pfad des Zuschauer-Links; Eltern können darüber tickern. */
+  parentPath?: string;
 }) {
   const receiver = useMemo(
     () =>
@@ -530,6 +564,7 @@ export function Dashboard({
   const title = v.title ?? (view.title || DEFAULT_LIVE_TITLE);
   const teamsKey = v.teams.join('|');
   useEffect(() => onInfo?.({ title, teams: v.teams }), [title, teamsKey]);
+  const ticker = useTicker(view, state, serverNow, parentPath);
   const toggle = (key: string): void =>
     setOpen((s) => {
       const n = new Set(s);
@@ -611,6 +646,9 @@ export function Dashboard({
                 flash={flash.has(c.gameId)}
                 offline={state.relay === 'offline'}
                 onToggle={() => toggle(c.key)}
+                line={ticker.line(c)}
+                action={ticker.action(c)}
+                takeover={ticker.takeover(c)}
               />
             ))}
             {/* Spec 012 FR-S30: Mannschaften ohne Spiel als schlichte Zeile unter den Karten. */}
@@ -624,6 +662,7 @@ export function Dashboard({
             ))}
           </div>
         )}
+        {ticker.missing}
         <DashPlan section={plan} />
         <DashRecent recent={v.recent} />
         <footer class="dash__foot" data-testid="dash-foot">
@@ -636,75 +675,11 @@ export function Dashboard({
           )}
         </footer>
       </main>
+      {ticker.sheet}
       {/* FR-E23: außerhalb von `main`, damit die Ansage auch bei offener Eltern-Hilfe (main verborgen) gelesen wird. */}
       <div class="visually-hidden" aria-live="polite" aria-atomic="true" data-testid="dash-goal-announce">
         {announcement}
       </div>
-    </>
-  );
-}
-
-const sameView = (a: ViewerLink | null, b: ViewerLink): boolean =>
-  !!a && a.topic === b.topic && a.viewKey === b.viewKey && a.orgPub === b.orgPub && a.title === b.title;
-
-/**
- * `#/live/<Daten>`: Zuschauer-Link (US1-S5, FR-L12); merkt sich den Link für den Start (R-L6) und nennt ihn im
- * Manifest als Startadresse (FR-L16).
- * Spec 010: Eltern-Leiste mit "Spieltag", "Teilen" und Eltern-Hilfe unter `#/live/<Daten>/hilfe[/<id>]`.
- */
-export function ViewerScreen({
-  data,
-  help = false,
-  entry = null,
-}: {
-  data: string;
-  help?: boolean;
-  entry?: string | null;
-}) {
-  const link = useMemo(() => parseLinkPath(`/live/${data}`), [data]);
-  const [info, setInfo] = useState<{ title: string; teams: string[] } | null>(null);
-  const [msg, setMsg] = useState('');
-  const msgTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(msgTimer.current), []);
-  // FR-L16: "Zum Home-Bildschirm" legt den Zuschauer-Link ab (iOS nimmt die Startadresse des Manifests).
-  useEffect(() => (link.kind === 'view' ? pointManifestTo(`/live/${data}`) : undefined), [link, data]);
-  useEffect(() => {
-    if (link.kind !== 'view') return;
-    void getSettings()
-      .then((s) => (sameView(s.liveView, link.view) ? undefined : putSettings({ ...s, liveView: link.view })))
-      .catch(() => undefined);
-  }, [link]);
-  if (link.kind !== 'view') {
-    return (
-      <main class="page dash" data-testid="dashboard-invalid">
-        <h1 class="start__bar t-kopfzeile">TORTICKER</h1>
-        <p class="dash-empty__text dash__invalid">
-          Dieser Zuschauer-Link ist nicht gültig. Bitte den ganzen Link aus der Elterngruppe öffnen.
-        </p>
-      </main>
-    );
-  }
-  const path = `/live/${data}`;
-  const share = async (): Promise<void> => {
-    const url = linkUrl(`${window.location.origin}${base}`, path);
-    const res = await shareText(
-      viewerShareText(info?.title ?? (link.view.title || DEFAULT_LIVE_TITLE), info?.teams ?? [], url),
-    );
-    const text = res === 'copied' ? 'Link kopiert.' : res === 'failed' ? 'Teilen hat nicht geklappt.' : '';
-    clearTimeout(msgTimer.current);
-    setMsg(text);
-    if (text) msgTimer.current = setTimeout(() => setMsg(''), 4000);
-  };
-  return (
-    <>
-      <Dashboard view={link.view} inApp={false} hidden={help} onInfo={setInfo} />
-      {help && <HelpView mode="parents" base={`${path}/hilfe`} entryId={entry} />}
-      <ViewerNav active={help ? 'help' : 'dash'} base={path} onShare={() => void share()} />
-      {msg && (
-        <p class="viewer-toast" role="status" data-testid="viewer-msg">
-          {msg}
-        </p>
-      )}
     </>
   );
 }

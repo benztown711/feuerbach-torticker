@@ -22,6 +22,7 @@ import {
   type PlanInput,
 } from '../../domain/plan';
 import { planListText } from '../../domain/plan-list';
+import { planAfter } from '../../domain/takeover-text';
 import type { LiveSpieltag, PlanEntry, PlanStore, Schema, Settings, Team } from '../../domain/types';
 import { getSettings } from '../../platform/db';
 import { onLiveSettings, onPlanChanged } from '../../platform/live-events';
@@ -29,6 +30,7 @@ import { addTeamToLive, changePlan, loadPlan, refreshPlan, type PlanEdit } from 
 import { shareText } from '../../platform/share';
 import { Confirm } from '../components/confirm';
 import { Sheet } from '../components/sheet';
+import { Tagged } from '../components/tagged';
 import { navigate } from '../router';
 import { PlanPaste } from './plan-paste';
 
@@ -209,7 +211,7 @@ function ClaimDialog({
   onNo,
 }: {
   title: string;
-  text: string;
+  text: preact.ComponentChildren;
   yesLabel: string;
   askName: boolean;
   onYes: (name: string) => void;
@@ -234,7 +236,7 @@ function ClaimDialog({
         {askName && (
           <div class="field">
             <label class="field__label t-label" for="claim-name">
-              DEIN NAME FÜR DIE TRAINER (OPTIONAL)
+              DEIN NAME (SEHEN TRAINER UND ELTERN)
             </label>
             <input
               id="claim-name"
@@ -246,14 +248,14 @@ function ClaimDialog({
               data-testid="claim-name"
               onInput={(e) => setName(e.currentTarget.value)}
             />
-            <p class="field__help">Fragt die App nur beim ersten Mal. Ändern in den Einstellungen.</p>
+            <p class="field__help">Optional. Fragt die App nur beim ersten Mal. Ändern in den Einstellungen.</p>
           </div>
         )}
         <div class="button-row">
-          <button type="button" class="btn btn--secondary" data-testid="claim-no" onClick={onNo}>
+          <button type="button" class="btn btn--secondary btn--tall" data-testid="claim-no" onClick={onNo}>
             Abbrechen
           </button>
-          <button type="button" class="btn btn--primary" data-testid="claim-yes" onClick={() => onYes(name)}>
+          <button type="button" class="btn btn--primary btn--tall" data-testid="claim-yes" onClick={() => onYes(name)}>
             {yesLabel}
           </button>
         </div>
@@ -811,9 +813,11 @@ export function PlanScreen() {
               : `Du tickerst ${entryWhen(current)} ${matchText(current)}.`
           }
           text={
-            claimAsk === 'take'
-              ? `${holder?.name || 'Das andere Handy'} sieht danach, dass du tickerst.`
-              : 'Die anderen Trainer sehen das im Spielplan. Am Spieltag steht das Spiel oben auf deinem Startbildschirm.'
+            claimAsk === 'take' ? (
+              <Tagged parts={planAfter(holder?.name || null)} />
+            ) : (
+              'Die anderen Trainer sehen das im Spielplan. Am Spieltag steht das Spiel oben auf deinem Startbildschirm.'
+            )
           }
           yesLabel={claimAsk === 'take' ? 'Übernehmen' : 'Ja, ich tickere'}
           askName={me.name === undefined}

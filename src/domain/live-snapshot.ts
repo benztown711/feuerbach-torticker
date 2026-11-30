@@ -18,6 +18,8 @@ export interface LiveGoal {
   ownGoal: boolean;
   /** Spec 009 FR-V08: Anzeigename des Vorlagengebers; fehlt ohne Vorlage. */
   assist?: string;
+  /** Spec 023 FR-J15: Tor vor Tickerbeginn (Minute unbekannt); fehlt sonst. */
+  pre?: true;
 }
 
 export interface LiveShootout {
@@ -46,7 +48,18 @@ export interface LiveGameSnapshot {
   goals: LiveGoal[];
   shootout: LiveShootout | null;
   drawSettled: boolean;
+  /** Spec 024 R-E4: Name des Tickers (Eltern bzw. Trainer); fehlt bei älteren Handys oder ohne Namen. */
+  by?: string;
+  /** Spec 024 R-E4: gesendet von einem Trainer-Handy. */
+  tr?: 1;
 }
+
+/** Spec 024 R-E4: wer sendet; Name höchstens 20 Zeichen. */
+export interface SnapshotTicker {
+  by?: string;
+  tr?: boolean;
+}
+const MAX_BY = 20;
 
 /** "Nicht live senden" (off) oder gelöscht (deleted): entfernt das Spiel vom Dashboard. */
 export interface LiveTombstone {
@@ -96,10 +109,16 @@ function personName(who: EventPerson, players: Player[]): string | null {
   return who.kind === 'text' ? nameOrNull(who.text) : playerName(players, who.playerId);
 }
 
-/** FR-L09: "Nicht live senden" (false) bzw. wieder senden (true); Einschalten hebt "nie gesendet" auf. */
+/**
+ * FR-L09: "Nicht live senden" (false) bzw. wieder senden (true); Einschalten hebt "nie gesendet" und "Nur auf diesem
+ * Handy lassen" (Spec 025 FR-F06) auf.
+ */
 export function setLive(game: Game, on: boolean): Game {
   const next: Game = { ...game, live: on };
-  if (on) delete next.livePrivate;
+  if (on) {
+    delete next.livePrivate;
+    delete next.localOnly;
+  }
   return next;
 }
 
@@ -117,7 +136,13 @@ export const tombstone = (gameId: string, team: string, sentAt: number, h = 0): 
 });
 
 /** FR-L10: nur, was das Dashboard braucht; nie Kader, Aufgebot, Karten, Wechsel, Lesezeichen. */
-export function buildSnapshot(game: Game, players: Player[], team: string, sentAt: number): LiveSnapshot {
+export function buildSnapshot(
+  game: Game,
+  players: Player[],
+  team: string,
+  sentAt: number,
+  ticker: SnapshotTicker = {},
+): LiveSnapshot {
   const h = game.liveTakeover ?? 0;
   if (game.live === false) return { ...tombstone(game.id, team, sentAt, h), state: 'off' };
   return {
@@ -147,6 +172,7 @@ export function buildSnapshot(game: Game, players: Player[], team: string, sentA
         penalty: g.penalty === true,
         ownGoal: g.scorer?.kind === 'ownGoal',
         ...assistOf(assistLabel(g, players) ? g.assist : null, players),
+        ...(g.beforeTicker ? { pre: true as const } : {}),
       })),
     shootout: game.shootout
       ? {
@@ -156,7 +182,13 @@ export function buildSnapshot(game: Game, players: Player[], team: string, sentA
         }
       : null,
     drawSettled: game.drawSettled === true,
+    ...tickerFields(ticker),
   };
+}
+
+function tickerFields(t: SnapshotTicker): { by?: string; tr?: 1 } {
+  const by = t.by?.trim().slice(0, MAX_BY);
+  return { ...(by ? { by } : {}), ...(t.tr ? { tr: 1 as const } : {}) };
 }
 
 /* ---------- Prüfung eingehender Stände (R-L9) ---------- */
@@ -191,6 +223,8 @@ function parseGoal(v: unknown): LiveGoal | null {
   if (typeof v.penalty !== 'boolean' || typeof v.ownGoal !== 'boolean') return null;
   // Spec 009: Vorlage optional; fehlt bei älteren Trainer-Handys.
   if (!(v.assist === undefined || isName(v.assist))) return null;
+  // Spec 023 FR-J15: optional; ältere Dashboards übergehen es.
+  if (!(v.pre === undefined || v.pre === true)) return null;
   return {
     side: v.side,
     minute: v.minute,
@@ -200,6 +234,7 @@ function parseGoal(v: unknown): LiveGoal | null {
     penalty: v.penalty,
     ownGoal: v.ownGoal,
     ...(typeof v.assist === 'string' ? { assist: v.assist } : {}),
+    ...(v.pre === true ? { pre: true as const } : {}),
   };
 }
 
@@ -225,6 +260,8 @@ function parseGame(v: Obj, base: Omit<LiveTombstone, 'state'>): LiveGameSnapshot
   const goals = (v.goals as unknown[]).map(parseGoal);
   const shootout = parseShootout(v.shootout);
   if (goals.some((g) => g === null) || shootout === undefined || typeof v.drawSettled !== 'boolean') return null;
+  // Spec 024 R-E4: optional.
+  if (!(v.by === undefined || isText(v.by, MAX_BY)) || !(v.tr === undefined || v.tr === 1)) return null;
   return {
     ...base,
     state: 'live',
@@ -239,6 +276,8 @@ function parseGame(v: Obj, base: Omit<LiveTombstone, 'state'>): LiveGameSnapshot
     goals: goals as LiveGoal[],
     shootout,
     drawSettled: v.drawSettled,
+    ...(v.by !== undefined ? { by: v.by } : {}),
+    ...(v.tr === 1 ? { tr: 1 as const } : {}),
   };
 }
 

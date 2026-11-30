@@ -10,7 +10,7 @@ export interface BandAction {
 
 export interface BandHint {
   testId: string;
-  text: string;
+  text: preact.ComponentChildren;
 }
 
 interface Props {

@@ -40,7 +40,7 @@ async function aPlaysE1(page: Page, recorded: Parameters<typeof createLive>[1], 
   return links;
 }
 
-test('006 US4-S1 Tipp auf "Live" öffnet das Dashboard, "Spiel" führt zurück, die Uhr läuft weiter', async ({
+test('006 US4-S1 Start "Spiele verfolgen" (025 F6) öffnet das Dashboard, "Spiel" führt zurück, die Uhr läuft weiter', async ({
   page,
   recorded,
   relay,
@@ -48,7 +48,9 @@ test('006 US4-S1 Tipp auf "Live" öffnet das Dashboard, "Spiel" führt zurück, 
   await aPlaysE1(page, recorded, relay);
   await forward(page, 3 * MIN);
   await expect(page.getByTestId('clock')).toHaveText(/^2[12]:\d\d$/);
-  await page.getByTestId('live-pill').click();
+  // Spec 025 F6: kein Kennzeichen "Live" mehr; der Weg zum Spieltag führt über den Start "Spiele verfolgen"
+  await page.getByTestId('nav-game').click();
+  await page.getByTestId('start-follow').click();
   await expect(page.getByTestId('dashboard')).toBeVisible();
   await forward(page, 2 * MIN);
   await expect(page.getByTestId('nav-live')).toHaveText("Läuft 6'");

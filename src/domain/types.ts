@@ -30,6 +30,8 @@ export interface ClockEvent {
   at: number;
   /** 1-basiert. */
   section: number;
+  /** Spec 023 R-J1: beim Einstieg ins laufende Spiel zurückgerechnet (fehlt = nein). */
+  entry?: boolean;
 }
 
 export type Scorer = { kind: 'player'; playerId: string } | { kind: 'text'; text: string } | { kind: 'ownGoal' } | null;
@@ -51,6 +53,8 @@ export interface Goal {
   penalty?: boolean;
   /** Spec 009: Kaderspieler-ID des Vorlagengebers (fehlt bzw. null = keine Vorlage). */
   assist?: string | null;
+  /** Spec 023 FR-J11: Tor vor Tickerbeginn, ohne bekannte Minute (fehlt = nein). */
+  beforeTicker?: boolean;
 }
 
 interface EventBase {
@@ -156,6 +160,13 @@ export interface Game {
   liveHandedOver?: boolean;
   /** Spec 017 FR-C20: "Ergebnis teilen" zuletzt erfolgreich (ms); fehlt = nie geteilt. Geht nicht an den Dienst. */
   sharedAt?: number;
+  /** Spec 024 FR-E21: aus einem Eltern-Spiel übernommen ("Getickert von …"). */
+  tickedBy?: string;
+  /**
+   * Spec 025 FR-F06, FR-F14: "Nur auf diesem Handy lassen", bewusst lokal, nur für dieses Spiel. Der Sender sendet es
+   * nie (auch keinen Grabstein); "Live schalten" entfernt es.
+   */
+  localOnly?: true;
 }
 
 export interface Player {
@@ -230,6 +241,12 @@ export interface Settings {
   squads?: Squad[];
   /** Spec 016 data-model.md: Abgleich geteilter Kader für den gekoppelten Live-Spieltag. */
   squadSync?: SquadSync;
+  /** Spec 024 R-E3: Eltern-Handy, zum Senden nötige Daten des zuletzt getickerten Live-Spieltags. */
+  liveTicker?: { topic: string; viewKey: string; orgPub: string; kit: SignedData; config: SignedData };
+  /** Spec 024 FR-E09: Ticker-Name der Eltern (2 bis 20 Zeichen). */
+  tickerName?: string;
+  /** Spec 024 US5: beantwortete Übernahme-Fragen (`<team>/<gameId>`), höchstens 50. */
+  parentGamesDone?: string[];
 }
 
 /** Spec 016: geteilte Kader ohne Platz (Namen, US2-S4), Hinweis "Kader übernommen" schon gezeigt (FR-B09). */
@@ -258,6 +275,8 @@ export interface LiveConfig {
   m?: TeamDetail[];
   /** Spec 006 US5-S3: Live-Spieltag wurde neu ausgestellt (Hinweis auf dem alten Topic, ohne neue Links). */
   retired?: true;
+  /** Spec 024 R-E2: Kurzlabels, bei denen "Eltern dürfen tickern" aus ist; fehlt = alle erlaubt. */
+  x?: string[];
 }
 
 /** Spec 006: Mannschaft in Trainer-Link und Konfiguration: Kurzlabel, Name, Heim-, Auswärtstrikot. */
@@ -309,6 +328,8 @@ export interface LiveSpieltag {
   config: SignedData;
   teams: LiveTeamCred[];
   createdAt: number;
+  /** Spec 024 R-E1: Eltern-Paket (signiert vom Organisator), nur auf Trainer-Handys; reist mit jeder `cfg`-Meldung. */
+  kit?: SignedData;
 }
 
 /** Spec 006: Inhalt eines Zuschauer-Links. */

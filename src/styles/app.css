@@ -119,7 +119,7 @@
   color: var(--color-ink);
 }
 
-/* Spec 018: "E2 übernehmen" und "Spiele verfolgen" unter "Neues Spiel". */
+/* Spec 018: "Spiele verfolgen" und "Eltern live zuschauen lassen" unter "Neues Spiel". */
 .start__opt {
   display: flex;
   gap: var(--space-2);
@@ -133,10 +133,6 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-
-.start__opt--take {
-  border-color: var(--color-rot-tief);
 }
 
 .start__opt-icon {
@@ -159,16 +155,24 @@
   font-size: 17px;
 }
 
-.start__opt-warn {
-  color: var(--color-rot-text);
-  font-weight: 700;
+/*
+ * Spec 028 SC-028-01: Zusatz "· n läuft" hinter den Mannschaften. Der unsichtbare Text aus `data-reserve` (der breiteste
+ * Zusatz, zweistellig) liegt in derselben Zelle und bestimmt die Breite; der sichtbare Zusatz überlagert ihn und bricht nie um.
+ */
+.start__run {
+  display: inline-grid;
+  vertical-align: top;
+  white-space: pre;
 }
 
-.start__opt-dot {
-  display: inline-block;
-  margin-right: 6px;
-  vertical-align: 1px;
-  color: var(--color-rot-text);
+.start__run::after {
+  content: attr(data-reserve);
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.start__run > span {
+  grid-area: 1 / 1;
 }
 
 .start__opt-chevron {
@@ -645,7 +649,9 @@ body:has(.page:not(.dash, .lead-link)) {
   flex: 1 1 0;
   min-height: calc(2 * 48px + 2px);
   margin: var(--space-2) var(--space-4) 0;
-  padding: 0 var(--space-2);
+
+  /* Design-Check PR #113: ein Band über den Tor-Flächen verdeckt nie die letzten Zeilen (--band-h setzt das Spiel). */
+  padding: 0 var(--space-2) var(--band-h, 0);
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: var(--radius-md);
@@ -655,6 +661,7 @@ body:has(.page:not(.dash, .lead-link)) {
 /* Spec 021 FR-W34: Nach dem Schlusspfiff nur so hoch wie der Inhalt; der Rest bis "Nächstes Spiel" ist Seitenhintergrund. */
 .game--done .goal-list {
   flex: 0 1 auto;
+  padding-bottom: 0;
 }
 
 .goal-list__empty {
@@ -721,6 +728,13 @@ body:has(.page:not(.dash, .lead-link)) {
   color: var(--color-rot-text);
   font-size: 12px;
   font-weight: 700;
+}
+
+/* Spec 023 FR-J12: Tor vor Tickerbeginn ohne Minute. */
+.goal-row__pre {
+  flex-shrink: 0;
+  color: var(--color-ink-muted);
+  font-size: 12px;
 }
 
 /* Spec 003: Lesezeichen sind intern */
@@ -1201,6 +1215,15 @@ body:has(.page:not(.dash, .lead-link)) {
   visibility: hidden;
 }
 
+/*
+ * Spec 025 (Review #113): mit Statuszeile kann die Mitte auf dem iPhone SE höher sein als der Platz. Während der
+ * Auswahl schrumpft sie auf den Platz zwischen Kopfbereich und Tor-Knöpfen, damit der Bildschirm nicht scrollt.
+ */
+.game--pick .game__body {
+  min-height: 0;
+  overflow: hidden;
+}
+
 /* ---------- Overlays: Abfrage und Aktionsblatt ---------- */
 
 .overlay {
@@ -1276,20 +1299,88 @@ body:has(.page:not(.dash, .lead-link)) {
   min-width: 0;
 }
 
-/* Spec 012 FR-S20: Uhr korrigieren mit großer Minute zwischen den Knöpfen. */
-.clock-fix {
+/* Spec 023 FR-J03, FR-J20: Blatt "Spiel läuft schon" und "Uhr korrigieren" mit Restzeit; passt aufs iPhone SE. */
+.late {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.late__label {
+  color: var(--color-rot-text);
+}
+
+.late__chips {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: var(--space-4);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.late__chip {
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.late__rest {
+  display: flex;
+  flex-direction: column;
   align-items: center;
 }
 
-.clock-fix__minute {
-  min-width: 3.5ch;
-  font-size: 44px;
+.late__rest-value {
+  font-family: var(--font-display);
+  font-size: 40px;
   font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1.05;
+}
+
+.late__rest-minute {
+  color: var(--color-ink-muted);
+  font-size: 14px;
+}
+
+.late__steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.late__steps .btn,
+.late__count .btn {
+  min-height: 52px;
+  padding: 0;
+  font-size: 20px;
+}
+
+.late__score-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.late__count {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px 44px 56px;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.late__team {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.late__count-value {
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums lining-nums;
   text-align: center;
 }
 
@@ -2909,6 +3000,32 @@ body:has(.page:not(.dash, .lead-link)) {
   flex-shrink: 0;
 }
 
+/* Spec 024 (Review C): "Eltern dürfen tickern", die ganze Zeile ist der Schalter */
+.live__switch-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.live__switch-row[aria-checked='true'] .switch {
+  background: var(--color-ink);
+}
+
+.live__switch-row[aria-checked='true'] .switch::after {
+  background: var(--color-surface);
+  transform: translateX(24px);
+}
+
 /* Spec 006 US5: Verwalten, Hinweise "neue Links" und "neu ausgestellt" */
 .live__action {
   display: flex;
@@ -3023,39 +3140,7 @@ body:has(.page:not(.dash, .lead-link)) {
   line-height: 22px;
 }
 
-/* Spec 006 FR-L08: Kennzeichen "Live" im Spielbildschirm */
-.live-pill {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 32px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-decoration: none;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.live-pill--on {
-  background: var(--color-rot-tief);
-  color: var(--color-on-rot);
-}
-
-.live-pill--wait {
-  background: var(--color-rot-hell);
-  color: var(--color-ink);
-}
-
-.live-pill--off {
-  border: 1px solid var(--color-line);
-  background: var(--color-surface-alt);
-  color: var(--color-ink-muted);
-}
-
+/* Pulsierender Punkt "live" (Dashboard, Start); das Kennzeichen im Spiel ersetzt seit Spec 025 die Statuszeile (F6). */
 .live-pill__dot {
   width: 8px;
   height: 8px;
@@ -3646,6 +3731,11 @@ body:has(.page:not(.dash, .lead-link)) {
   --color-surface: var(--color-card);
 }
 
+/* Der Fokus liegt beim Öffnen im Blatt (Dialog), das Blatt selbst ist kein Bedienelement. */
+.sheet:focus {
+  outline: none;
+}
+
 .card {
   display: flex;
   flex-direction: column;
@@ -4165,4 +4255,394 @@ button.plan__row {
 .live__trainer.card > .card:first-child {
   padding-top: 0;
   border-top: 0;
+}
+
+/* Spec 023 FR-J12: Kennzeichen auf dem Dashboard. */
+.dash-goal__pre {
+  color: var(--color-ink-muted);
+  font-size: 13px;
+}
+
+/* ---------- Spec 024: Eltern tickern ---------- */
+
+/* FR-E06: Name des Tickers hervorgehoben (Hinweis-Token wie Hinweisboxen, design/README.md). */
+.ticker-tag {
+  padding: 0 5px;
+
+  /* Rahmen in Rot-Text, damit die Markierung auch auf der getönten Live-Karte (dunkel) erkennbar ist. */
+  border: 1px solid var(--color-rot-text);
+  border-radius: var(--radius-sm);
+  background: var(--color-rot-hell);
+  color: var(--color-ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dash-ticker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 12px 10px;
+  color: var(--color-ink);
+  font-size: 14px;
+}
+
+.dash-ticker__icon {
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--color-ink-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dash-card__act {
+  padding: 0 12px 12px;
+}
+
+.dash-tick {
+  width: 100%;
+}
+
+.btn--tall {
+  min-height: 64px;
+}
+
+.dash-takeover {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.dash-missing {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 12px;
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.dash-missing .link-btn {
+  justify-self: start;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.dash-missing__help {
+  color: var(--color-ink-muted);
+  font-size: 14px;
+}
+
+.ticker-form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ticker-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+/* Spielbildschirm der Eltern: Rückweg statt Navigationsleiste, Zeile "Du tickerst als …". */
+.parent-back {
+  flex-shrink: 0;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  gap: var(--space-1);
+  font-size: 15px;
+}
+
+/* Spec 024 US5: Frage "In deine Spiele übernehmen?" auf dem Startbildschirm. */
+.start__parent {
+  display: grid;
+  gap: var(--space-2);
+  text-align: left;
+}
+
+.start__parent-text {
+  margin: 0;
+}
+
+.start__parent-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+/* ---------- Spec 025: lokale Spiele sagen es laut ---------- */
+
+/* FR-F02: Band direkt unter der Kopfzeile, nur Tokens; bei Standardschrift höchstens 88 px, ab 200 % bricht es um. */
+.local-band {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--color-rot-text);
+  background: var(--color-rot-hell);
+  color: var(--color-ink);
+  font-size: min(0.875rem, 20px);
+  line-height: 1.3;
+}
+
+.local-band__text {
+  display: flex;
+  flex: 3 1 10rem;
+  text-wrap: balance;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+/*
+ * FR-F03: neben dem Text (Band höchstens 88 px, iPhone SE), der Knopftext bricht dort zwischen den Wörtern um
+ * ("Eltern-Link / einfügen"); bei großer Schrift darunter, volle Breite.
+ */
+.local-band__action {
+  flex: 1 1 9rem;
+  min-width: 9rem;
+  padding: 0 var(--space-2);
+  overflow-wrap: normal;
+}
+
+.local-band__icon {
+  display: flex;
+  flex: none;
+  margin-top: 1px;
+}
+
+/* FR-F06: bewusst lokal, kleine Kennzeichnung ohne Rand und ohne Knopf. */
+.local-tag {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-1) var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-ink-muted);
+  font-size: 0.8125rem;
+}
+
+/* FR-F05, F21: Marke "nur hier"; auf schmalen Bildschirmen nur das Symbol, das Wort liest der Screenreader weiter (research.md R-13). */
+.goal-mark__word {
+  display: inline;
+}
+
+@media (width <= 430px) {
+  .goal-mark__word {
+    display: none;
+  }
+}
+
+/* FR-F05: Marke "nur hier" an jedem Tor eines lokalen Spiels, Symbol und Wort (nicht klickbar). */
+.goal-mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-rot-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* FR-F21: "gesendet" und "sichtbar" melden keine Abweichung, also ruhig; "wartet", "nicht sichtbar", "nur hier" rot. */
+.goal-mark--quiet {
+  color: var(--color-ink-muted);
+}
+
+.icon--round {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Spec 025 PR 2: Statuszeile und Bänder ---------- */
+
+/* FR-F19: unter der Kopfzeile, Symbol und zwei Zeilen; bei Standardschrift höchstens 56 px, wächst mit der Schrift. */
+.ticker-status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+
+  /* F23 (Entscheidung Atti 30.11.2026): Typo-Skala t-text, 16 px, lesbar am Spielfeldrand; höchstens 64 pt hoch.
+     Bei großer Schrift wächst sie bis 20 px mit, damit die Tor-Flächen auf dem SE ganz im Bild bleiben. */
+  font-size: min(1rem, 20px);
+  line-height: 1.25;
+}
+
+/* Rang 1 bis 4: rot-hell; die Bedeutung tragen zusätzlich Symbol und Wort (FR-F38). */
+.ticker-status--alert {
+  background: var(--color-rot-hell);
+}
+
+.ticker-status__icon {
+  display: flex;
+  flex: none;
+}
+
+.ticker-status__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+}
+
+.ticker-status__line2 {
+  color: var(--color-ink);
+}
+
+.ticker-status__short {
+  display: none;
+}
+
+/* FR-F27: bei geringer Höhe (iPhone SE) einzeilig: Zeile 1 und kurzer Zusatz; die Tor-Flächen füllen den Rest. */
+@media (height <= 700px) {
+  .ticker-status__text {
+    display: block;
+  }
+
+  .ticker-status__line2 {
+    display: none;
+  }
+
+  .ticker-status__short {
+    display: inline;
+  }
+
+  /* Mit Statuszeile: erst schrumpft die Mitte bis auf ihr Minimum (Torliste mit zwei Zeilen), dann die
+     Tor-Flächen, nie unter 64 pt (FR-F27, FR-F37). Ohne Statuszeile gilt 019 FR-A23 (150 pt) unverändert. */
+  .game:has(.ticker-status) .game__body {
+    flex-shrink: 1000;
+  }
+
+  .game:has(.ticker-status) .goal-zone {
+    min-height: calc(64px + var(--space-2) + var(--space-4));
+  }
+}
+
+/* FR-F30: Band "aus" im Meldeplatz über den Tor-Flächen (Mockup f5); wartende Tore meldet allein die Statuszeile (FR-F27). */
+.band--warn {
+  gap: var(--space-2);
+  border: 2px solid var(--color-rot-text);
+  background: var(--color-rot-hell);
+  color: var(--color-ink);
+}
+
+/* Design-Check PR #113: "Zum Spieltag" in eigener Zeile über die volle Breite, damit der Text zweizeilig bleibt. */
+.band--warn .band__btn {
+  flex: 1 1 100%;
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.ticker-band__text {
+  flex: 1 1 10rem;
+  min-width: 0;
+  margin: 0;
+  font-size: min(0.9375rem, 22px);
+  line-height: 1.3;
+}
+
+/* Review #113: Elfmeterschießen wird nachgeladen; bis dahin ein Ladehinweis statt einer leeren Fläche. */
+.shootout-loading {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+.shootout-loading p {
+  margin: 0;
+}
+
+/* ---------- Spec 025 PR 3: Blatt "Eltern-Link einfügen" (US5) ---------- */
+
+/* FR-F36, US5-S21: Knöpfe (btn--tall, 64 pt) stehen im Blatt untereinander über die volle Breite (Flex-Spalte). */
+.eltern-link__msg {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-tonal);
+  color: var(--color-ink);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.eltern-link__msg--alert {
+  border: 2px solid var(--color-rot-text);
+  background: var(--color-rot-hell);
+}
+
+/* FR-F08 (Design-Check #118): Erkannt-Karte in kurzen Zeilen, Bezeichnung ruhig, Wert fett. */
+.eltern-link__card {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-tonal);
+}
+
+.eltern-link__card-head {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.eltern-link__lines {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.eltern-link__line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+}
+
+.eltern-link__line dt {
+  color: var(--color-ink-muted);
+}
+
+.eltern-link__line dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* FR-F14 (Design-Check #118): Ausweg abgesetzt vom Hauptbereich, ruhiger Textknopf mit voller Tippfläche. */
+.eltern-link__ausweg {
+  display: grid;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-line);
+}
+
+.eltern-link__text-btn {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.eltern-link__question {
+  margin: var(--space-2) 0 0;
+}
+
+.eltern-link__teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--space-2);
 }

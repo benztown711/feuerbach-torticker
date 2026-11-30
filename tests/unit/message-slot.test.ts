@@ -7,9 +7,11 @@ const none: SlotInput = {
   markUndo: false,
   eventUndo: false,
   reshare: false,
+  entryUndo: false,
   handedOver: false,
   shareResult: false,
   doubleTap: false,
+  parentOff: false,
 };
 
 describe('019 FR-A03 FR-A04 ein Meldeplatz', () => {
@@ -23,6 +25,12 @@ describe('019 FR-A03 FR-A04 ein Meldeplatz', () => {
     expect(messageSlot({ ...all, goalUndo: false }).message).toBe('mark');
     expect(messageSlot({ ...all, goalUndo: false, markUndo: false }).message).toBe('event');
     expect(messageSlot({ ...none, reshare: true }).message).toBe('reshare');
+  });
+
+  it('023 FR-J05 "Rückgängig" nach dem Einstieg kommt nach dem Tor, vor allen anderen Meldungen', () => {
+    const all = { ...none, entryUndo: true, markUndo: true, eventUndo: true, reshare: true };
+    expect(messageSlot(all).message).toBe('entry');
+    expect(messageSlot({ ...all, goalUndo: true }).message).toBe('goal');
   });
 
   it('Tor-Rückgängig ruht, solange die Torschützen-Auswahl offen ist; dann gilt die nächste Meldung', () => {
@@ -41,5 +49,23 @@ describe('019 FR-A03 FR-A04 ein Meldeplatz', () => {
   it('FR-A04 Hinweis als zweite Zeile zur Meldung oder allein im Band', () => {
     expect(messageSlot({ ...none, goalUndo: true, doubleTap: true })).toEqual({ message: 'goal', hint: 'doubleTap' });
     expect(messageSlot({ ...none, shareResult: true })).toEqual({ message: null, hint: 'shareResult' });
+  });
+});
+
+describe('025 FR-F30 Band "aus" im Meldeplatz (FR-F27: kein Band für wartende Tore)', () => {
+  it('ohne andere Meldung steht das Band "aus"', () => {
+    expect(messageSlot({ ...none, parentOff: true })).toEqual({ message: null, hint: 'parentOff' });
+  });
+
+  it('US4-S2: ein Tor-Meldeband hat in den 10 Sekunden Vorrang, danach kehrt das Band zurück', () => {
+    expect(messageSlot({ ...none, parentOff: true, goalUndo: true })).toEqual({ message: 'goal', hint: null });
+    expect(messageSlot({ ...none, parentOff: true, markUndo: true }).hint).toBeNull();
+    expect(messageSlot({ ...none, parentOff: true, goalUndo: false }).hint).toBe('parentOff');
+  });
+
+  it('kurze Hinweise (Übergabe, Teilen-Ergebnis, Doppeltipp) gehen vor, das Band kehrt danach zurück', () => {
+    expect(messageSlot({ ...none, parentOff: true, doubleTap: true }).hint).toBe('doubleTap');
+    expect(messageSlot({ ...none, parentOff: true, handedOver: true }).hint).toBe('handedOver');
+    expect(messageSlot({ ...none, parentOff: true, shareResult: true }).hint).toBe('shareResult');
   });
 });

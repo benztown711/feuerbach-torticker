@@ -15,6 +15,8 @@ import {
 } from './live-helpers';
 import { RELAY_ORIGIN } from './relay';
 
+import { ergebnis, stand, zeile } from './spieltag-helpers';
+
 /**
  * Spec 007 US1: Eltern sehen den Stand jederzeit. Der eigene Dienst hält alles vor; neue Geräte bekommen beim
  * Verbinden alles Gespeicherte (`hello`), neue Meldungen kommen ohne Abfragen an.
@@ -45,7 +47,7 @@ const e2Won = () =>
     ],
   });
 
-test('007 US1-S1 am Vorabend angelegt, Trainer seitdem aus: ein neues Gerät sieht die Karte in 5 s', async ({
+test('007 US1-S1 026 US1-S7 am Vorabend angelegt, Trainer seitdem aus: ein neues Gerät sieht die Zeile in 5 s', async ({
   page,
   recorded,
   relay,
@@ -64,13 +66,15 @@ test('007 US1-S1 am Vorabend angelegt, Trainer seitdem aus: ein neues Gerät sie
 
   onMatchday(relay);
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-phase-E1')).toHaveText('noch nicht angepfiffen', { timeout: 5_000 });
-  await expect(v.getByTestId('dash-empty')).toHaveCount(0);
+  await expect(zeile(v, 'E1').getByTestId('zeile-detail')).toHaveText('gegen TSV Musterstadt · Trainer tickert', {
+    timeout: 5_000,
+  });
+  await expect(v.getByTestId('spieltag-leer')).toHaveCount(0);
   // Kein Trainer-Handy musste dafür erneut senden.
   expect(relay.posts).toHaveLength(posts);
 });
 
-test('007 US1-S2 Endstand vom Samstag am Montag beim ersten Öffnen: "Ende · 07.11."', async ({
+test('007 US1-S2 026 US5-S5 Endstand vom Samstag am Montag beim ersten Öffnen: unter "Vorbei" mit "07.11."', async ({
   page,
   recorded,
   relay,
@@ -81,8 +85,11 @@ test('007 US1-S2 Endstand vom Samstag am Montag beim ersten Öffnen: "Ende · 07
   await sendAs(relay, links.trainer, e2Won());
   relay.offsetMs += 2 * DAY;
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-score-E2')).toHaveText('2:1');
-  await expect(v.getByTestId('dash-phase-E2')).toHaveText('Ende · 07.11.');
+  // 026 US5: ein Tag ohne Spiel zeigt "Heute kein Spiel", frühere Spiele stehen mit Datum unter "Vorbei"
+  await expect(v.getByTestId('spieltag-leer')).toContainText('Heute kein Spiel');
+  await expect(v.getByTestId('abschnitt-vorbei').getByTestId('zeile')).toHaveText(
+    /07\.11\.\s*Feuerbach E2\s*gegen TSV Musterstadt\s·\sEnde\s*2:1/,
+  );
 });
 
 test('007 US1-S3 Browser und Symbol auf dem Home-Bildschirm zeigen dieselben Spiele', async ({
@@ -99,8 +106,8 @@ test('007 US1-S3 Browser und Symbol auf dem Home-Bildschirm zeigen dieselben Spi
   // Das Symbol auf dem Home-Bildschirm hat (wie in iOS) einen eigenen, leeren Speicher.
   const icon = await openViewer(newDevice, relay, links);
   for (const v of [browser, icon]) {
-    await expect(v.getByTestId('dash-score-E1')).toHaveText('0:0');
-    await expect(v.getByTestId('dash-score-E2')).toHaveText('2:1');
+    await expect(stand(v, 'E1')).toHaveText('0:0');
+    await expect(ergebnis(v, 'E2')).toHaveText('2:1');
   }
 });
 
@@ -115,13 +122,13 @@ test('007 US1-S4 FR-N04 Tor in 10 s auf zwei Dashboards, ohne Abfragen alle 30 s
   await sendAs(relay, links.trainer, liveSnap({ team: 'E1', now: MATCHDAY, clock: [['kickoff', 5, 1]] }));
   const a = await openViewer(newDevice, relay, links);
   const b = await openViewer(newDevice, relay, links);
-  for (const v of [a, b]) await expect(v.getByTestId('dash-score-E1')).toHaveText('0:0');
+  for (const v of [a, b]) await expect(stand(v, 'E1')).toHaveText('0:0');
   const goals = [{ side: 'own' as const, minute: 6, who: 'Max' }];
   await sendAs(relay, links.trainer, liveSnap({ team: 'E1', now: MATCHDAY + MIN, clock: [['kickoff', 6, 1]], goals }));
   // Ohne die Uhr der Zuschauer weiterzudrehen: die Meldung kommt über die offene Verbindung.
   for (const v of [a, b]) {
-    await expect(v.getByTestId('dash-score-E1')).toHaveText('1:0', { timeout: 10_000 });
-    await expect(v.getByTestId('dash-status')).toHaveAttribute('data-state', 'live');
+    await expect(stand(v, 'E1')).toHaveText('1:0', { timeout: 10_000 });
+    await expect(v.getByTestId('spieltag-status')).toHaveCount(0);
   }
 });
 
@@ -137,23 +144,26 @@ test('007 US1-S5 FR-N10 Dienst nicht erreichbar: Erfassung unberührt, "Keine Ve
   await startGame(page, { ownTeam: E1 });
   await settle(page);
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('0:0');
+  await expect(stand(v, 'E1')).toHaveText('0:0');
 
   relay.fail = true;
   await forward(page, MIN);
   await page.getByTestId('btn-goal-own').click();
   await expect(page.getByTestId('score')).toHaveText('1 : 0');
-  const status = v.getByTestId('dash-status');
+  const status = v.getByTestId('spieltag-status');
   await expect(status).toHaveAttribute('data-state', 'offline');
   await expect(status).toContainText(/Keine Verbindung · Stand von \d\d:\d\d Uhr/);
   await page.clock.runFor(35_000);
-  await expect(page.getByTestId('live-pill')).toHaveText('Wartet auf Netz');
+  // Spec 025 US3-S6: Rang 4 statt "Wartet auf Netz"
+  await expect(page.getByTestId('ticker-status-line1')).toHaveText(
+    'Senden klappt gerade nicht. Im Spieltag steht noch 0:0',
+  );
 
   relay.fail = false;
   await page.clock.runFor(35_000);
   await v.clock.runFor(35_000);
-  await expect(status).toHaveAttribute('data-state', 'live');
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('1:0');
+  await expect(status).toHaveCount(0);
+  await expect(stand(v, 'E1')).toHaveText('1:0');
 });
 
 /** Schreibanfrage, wie sie jemand mit nur dem Zuschauer-Link bauen könnte: eigener Schlüssel, eigenes Zertifikat. */
@@ -217,15 +227,15 @@ test('007 US1-S6 FR-N06 mit nur dem Zuschauer-Link lässt sich nichts speichern,
   onMatchday(relay);
   await sendAs(relay, links.trainer, liveSnap({ team: 'E1', now: MATCHDAY, clock: [['kickoff', 5, 1]] }));
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('0:0');
+  await expect(stand(v, 'E1')).toHaveText('0:0');
   const before = relay.all().length;
   for (const w of await forgedWrites(links)) expect(await post(v, links, w)).toBe(403);
   // Unvollständige Anfragen weist der Dienst schon vor der Prüfung der Signatur ab.
   expect(await post(v, links, '{"kind":"plan"}')).toBe(400);
   expect(relay.all()).toHaveLength(before);
   await v.clock.runFor(5_000);
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('0:0');
-  await expect(v.getByTestId('dash-retired')).toHaveCount(0);
+  await expect(stand(v, 'E1')).toHaveText('0:0');
+  await expect(v.getByTestId('spieltag-retired')).toHaveCount(0);
 });
 
 test('007 SC-N05 FR-N05 beim Dienst kommt nichts im Klartext an', async ({ page, recorded, relay }) => {

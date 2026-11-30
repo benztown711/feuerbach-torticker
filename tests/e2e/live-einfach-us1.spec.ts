@@ -3,6 +3,7 @@ import { expect, test, type Recorded } from './fixtures';
 import { addTeam, confirmYes, ensureTeam, forward, MIN, newGame, readStored, startGame } from './helpers';
 import { asPath, createLive, latestState, onMatchday, openTrainerSection, pasteLink, recordedOf } from './live-helpers';
 import { RELAY_ORIGIN } from './relay';
+import { stand, tafel } from './spieltag-helpers';
 
 /**
  * Spec 020 US1: "Eltern live zuschauen lassen" auf dem Startbildschirm und im Spielmenü teilt den Link für die
@@ -135,7 +136,7 @@ test('020 US1-S4 Spiel auf "Nicht live senden": im Spiel teilen, und das Spiel g
   await settle(page);
   await page.getByTestId('btn-menu').click();
   await page.getByTestId('menu-live-toggle').click();
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'off');
+  await expect(page.getByTestId('local-tag')).toBeVisible();
   await settle(page);
   await expect.poll(async () => (await latestState(relay, links.viewer))?.state).toBe('off');
 
@@ -144,7 +145,7 @@ test('020 US1-S4 Spiel auf "Nicht live senden": im Spiel teilen, und das Spiel g
   await expect.poll(async () => (await recorded()).shares.length).toBe(before + 1);
   expect(await sharedLink(recorded)).toBe(links.viewer);
   await expect(page.getByTestId('game-menu')).toBeHidden();
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'on');
+  await expect(page.getByTestId('ticker-status')).toBeVisible();
   await settle(page);
   await expect.poll(async () => (await latestState(relay, links.viewer))?.state).toBe('live');
   // Erster Eintrag im Menü ist "Teilen"; "Eltern live zuschauen lassen" gibt es dort nicht mehr (FR-E60).
@@ -213,14 +214,14 @@ test('020 US1-S6 aus dem laufenden E2-Spiel neu starten: nur E2, Link geteilt, E
   await expect(page.getByTestId('live-start-share-trainer')).toHaveText('Trainer-Link teilen');
   await expect(page.getByTestId('live-start-sheet')).not.toContainText('findest du unter');
   await page.getByTestId('live-start-sheet').getByRole('button', { name: 'Schließen' }).click();
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'on');
+  await expect(page.getByTestId('ticker-status')).toBeVisible();
 
   // Ohne weiteren Tipp und ohne die Uhr vorzustellen: das laufende Spiel ist beim Dienst.
   await expect.poll(async () => (await latestState(relay, viewer))?.state, { timeout: 10_000 }).toBe('live');
   const v = await newDevice();
   await v.goto(asPath(viewer));
-  await expect(v.getByTestId('dash-card-E2')).toBeVisible({ timeout: 10_000 });
-  await expect(v.getByTestId('dash-score-E2')).toHaveText(/1\s*:\s*0/);
+  await expect(tafel(v, 'E2')).toBeVisible({ timeout: 10_000 });
+  await expect(stand(v, 'E2')).toHaveText(/1\s*:\s*0/);
 });
 
 test('020 US1-S7 Startbildschirm ohne Spiel: alle Mannschaften, eine Mannschaft, höchstens sechs', async ({
@@ -294,14 +295,14 @@ test('020 US1-S9 fehlende Mannschaft kommt dazu; bei sechs Mannschaften nur ein 
 }) => {
   const links = await createLive(page, recorded, { teams: ['E1', 'E2', 'E3'], without: ['E3'] });
   await startGame(page, { ownTeam: team('E3') });
-  await expect(page.getByTestId('live-pill')).toHaveCount(0);
+  await expect(page.getByTestId('ticker-status')).toHaveCount(0);
   const before = (await recorded()).shares.length;
   await openQuickFromMenu(page);
   await expect.poll(async () => (await recorded()).shares.length).toBe(before + 1);
   expect(await sharedLink(recorded)).toBe(links.viewer);
   await expect(page.getByTestId('share-result')).toHaveText('E3 ist jetzt dabei.');
   await expect.poll(() => liveKeys(page)).toEqual(['E1', 'E2', 'E3']);
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'on');
+  await expect(page.getByTestId('ticker-status')).toBeVisible();
   await settle(page);
   await expect.poll(async () => (await latestState(relay, links.viewer))?.team).toBe('E3');
 
@@ -471,7 +472,7 @@ test('020 US1-S12 FR-E63 "Link einfügen" im Blatt und auf der Karte erkennt die
     // Zuschauer-Link zuletzt: ohne eigene Mannschaft führt der Startbildschirm danach zum Dashboard (Spec 006 R-L6).
     // Dashboard, ohne zu koppeln.
     await paste(p, sheet, links.viewer);
-    await expect(p.getByTestId('dashboard')).toBeVisible();
+    await expect(p.getByTestId('spieltag')).toBeVisible();
     await expect(p.getByTestId('couple-dialog')).toHaveCount(0);
   }
 });

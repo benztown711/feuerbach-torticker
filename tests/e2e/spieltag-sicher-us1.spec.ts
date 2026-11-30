@@ -82,7 +82,7 @@ test('012 US1-S3 leere oder gesperrte Zwischenablage: Einfügefeld, danach Start
   expect(await liveOf(c)).toBeFalsy();
 });
 
-test('012 US1-S4 Zuschauer-Link in der Zwischenablage öffnet das Dashboard, ohne zu koppeln', async ({
+test('012 US1-S4 026 US1-S1 Zuschauer-Link in der Zwischenablage öffnet den Spieltag, ohne zu koppeln', async ({
   page,
   recorded,
   relay,
@@ -94,7 +94,7 @@ test('012 US1-S4 Zuschauer-Link in der Zwischenablage öffnet das Dashboard, ohn
   await b.goto('./');
   await setClipboard(b, links.viewer);
   await b.getByTestId('btn-start-paste').click();
-  await expect(b.getByTestId('dashboard')).toBeVisible();
+  await expect(b.getByTestId('spieltag')).toBeVisible();
   await expect(b.getByTestId('couple-dialog')).toHaveCount(0);
   expect(await liveOf(b)).toBeFalsy();
 });

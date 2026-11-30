@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { createGame } from '../../domain/game';
 import { teamShortLabel } from '../../domain/history';
 import { defaultOppColor, getColor, rememberColors } from '../../domain/jersey-colors';
+import { tickerOf, tickerWho } from '../../domain/live-parent';
 import { startPrivate } from '../../domain/live-snapshot';
+import { keepsWith, newGameRunning } from '../../domain/takeover-text';
 import { opponentName } from '../../domain/opponent';
 import { isRetired, liveTeamFor, titleOf } from '../../domain/live-spieltag';
 import { nextGameDraft, nextPlanChoice, type NextGameDraft } from '../../domain/next-game';
@@ -21,6 +23,7 @@ import type { LiveWatch, RunningGame } from '../../platform/live-watch';
 import { setSignalSound, testSignal } from '../../platform/signal';
 import { Confirm } from '../components/confirm';
 import { KitRow } from '../components/kit-row';
+import { Tagged } from '../components/tagged';
 import { useDarkTheme, usePlayers } from '../hooks';
 import { navigate } from '../router';
 
@@ -98,6 +101,8 @@ export function NewGameScreen({ plan, after }: { plan?: string; after?: string }
   const [pal, setPal] = useState<'own' | 'opp' | null>(null);
   const [busy, setBusy] = useState(false);
   const [liveOn, setLiveOn] = useState(true);
+  /** Spec 023 FR-J02: "Spiel läuft schon", bei jedem neuen Spiel aus. */
+  const [lateOn, setLateOn] = useState(false);
   /** Spec 006 US6: Live-Spieltag mithören, um ein schon übertragenes Spiel zu erkennen (nachgeladen). */
   const watch = useRef<LiveWatch | null>(null);
   /** Das Nachladen des Mithörens; null, solange das Handy nicht gekoppelt ist. */
@@ -400,7 +405,7 @@ export function NewGameScreen({ plan, after }: { plan?: string; after?: string }
         check.value,
       ),
     );
-    navigate(`/spiel/${game.id}`, true);
+    navigate(`/spiel/${game.id}${lateOn ? '/einstieg' : ''}`, true);
   };
 
   /** Spec 006 FR-L23: Spiel mit Stand, Spielzeit und Toren übernehmen. */
@@ -523,7 +528,7 @@ export function NewGameScreen({ plan, after }: { plan?: string; after?: string }
             <div class="switch-row" data-testid="new-live-row">
               <div class="switch-row__text">
                 <span class="switch-row__title" id="ng-live">
-                  Live aufs Dashboard
+                  Live im Spieltag
                 </span>
                 <p class="switch-row__help">
                   {liveOn
@@ -706,6 +711,24 @@ export function NewGameScreen({ plan, after }: { plan?: string; after?: string }
             Signalton: {signalSoundName(settings.signalSound)}, änderbar unter „Mehr“ → „Einstellungen“. Lautstärke mit
             den Tasten am Handy einstellen, solange die App offen ist.
           </p>
+          {/* Spec 023 FR-J02 */}
+          <div class="switch-row" data-testid="new-late-row">
+            <div class="switch-row__text">
+              <span class="switch-row__title" id="ng-late">
+                Spiel läuft schon
+              </span>
+              <p class="switch-row__help">Abschnitt, Restzeit und Spielstand gleich danach einstellen.</p>
+            </div>
+            <button
+              type="button"
+              class="switch"
+              role="switch"
+              aria-checked={lateOn}
+              aria-labelledby="ng-late"
+              data-testid="new-late-switch"
+              onClick={() => setLateOn(!lateOn)}
+            />
+          </div>
         </section>
 
         <section class="field card" aria-label="Aufgebot" data-testid="card-squad">
@@ -801,16 +824,17 @@ export function NewGameScreen({ plan, after }: { plan?: string; after?: string }
               {teamShortLabel(team.name)} läuft schon live
             </h2>
             <p class="sheet__text">
-              Das Spiel der {teamShortLabel(team.name)} überträgt bereits ein anderes Handy:{' '}
+              <Tagged parts={newGameRunning(tickerWho(tickerOf(running.entry.snap)), teamShortLabel(team.name))} />
               <strong data-testid="takeover-summary">{running.summary}</strong>.
             </p>
             <p class="sheet__text sheet__text--muted">
-              Beim Übernehmen kommen Gegner, Spielzeit und Tore mit; Karten, Wechsel und Lesezeichen bleiben auf dem
-              anderen Handy. Danach sendet nur noch dieses Handy.
+              Beim Übernehmen kommen Gegner, Spielzeit und Tore mit; Karten, Wechsel und Lesezeichen bleiben{' '}
+              <Tagged parts={keepsWith(tickerWho(tickerOf(running.entry.snap)))} />. Danach sendet nur noch dieses
+              Handy.
             </p>
             <button
               type="button"
-              class="btn btn--primary"
+              class="btn btn--primary btn--tall"
               data-testid="takeover-yes"
               disabled={busy}
               onClick={() => void takeover(running)}
@@ -819,7 +843,7 @@ export function NewGameScreen({ plan, after }: { plan?: string; after?: string }
             </button>
             <button
               type="button"
-              class="btn btn--secondary"
+              class="btn btn--secondary btn--tall"
               data-testid="takeover-private"
               disabled={busy}
               onClick={() => {
@@ -829,7 +853,12 @@ export function NewGameScreen({ plan, after }: { plan?: string; after?: string }
             >
               Nur hier erfassen (nicht live)
             </button>
-            <button type="button" class="btn btn--quiet" data-testid="takeover-cancel" onClick={() => setRunning(null)}>
+            <button
+              type="button"
+              class="btn btn--quiet btn--tall"
+              data-testid="takeover-cancel"
+              onClick={() => setRunning(null)}
+            >
               Abbrechen
             </button>
           </div>

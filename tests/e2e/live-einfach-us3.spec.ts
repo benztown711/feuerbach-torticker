@@ -17,7 +17,7 @@ import {
 import type { FakeRelay } from './relay';
 
 /**
- * Spec 020 US3: Tor merken bei offener Seite (Tab-Titel, Ansage, Vibration, "Ton bei Toren"). Die Stände kommen wie
+ * Spec 020 US3: Tor merken bei offener Seite (Tab-Titel, Ansage, Vibration, Ton; seit Spec 026 US6 der Knopf "Ton"). Die Stände kommen wie
  * von einem Trainer-Handy über den Relay-Nachbau; die Zuschauer-Uhr läuft mit der Serveruhr (live-helpers).
  */
 
@@ -49,7 +49,7 @@ async function open(
   onMatchday(relay);
   await sendAs(relay, links.trainer, e1WithGoals());
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('2:1');
+  await expect(v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-stand')).toHaveText('2:1');
   let seq = 0;
   const goal: Ctx['goal'] = async (n, tweak) => {
     const elapsed = relay.nowMs() - T;
@@ -70,7 +70,7 @@ const visibility = (v: Page, state: 'hidden' | 'visible'): Promise<void> =>
   }, state);
 
 const announce = (v: Page) => v.getByTestId('dash-goal-announce');
-const sound = (v: Page) => v.getByRole('switch', { name: 'Ton bei Toren' });
+const sound = (v: Page) => v.getByRole('switch', { name: 'Ton', exact: true });
 
 test('020 US3-S1 Tor von E1: Tab-Titel "Tor! Feuerbach E1 3:1"', async ({ page, recorded, relay, newDevice }) => {
   const { v, goal } = await open(page, recorded, relay, newDevice);
@@ -187,7 +187,7 @@ test('020 US3-S4 Vibration einmal kurz (200 ms); ohne Vibration (iPhone) kein Fe
   expect((await rec()).vibrations).toBe(0);
 });
 
-test('020 US3-S5 Schalter "Ton bei Toren": aus, Probe beim Einschalten, Ton bei jedem Tor, aus nach Ausschalten', async ({
+test('020 US3-S5 026 US6-S2 US6-S3 US6-S4 Knopf "Ton": aus, Probe beim Einschalten, Ton bei jedem Tor, aus nach Ausschalten', async ({
   page,
   recorded,
   relay,
@@ -216,7 +216,7 @@ test('020 US3-S5 Schalter "Ton bei Toren": aus, Probe beim Einschalten, Ton bei 
   expect((await rec()).sounds).toBe(2);
 });
 
-test('020 US3-S6 Schalter bleibt nach Neuladen an; "Ton aus · tippen" bis zur nächsten Berührung', async ({
+test('020 US3-S6 026 US6-S5 US6-S6 Ton bleibt nach Neuladen gemerkt; der Knopf zeigt "Ton aus" bis zur nächsten Berührung', async ({
   page,
   recorded,
   relay,
@@ -224,25 +224,24 @@ test('020 US3-S6 Schalter bleibt nach Neuladen an; "Ton aus · tippen" bis zur n
 }) => {
   const { v, goal, rec } = await open(page, recorded, relay, newDevice);
   await sound(v).click();
-  await expect(sound(v)).toHaveAttribute('aria-checked', 'true');
-  await expect(v.getByTestId('dash-sound-locked')).toHaveCount(0);
+  await expect(sound(v)).toHaveText('Ton an');
 
   await v.reload();
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('2:1');
-  await expect(sound(v)).toHaveAttribute('aria-checked', 'true');
-  await expect(v.getByTestId('dash-sound-locked')).toHaveText('Ton aus · tippen');
+  await expect(v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-stand')).toHaveText('2:1');
+  // gesperrt: ehrlich "Ton aus", die gemerkte Wahl bleibt
+  await expect(sound(v)).toHaveText('Ton aus');
   // jede Berührung der Seite schaltet den Ton frei
-  await v.getByTestId('dash-title').click();
-  await expect(v.getByTestId('dash-sound-locked')).toHaveCount(0);
+  await v.getByTestId('spieltag-kopf').getByRole('heading').click();
+  await expect(sound(v)).toHaveText('Ton an');
   await goal(1);
   await expect.poll(async () => (await rec()).sounds).toBe(1);
 
   // iOS sperrt nach der Rückkehr aus dem Hintergrund wieder
   await visibility(v, 'hidden');
   await visibility(v, 'visible');
-  await expect(v.getByTestId('dash-sound-locked')).toBeVisible();
-  await v.getByTestId('dash-title').click();
-  await expect(v.getByTestId('dash-sound-locked')).toHaveCount(0);
+  await expect(sound(v)).toHaveText('Ton aus');
+  await v.getByTestId('spieltag-kopf').getByRole('heading').click();
+  await expect(sound(v)).toHaveText('Ton an');
 });
 
 test('020 US3-S7 FR-E21 erstes Laden und nachgeholte ältere Meldungen: kein Titel, keine Ansage, kein Vibrieren, kein Ton', async ({
@@ -256,8 +255,8 @@ test('020 US3-S7 FR-E21 erstes Laden und nachgeholte ältere Meldungen: kein Tit
   await expect(sound(v)).toHaveAttribute('aria-checked', 'true');
   // Neu laden: die Spiele haben schon Tore
   await v.reload();
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('2:1');
-  await v.getByTestId('dash-title').click();
+  await expect(v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-stand')).toHaveText('2:1');
+  await v.getByTestId('spieltag-kopf').getByRole('heading').click();
   await v.clock.runFor(2 * SEC);
   expect(await v.title()).toBe(APP_TITLE);
   await expect(announce(v)).toHaveText('');
@@ -265,12 +264,12 @@ test('020 US3-S7 FR-E21 erstes Laden und nachgeholte ältere Meldungen: kein Tit
 
   // Verbindung weg, Tor fällt, Verbindung nach zwei Minuten zurück: Meldung ist älter als 1 Minute
   relay.fail = true;
-  await expect(v.getByTestId('dash-status')).toHaveAttribute('data-state', 'offline');
+  await expect(v.getByTestId('spieltag-status')).toHaveAttribute('data-state', 'offline');
   await goal(1);
   await later(v, relay, 2 * MIN);
   relay.fail = false;
   await v.clock.runFor(5 * SEC);
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('3:1');
+  await expect(v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-stand')).toHaveText('3:1');
   await v.clock.runFor(2 * SEC);
   expect(await v.title()).toBe(APP_TITLE);
   await expect(announce(v)).toHaveText('');
@@ -295,18 +294,20 @@ test('020 US3-S8 Korrektur und Entfernen eines Tores: kein Hinweis, der Stand ä
   await goal(1, (s) => {
     s.goals[s.goals.length - 1] = { ...s.goals[s.goals.length - 1]!, who: 'Leo' };
   });
-  await v.getByTestId('dash-toggle-E1').click();
-  await expect(v.getByTestId('dash-goal').first()).toContainText('Leo');
+  // 026 US2-S2: Torverlauf auf der Spielseite "Alle Tore"
+  await v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('alle-tore').click();
+  await expect(v.getByTestId('tor').first()).toContainText('Leo');
+  await v.getByTestId('spielseite-zurueck').click();
   // Tor entfernt: nur noch 2:1
   await goal(0);
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('2:1');
+  await expect(v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-stand')).toHaveText('2:1');
   await v.clock.runFor(2 * SEC);
   expect(await v.title()).toBe(APP_TITLE);
   await expect(announce(v)).toHaveText('');
   expect(await rec()).toEqual(before);
 });
 
-test('020 US3-S9 FR-E27 Dashboard in der App: Titel und Ansage, aber weder Vibration noch Ton noch Schalter', async ({
+test('020 US3-S9 026 US6-S9 FR-E27 Dashboard in der App: Titel und Ansage, aber weder Vibration noch Ton noch Schalter', async ({
   page,
   recorded,
   relay,
@@ -320,7 +321,8 @@ test('020 US3-S9 FR-E27 Dashboard in der App: Titel und Ansage, aber weder Vibra
   await page.goto('./#/live-spieltag/dashboard');
   await expect(page.getByTestId('dash-score-E1')).toHaveText('2:1');
   await expect(page.getByTestId('dash-sound')).toHaveCount(0);
-  await expect(page.getByRole('switch', { name: 'Ton bei Toren' })).toHaveCount(0);
+  await expect(page.getByTestId('ton')).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: 'Ton' })).toHaveCount(0);
 
   await sendAs(relay, links.trainer, e1WithGoals(extra(1), T + 5000));
   await expect.poll(() => page.title()).toBe('Tor! Feuerbach E1 3:1');
@@ -342,8 +344,8 @@ test('020 US3-S10 FR-E21 Tor kurz vor dem Öffnen (gemerkter Stand älter): kein
   await goal(1);
   // Wieder öffnen: zuerst der gemerkte Stand 2:1, dann vom Dienst das 3:1 (Meldung jünger als 1 Minute)
   await v.goto(asPath(links.viewer));
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('3:1');
-  await v.getByTestId('dash-title').click();
+  await expect(v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-stand')).toHaveText('3:1');
+  await v.getByTestId('spieltag-kopf').getByRole('heading').click();
   await v.clock.runFor(2 * SEC);
   expect(await v.title()).toBe(APP_TITLE);
   await expect(announce(v)).toHaveText('');
@@ -356,8 +358,8 @@ test('020 US3-S10 FR-E21 Tor kurz vor dem Öffnen (gemerkter Stand älter): kein
 
 test('020 US3-S11 FR-E23 Ansage auch bei offener Eltern-Hilfe', async ({ page, recorded, relay, newDevice }) => {
   const { v, goal } = await open(page, recorded, relay, newDevice);
-  await v.getByTestId('viewer-nav-help').click();
-  await expect(v.getByTestId('dashboard')).toBeHidden();
+  await v.getByTestId('kopf-hilfe').click();
+  await expect(v.getByTestId('spieltag')).toBeHidden();
   await goal(1);
   await expect.poll(() => v.title()).toBe('Tor! Feuerbach E1 3:1');
   await expect(announce(v)).toHaveText('Tor für Feuerbach E1, 3 zu 1, Tom');
@@ -365,7 +367,7 @@ test('020 US3-S11 FR-E23 Ansage auch bei offener Eltern-Hilfe', async ({ page, r
   expect(await announce(v).evaluate((el) => el.closest('[hidden], [aria-hidden="true"]') === null)).toBe(true);
 });
 
-test('020 US3-S12 FR-E26 "Ton aus · tippen" verschwindet sofort nach dem Freischalten', async ({
+test('020 US3-S12 026 US6-S6 FR-E26 "Ton aus" wird sofort "Ton an" nach dem Freischalten', async ({
   page,
   recorded,
   relay,
@@ -374,43 +376,32 @@ test('020 US3-S12 FR-E26 "Ton aus · tippen" verschwindet sofort nach dem Freisc
   const { v } = await open(page, recorded, relay, newDevice);
   await sound(v).click();
   await v.reload();
-  await expect(v.getByTestId('dash-sound-locked')).toHaveText('Ton aus · tippen');
+  await expect(sound(v)).toHaveText('Ton aus');
   // Uhr anhalten: kein Sekundentakt, der die Seite ohnehin neu zeichnet
   await v.clock.pauseAt(await v.evaluate(() => Date.now() + 1000));
-  await v.getByTestId('dash-title').click();
-  await expect(v.getByTestId('dash-sound-locked')).toHaveCount(0);
+  await v.getByTestId('spieltag-kopf').getByRole('heading').click();
+  await expect(sound(v)).toHaveText('Ton an');
   await expect(sound(v)).toHaveAttribute('aria-checked', 'true');
 });
 
-test('020 US3-S13 FR-E26 Schalter bleibt an nach Tipp im gesperrten Zustand; "Ton aus · tippen" ist ein Knopf', async ({
+test('020 US3-S13 026 US6-S6 FR-E26 Tipp auf den Knopf im gesperrten Zustand: freischalten mit Probeton, "Ton an", nicht aus', async ({
   page,
   recorded,
   relay,
   newDevice,
 }) => {
   const { v, goal, rec } = await open(page, recorded, relay, newDevice);
-  const locked = v.getByTestId('dash-sound-locked');
   await sound(v).click();
   await expect(sound(v)).toHaveAttribute('aria-checked', 'true');
+  expect((await rec()).sounds).toBe(1);
 
-  // Tipp auf den Schalter (Berührung wie am Handy): nur freischalten, der Schalter bleibt an, keine Probe
+  // Tipp auf den Knopf (Berührung wie am Handy): freischalten, Probeton, der Knopf bleibt an
   await v.reload();
-  await expect(locked).toHaveText('Ton aus · tippen');
+  await expect(sound(v)).toHaveText('Ton aus');
   await sound(v).tap();
-  await expect(locked).toHaveCount(0);
+  await expect(sound(v)).toHaveText('Ton an');
   await expect(sound(v)).toHaveAttribute('aria-checked', 'true');
-  expect((await rec()).sounds).toBe(0);
+  expect((await rec()).sounds).toBe(1);
   await goal(1);
-  await expect.poll(async () => (await rec()).sounds).toBe(1);
-
-  // "Ton aus · tippen" ist ein eigener Knopf, mindestens 44 pt hoch, und schaltet ebenso frei
-  await v.reload();
-  const hint = v.getByRole('button', { name: 'Ton aus · tippen' });
-  await expect(hint).toBeVisible();
-  expect((await hint.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await hint.tap();
-  await expect(locked).toHaveCount(0);
-  await expect(sound(v)).toHaveAttribute('aria-checked', 'true');
-  await goal(2);
-  await expect.poll(async () => (await rec()).sounds).toBe(1);
+  await expect.poll(async () => (await rec()).sounds).toBe(2);
 });

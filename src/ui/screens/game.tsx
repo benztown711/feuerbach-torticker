@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   canAct,
   clockOf,
@@ -27,19 +27,24 @@ import {
 } from '../../domain/events';
 import { addGoal, homeAway, score, undoGoal } from '../../domain/goals';
 import {
-  canAddLateGoal,
-  canUndoWhistle,
-  clockShiftRange,
-  shiftClock,
-  undoWhistle,
-  whistleKind,
-} from '../../domain/corrections';
-import { formatMinute, minuteFor } from '../../domain/minute';
+  LOCAL_ACTION,
+  LOCAL_BAND,
+  LOCAL_TAG,
+  goalFlash,
+  localView,
+  tickerKey,
+  type TickerInput,
+} from '../../domain/ticker-status';
+import { handedOverHint } from '../../domain/takeover-text';
+import { canAddLateGoal, canUndoWhistle, restRange, undoWhistle, whistleKind } from '../../domain/corrections';
+import { formatMinute } from '../../domain/minute';
 import { formatTime } from '../../domain/format';
 import { activePlayers, otherPlayers, squadPlayers, visiblePlayers } from '../../domain/roster';
 import { shortTeamName } from '../../domain/team-name';
 import { anyEventFeature } from '../../domain/settings';
-import type { CardColor, EventPerson, Game, Settings, Side } from '../../domain/types';
+import type { CardColor, EventPerson, Game, Player, Settings, Side } from '../../domain/types';
+import { kaderAsText, kitOf, parentAllowed, tickerSpieltag, tickerWho, type Ticker } from '../../domain/live-parent';
+import { viewerPlayers } from '../../domain/viewer-squad';
 import { buildShareText, markShared, needsReshare } from '../../domain/share-text';
 import { getGame, getSettings, putGame } from '../../platform/db';
 import {
@@ -58,16 +63,23 @@ import { shareText } from '../../platform/share';
 import { audioReady, playSignal, setKeepAlive, unlockAudio } from '../../platform/signal';
 import { keepAwake } from '../../platform/wake-lock';
 import { ClockDisplay } from '../components/clock-display';
+import type { LateDraft } from '../components/late-start-sheet';
+
+/** Unterscheiden sich zwei Stände nur in den gemerkten Signalen (FR-007)? */
+const onlySignals = (a: Game, b: Game): boolean =>
+  JSON.stringify({ ...a, signalledThresholds: [] }) === JSON.stringify({ ...b, signalledThresholds: [] });
+
+/** Spec 023 FR-J01: nur vor dem ersten Anpfiff (wie `canJoin`, ohne das nachgeladene Modul). */
+const notStarted = (game: Game): boolean => game.clockEvents.length === 0;
 import { Confirm } from '../components/confirm';
 import { GoalButton } from '../components/goal-button';
 import { applyKits, KitsSheet } from '../components/kits-sheet';
 import { addGoalStep, PICKER_MS, type EditStep } from '../components/goal-steps';
-import { useGoalEditor } from '../components/goal-editor-load';
+import { loadGoalEditor, useGoalEditor } from '../components/goal-editor-load';
 import { BookmarkIcon, CardGlyph, CardIcon, SubIcon } from '../components/event-icons';
 import { GoalList } from '../components/goal-list';
+import { Tagged } from '../components/tagged';
 import { LiveOthers } from '../components/live-others';
-import { LivePill, useLiveStatus } from '../components/live-pill';
-import { ShootoutView } from '../components/shootout';
 import { MessageBand, type BandAction, type BandHint } from '../components/message-band';
 import { useReshareTimer } from '../components/reshare-bar';
 import { Scoreboard } from '../components/scoreboard';
@@ -77,13 +89,35 @@ import { navigate } from '../router';
 import { teamShortLabel } from '../../domain/history';
 import { messageSlot, type SlotHint, type SlotMessage } from '../../domain/message-slot';
 import { setLive } from '../../domain/live-snapshot';
-import { liveTeamFor, sendingTeamFor } from '../../domain/live-spieltag';
+import { configOf, liveTeamFor, sendingTeamFor } from '../../domain/live-spieltag';
+import { normalizeName } from '../../domain/validation';
 import { onLiveSettings } from '../../platform/live-events';
+import { liveSender, senderProgress } from '../../platform/live-sender';
 import type { GameWatch } from '../../platform/live-watch';
+import { isOnline, onNetChange } from '../../platform/net';
 
 const base = import.meta.env.BASE_URL;
 
 type ShareSheetModule = typeof import('../components/share-sheet');
+type TickerUiModule = typeof import('../components/ticker-ui');
+type ShootoutModule = typeof import('../components/shootout');
+
+/**
+ * Spec 025 R-13: Elfmeterschießen nachladen. Der erste Versuch ist der normale Import (Precache, offline). Ein
+ * fehlgeschlagener Import bleibt in WebKit unter seiner Adresse gemerkt (auch über Neuladen); jeder weitere Versuch
+ * lädt den gebauten Teil darum unter neuer Adresse (`?r=<n>`). Die Adresse steht in `chunk-map.json` (Build).
+ */
+async function loadShootout(attempt: number): Promise<ShootoutModule> {
+  if (attempt === 0) return import('../components/shootout');
+  try {
+    const res = await fetch(`${base}chunk-map.json`, { cache: 'no-store' });
+    const file = ((await res.json()) as { shootout?: string }).shootout;
+    if (file) return (await import(/* @vite-ignore */ `${base}${file}?r=${attempt}`)) as ShootoutModule;
+  } catch {
+    // ohne Liste (Entwicklung) bzw. ohne Netz: wie beim ersten Versuch
+  }
+  return import('../components/shootout');
+}
 const UNDO_MS = 10_000;
 const FLASH_MS = 3_000;
 const HINT_MS = 1_500;
@@ -115,7 +149,9 @@ type CardDraft = {
 type SubDraft = { id: string | null; at: number; out: string | null; inn: string | null; others: boolean };
 const CARDS: CardColor[] = ['gelb', 'gelbrot', 'rot', 'zeit'];
 
-export function GameScreen({ id }: { id: string }) {
+export function GameScreen({ id, join = false, parent }: { id: string; join?: boolean; parent?: string }) {
+  /** Spec 024 R-E6: Eltern-Fassung (Zuschauer-Link), Rückweg zum Dashboard. */
+  const parentPath = parent ? `/live/${parent}` : null;
   const now = useNow(250);
   const dark = useDarkTheme();
   const [game, setGame] = useState<Game | null | undefined>(undefined);
@@ -126,7 +162,9 @@ export function GameScreen({ id }: { id: string }) {
   const [undo, setUndo] = useState<{ goalId: string; until: number } | null>(null);
   const [flashUntil, setFlashUntil] = useState(0);
   const [hintUntil, setHintUntil] = useState(0);
-  const [players] = usePlayers();
+  const [ownPlayers] = usePlayers();
+  /** Spec 024 R-E5: Kader aus der Kopie (Eltern), für das Speichern als Freitext. */
+  const parentPlayers = useRef<Player[]>([]);
   const [shareMsg, setShareMsg] = useState('');
   /** Spec 019 FR-A04: Der Teilen-Hinweis ist ein kurzer Hinweis und verschwindet nach SHARE_MSG_MS. */
   const [shareUntil, setShareUntil] = useState(0);
@@ -147,8 +185,20 @@ export function GameScreen({ id }: { id: string }) {
   const [extraOpen, setExtraOpen] = useState(false);
   const [extraMin, setExtraMin] = useState(10);
   const [firstAsk, setFirstAsk] = useState(false);
-  // Spec 012: Uhr korrigieren.
-  const [clockFix, setClockFix] = useState<number | null>(null);
+  // Spec 012, Spec 023 FR-J20: Uhr korrigieren mit Restzeit (gewählt und beim Öffnen gerundet).
+  const [clockFix, setClockFix] = useState<{ rest: number; start: number } | null>(null);
+  /** Spec 023: Blatt "Spiel läuft schon", Blatt "Trikots" daraus (FR-J06) und "Rückgängig" nach dem Einstieg. */
+  const [late, setLate] = useState<LateDraft | null>(null);
+  const [lateKits, setLateKits] = useState(false);
+  const [entryUndo, setEntryUndo] = useState<{ before: Game; text: string; until: number } | null>(null);
+  /** Blatt "Spiel läuft schon" liegt im nachgeladenen Teil der Tor-Blätter (Bundle-Budget, Spec 021 R-W3). */
+  const openLate = (): void =>
+    void loadGoalEditor()
+      .then((m) => {
+        const g = gameRef.current;
+        if (g && notStarted(g)) setLate(m.lateDraft(g));
+      })
+      .catch(() => undefined);
   /** Spec 017 FR-C10: Blatt "Trikots". */
   const [kitsOpen, setKitsOpen] = useState(false);
   /** Spec 017 FR-C21: Zeitpunkt der Korrektur, die "Korrigiert. Ergebnis neu teilen?" auslöst (0 = keine). */
@@ -162,29 +212,67 @@ export function GameScreen({ id }: { id: string }) {
   const [quickSheet, setQuickSheet] = useState(false);
   const [shareSheet, setShareSheet] = useState(false);
   useEffect(() => void import('../components/share-sheet').then(setQuick, () => undefined), []);
+  /** Spec 025 R-09: Band und Kennzeichnung für lokale Spiele, beim Öffnen vorab nachgeladen (liegt im Precache). */
+  const [tickerUi, setTickerUi] = useState<TickerUiModule | null>(null);
+  useEffect(() => void import('../components/ticker-ui').then(setTickerUi, () => undefined), []);
+  /** Spec 025 US5: Blatt "Eltern-Link einfügen" (im nachgeladenen Teil `ticker-ui`). */
+  const [linkSheet, setLinkSheet] = useState(false);
+  /** Spec 025 R-09: Elfmeterschießen nachgeladen (Bundle-Budget), beim Öffnen vorab; im Precache, also offline da. */
+  const [shootoutUi, setShootoutUi] = useState<ShootoutModule | null>(null);
+  const shootoutWanted = !!game?.shootout && !game.shootout.done;
+  const [shootoutTry, setShootoutTry] = useState(0);
+  useEffect(() => {
+    if (shootoutUi) return;
+    let alive = true;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    loadShootout(shootoutTry).then(
+      (m) => alive && setShootoutUi(m),
+      // Fehlt der Teil (z. B. kurz kein Netz ohne Precache), im Elfmeterschießen weiter versuchen.
+      () => {
+        if (alive && shootoutWanted) retry = setTimeout(() => setShootoutTry((n) => n + 1), 2_000);
+      },
+    );
+    return () => {
+      alive = false;
+      clearTimeout(retry);
+    };
+  }, [shootoutWanted, shootoutTry]);
   /** Spec 021 R-W3: Tor-Blätter und Auswahl nachgeladen, beim Öffnen vorgeladen, bei Fehler beim nächsten Schritt neu. */
   const editor = useGoalEditor(edit);
 
+  // Spec 024: Eltern erfassen ohne Vorlagen und Wechsel (dafür bräuchte es Kader-Kennungen auf dem Handy).
+  const adjust = (s: Settings): Settings =>
+    parentPath ? { ...s, features: { ...s.features, assists: false, subs: false } } : s;
   useEffect(() => {
-    void getSettings().then(setSettings);
+    void getSettings().then((s) => setSettings(adjust(s)));
   }, []);
   // Spec 006 US5: Änderungen am Live-Spieltag (z. B. von einem anderen Trainer-Handy übernommen) übernehmen.
-  useEffect(() => onLiveSettings(setSettings), []);
+  useEffect(() => onLiveSettings((s) => setSettings(adjust(s))), []);
 
   useEffect(() => {
     void getGame(id).then((g) => {
       gameRef.current = g ?? null;
       setGame(g ?? null);
+      // Spec 023 FR-J02, R-J6: aus "Neues Spiel" mit "Spiel läuft schon" gleich das Blatt öffnen.
+      if (join) {
+        openLate();
+        navigate(parentPath ? `${parentPath}/spiel/${id}` : `/spiel/${id}`, true);
+      }
     });
   }, [id]);
 
   /** FR-010: jede Änderung sofort speichern; erfüllt sich, wenn gespeichert ist. */
-  const save = (g: Game): Promise<void> => {
+  const save = (raw: Game): Promise<void> => {
+    // Spec 024 R-E5: Kinder aus der Kader-Kopie als Freitext (nichts gelangt in den Kader des Eltern-Handys).
+    const g = parentPath ? kaderAsText(raw, parentPlayers.current) : raw;
     const before = gameRef.current;
     gameRef.current = g;
     setGame(g);
     // Spec 017 FR-C21: Korrektur an einem schon geteilten Ergebnis.
     if (before && needsReshare(before, g, players ?? [])) setReshareAt(Date.now());
+    // Spec 023 FR-J05: "Rückgängig" gilt nur für den Einstieg selbst; jede weitere Erfassung (außer gemerkten
+    // Signalen) beendet es, damit es nichts danach Erfasstes mitnimmt.
+    if (before && !onlySignals(before, g)) setEntryUndo(null);
     return putGame(g);
   };
   const update = (g: Game): void => void save(g);
@@ -197,21 +285,36 @@ export function GameScreen({ id }: { id: string }) {
     if (g) await save(live(g));
   };
 
-  // Spec 006 FR-L09: Menüeintrag nur, wenn dieses Gerät für die Mannschaft sendet (reagiert auf Start des Senders).
-  const liveStatus = useLiveStatus(game);
-
   const clock = game ? clockOf(game, now) : null;
   const status = clock?.status;
 
   // Spec 006 US4 und FR-L24: eine Verbindung (nachgeladen), solange der Spielbildschirm eines nicht beendeten
   // Spiels offen und das Handy gekoppelt ist: Zeile mit den anderen Spielen und Übernahme durch ein anderes Handy.
   const [handedUntil, setHandedUntil] = useState(0);
+  /** Spec 024 FR-E12: wer übernommen hat ("Anna tickert jetzt E2."). */
+  const [handedBy, setHandedBy] = useState<Ticker | null>(null);
   const [watch, setWatch] = useState<GameWatch | null>(null);
-  const live = settings?.live ?? null;
+  // Spec 024 R-E3: Eltern-Handy sendet mit dem Live-Spieltag aus dem Eltern-Paket. Spec 025 (T031): auch ohne
+  // Eltern-Route, denn der Sender sendet jedes Spiel dieser Mannschaft (die Anzeige folgt der Wirklichkeit).
+  const tickerLive = useMemo(() => {
+    const t = settings && !settings.live ? settings.liveTicker : undefined;
+    const kit = t ? kitOf(t.kit) : null;
+    return t && kit ? tickerSpieltag(t, kit) : null;
+  }, [settings?.liveTicker, settings?.live]);
+  const live = settings?.live ?? tickerLive;
   const liveKey = game && live ? (sendingTeamFor(game, live)?.key ?? null) : null;
   const liveKeyRef = useRef(liveKey);
   liveKeyRef.current = liveKey;
-  const watching = !!live && !!game && (status !== 'finished' || (!!game.shootout && !game.shootout.done));
+  // Spec 025 F15, R-03: nach dem Schlusspfiff weiter lauschen, bis der Endstand "sichtbar" bzw. "verworfen" ist.
+  const [endSettled, setEndSettled] = useState<{ key: string; config: TickerInput['config']; echoAt: number | null }>();
+  const shootoutOpen = !!game?.shootout && !game.shootout.done;
+  const progress = game ? senderProgress(game.id) : { pending: null, ack: null };
+  // Nur, solange es etwas zu bestätigen gibt: ein altes beendetes Spiel öffnet keine Verbindung (Review #113).
+  const toConfirm = progress.pending !== null || progress.ack !== null;
+  const watching =
+    !!live &&
+    !!game &&
+    (status !== 'finished' || shootoutOpen || (liveKey !== null && toConfirm && endSettled === undefined));
   useEffect(() => {
     if (!live || !watching) return;
     let w: GameWatch | null = null;
@@ -222,9 +325,10 @@ export function GameScreen({ id }: { id: string }) {
         w = m.watchGame(live, {
           team: () => liveKeyRef.current,
           current: () => gameRef.current,
-          onTakenOver: () => {
+          onTakenOver: (by) => {
             const g = gameRef.current;
             if (g) update(m.handOver(g));
+            setHandedBy(by);
             setHandedUntil(Date.now() + 10_000);
           },
         });
@@ -240,7 +344,106 @@ export function GameScreen({ id }: { id: string }) {
   }, [id, live?.topic, watching]);
   // FR-L24 auch prüfen, wenn dieses Handy (wieder) für die Mannschaft sendet, ohne dass eine Meldung kommt.
   useEffect(() => watch?.check(), [watch, liveKey]);
+  // Spec 024 FR-E16: Eltern wählen Torschützen aus der Kader-Kopie ihrer Mannschaft.
+  const players = parentPath ? viewerPlayers(watch?.board().squads ?? [], liveKey ?? '') : ownPlayers;
+  if (parentPath) parentPlayers.current = players ?? [];
   const ownKey = game && live ? (liveTeamFor(game.ownTeam, live)?.key ?? null) : null;
+
+  /* Spec 025 US2 bis US4: Ticker-Status aus Sender-Fortschritt, eigenem Echo, Konfiguration und Netz. */
+  const [online, setOnline] = useState(isOnline);
+  useEffect(() => onNetChange(setOnline), []);
+  // Design-Check PR #113: Höhe eines Bands über den Tor-Flächen, damit die Torliste darunter frei scrollt.
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = mainRef.current;
+    const b = el?.querySelector<HTMLElement>('.goal-zone > .band');
+    el?.style.setProperty('--band-h', b ? `${b.offsetHeight}px` : '0px');
+  });
+  const device: TickerInput['device'] = settings?.live ? 'trainer' : tickerLive ? 'parent' : 'none';
+  const remembered = useMemo(
+    () => (settings?.liveTicker ? configOf(settings.liveTicker.config) : null),
+    [settings?.liveTicker],
+  );
+  const loaded = watch?.loaded() ?? false;
+  const boardConfig = loaded ? (watch?.board().config ?? null) : null;
+  // Eltern: Mannschaft über den Namen in der Konfiguration (auch ausgeschaltete, research.md R-01).
+  const parentTeam =
+    device === 'parent' && game
+      ? ((boardConfig ?? remembered)?.m?.find(([, name]) => normalizeName(name) === normalizeName(game.ownTeam))?.[0] ??
+        null)
+      : null;
+  const team = device === 'parent' ? parentTeam : ownKey;
+  const config: TickerInput['config'] = !loaded
+    ? 'unknown'
+    : device === 'parent' && parentTeam !== null && !parentAllowed(boardConfig, parentTeam)
+      ? 'off'
+      : 'allowed';
+  const currentKey = useMemo(() => (game ? tickerKey(game, team ?? '') : ''), [game, team]);
+  // Sendet der Sender eine Änderung (noch) nicht, zählt die Zeit ab hier: nach 30 s Rang 4 statt endlos Rang 5.
+  const unsentRef = useRef<{ key: string; since: number } | null>(null);
+  const ended = status === 'finished' && !shootoutOpen;
+  if (ended || progress.pending !== null || progress.ack?.key === currentKey || team === null) unsentRef.current = null;
+  else if (unsentRef.current?.key !== currentKey) unsentRef.current = { key: currentKey, since: now };
+  const pending = progress.pending ?? unsentRef.current;
+  const echoAt = game && team ? (watch?.entry(game.id, team)?.snap.sentAt ?? null) : null;
+  // Nach dem Schlusspfiff endet die Verbindung, sobald der Endstand feststeht; die Anzeige bleibt dabei stehen.
+  const frozen = endSettled?.key === currentKey ? endSettled : undefined;
+  // Das Statusmodell kommt mit dem nachgeladenen Teil; bis dahin gilt nur "lokal oder nicht" (Band nie still).
+  const view =
+    game && settings && !tickerUi
+      ? localView(game, liveKey !== null, team ?? '')
+      : game && settings && tickerUi
+        ? tickerUi.tickerView({
+            game,
+            device,
+            sending: liveKey !== null,
+            team,
+            handedOver: !!game.liveHandedOver && game.live === false,
+            handedBy,
+            config: frozen?.config ?? config,
+            rememberedOff: device === 'parent' && parentTeam !== null && !parentAllowed(remembered, parentTeam),
+            online,
+            pending,
+            ack: progress.ack,
+            echoAt: frozen ? frozen.echoAt : echoAt,
+            currentKey,
+            tickerName: (device === 'trainer' ? settings.trainerName : settings.tickerName) ?? '',
+            now,
+          })
+        : null;
+  const finishedNow = status === 'finished' && !shootoutOpen;
+  useEffect(() => {
+    // Endstand sichtbar bzw. verworfen, oder es gibt nichts mehr zu bestätigen: Verbindung beenden.
+    if (finishedNow && view && (view.settled || view.kind !== 'status') && !frozen)
+      setEndSettled({ key: currentKey, config, echoAt });
+    else if (endSettled && endSettled.key !== currentKey) setEndSettled(undefined);
+  }, [finishedNow, view?.settled, view?.kind, currentKey]);
+  // F4: erstes Echo des bestätigten Stands merken ("eben bestätigt", gesehene Tore).
+  const seenAt = progress.ack?.seenAt;
+  useEffect(() => {
+    if (view?.seen && game && seenAt === null) liveSender()?.seen(game.id, Date.now());
+  }, [view?.seen, seenAt, progress.ack?.key]);
+  // Spec 025 R-06: "Eltern dürfen tickern" aus (Konfiguration bekannt): nicht weiter senden, ohne Grabstein.
+  const offSigned = config === 'off' && device === 'parent' ? (watch?.board().signedConfig ?? null) : null;
+  useEffect(() => {
+    if (!offSigned) return;
+    void import('../../platform/parent-ticker')
+      .then((m) => m.adoptTickerConfig(offSigned))
+      .then((changed) => (changed ? getSettings().then((s) => setSettings(adjust(s))) : undefined))
+      .catch(() => undefined);
+  }, [offSigned?.s]);
+  /** FR-F30: "Zum Spieltag" öffnet die Eltern-Ansicht (das Spiel bleibt auf dem Handy). */
+  const toSpieltag = (): void => {
+    const t = settings?.liveTicker;
+    if (parentPath) navigate(parentPath);
+    else if (t)
+      // Link-Bausteine nachgeladen (Bundle-Budget).
+      void import('../../domain/live-link').then((m) =>
+        navigate(
+          m.viewerLinkPath({ topic: t.topic, viewKey: t.viewKey, orgPub: t.orgPub, title: remembered?.title ?? '' }),
+        ),
+      );
+  };
 
   // FR-007: Signal bei 00:00 und jeder vollen Nachspielminute; einmal je Schwelle, auch nach Neuladen.
   const due = clock?.dueThresholds.join(',') ?? '';
@@ -277,8 +480,8 @@ export function GameScreen({ id }: { id: string }) {
     return (
       <main class="page">
         <p class="t-text">Dieses Spiel gibt es nicht mehr.</p>
-        <button type="button" class="btn btn--primary" onClick={() => navigate('/')}>
-          Zur Startseite
+        <button type="button" class="btn btn--primary" onClick={() => navigate(parentPath ?? '/')}>
+          {parentPath ? 'Zum Spieltag' : 'Zur Startseite'}
         </button>
       </main>
     );
@@ -287,6 +490,9 @@ export function GameScreen({ id }: { id: string }) {
   /** Neuester Stand für Handler: schnelle Taps hintereinander dürfen sich nicht überschreiben. */
   const cur = (): Game => gameRef.current ?? game;
   const ownShort = shortTeamName(game.ownTeam);
+  // Spec 025 FR-F01: lokal = nicht beendet und dieses Handy sendet es nicht (auch ohne Kopplung und ohne Link);
+  // erst entscheiden, wenn die Einstellungen geladen sind (sonst blitzte das Band bei gekoppelten Handys kurz auf).
+  const local = view?.kind ?? 'none';
   const s = score(game);
   const ha = homeAway(game.venue, s);
   const [homeSide, awaySide]: [Side, Side] = game.venue === 'home' ? ['own', 'opp'] : ['opp', 'own'];
@@ -338,6 +544,25 @@ export function GameScreen({ id }: { id: string }) {
     setShareMsg(text);
     setShareUntil(Date.now() + SHARE_MSG_MS);
   };
+  /** Spec 020 FR-E60: Weg "Live-Link für Eltern" (Blatt "Teilen" und Knopf im Band, Spec 025 FR-F03). */
+  const quickHost = (s: Settings) => ({
+    settings: s,
+    game: cur(),
+    onGameLive: goLive,
+    onMsg: showMsg,
+    onStart: () => setQuickSheet(true),
+  });
+  /** FR-F03: Knopf im Band, ohne Trainer-Kopplung "Eltern-Link einfügen", sonst "Live-Link für Eltern". */
+  const bandTap = (): void => {
+    // Fehlt der nachgeladene Teil (kein Precache, kein Netz), führt der Knopf zur Hilfe statt ins Leere.
+    if (!settings?.live) {
+      if (tickerUi) setLinkSheet(true);
+      else navigate('/hilfe/eltern-link-einfuegen');
+    } else if (quick) quick.quickTap(quickHost(settings));
+    else navigate('/hilfe/nur-auf-diesem-handy');
+  };
+  /** FR-L09, Spec 025 FR-F06: "Nicht live senden" bzw. "Nur auf diesem Handy lassen" gewählt. */
+  const liveOff = game.live === false || game.localOnly === true;
   const showShareResult = (r: string): void =>
     showMsg(r === 'copied' ? 'Text in die Zwischenablage kopiert.' : r === 'failed' ? 'Teilen nicht möglich.' : '');
 
@@ -445,9 +670,23 @@ export function GameScreen({ id }: { id: string }) {
       />
     );
 
-  // Spec 012 FR-S20, FR-S21: Uhr korrigieren nur bei laufender oder angehaltener Uhr und wenn es Spielraum gibt.
-  const range = goalsOpen ? clockShiftRange(game, now) : null;
-  const shiftRange = range && (range.min < 0 || range.max > 0) ? range : null;
+  // Spec 023 FR-J22: Uhr korrigieren nur bei laufender oder angehaltener Uhr und wenn es Spielraum gibt.
+  const restRng = goalsOpen ? restRange(game, now) : null;
+
+  /** Spec 023 FR-J04, FR-J05: Einstieg übernehmen; "Rückgängig" stellt das Spiel davor wieder her (ohne Trikots). */
+  const doJoin = (): void => {
+    if (!late || !editor) return;
+    const t = Date.now();
+    const before = cur();
+    const next = editor.joinGame(before, editor.lateInput(before, late), t);
+    setLate(null);
+    if (next === before) return;
+    setKeepAlive(true);
+    unlockAudio();
+    update(next);
+    setEntryUndo({ before, text: editor.lateSummary(before, late), until: t + UNDO_MS });
+  };
+  const entryUndoObj = entryUndo && now < entryUndo.until ? entryUndo : null;
 
   // Spec 003 FR-E09: Knopfzeile ab Anpfiff bis Schlusspfiff, wenn mindestens ein Schalter an ist.
   const allEvents = gameEvents(game);
@@ -516,19 +755,28 @@ export function GameScreen({ id }: { id: string }) {
     markUndo: !!markUndoObj,
     eventUndo: !!evUndoObj,
     reshare: reshareAt > 0,
+    entryUndo: !!entryUndoObj,
     handedOver: now < handedUntil,
     shareResult: !!shareMsg && now < shareUntil,
     doubleTap: now < hintUntil,
+    // Spec 025 FR-F27, FR-F30: Bänder "wartet" und "aus" (ein Tor-Meldeband hat Vorrang, US4-S2).
+    parentOff: view?.band === 'off',
   });
+  // Die Bänder gibt es nur mit dem nachgeladenen Teil (ohne ihn kennt der Bildschirm keinen Status).
+  const tickerHint: BandHint = { testId: 'ticker-band', text: '' };
   const hints: Record<SlotHint, BandHint> = {
     handedOver: {
       testId: 'live-handed-over',
-      text: `${teamShortLabel(game.ownTeam)} überträgt jetzt ein anderes Handy. Hier wird nur noch lokal erfasst.`,
+      // Spec 024 FR-E12: mit Namen, wenn der neue Stand ihn nennt.
+      // Spec 025 FR-F35 Zeile 7: Name des übernehmenden Handys, sonst "Ein anderes Handy".
+      text: <Tagged parts={handedOverHint(tickerWho(handedBy), ownKey ?? teamShortLabel(game.ownTeam))} />,
     },
     shareResult: { testId: 'share-result', text: shareMsg },
     doubleTap: { testId: 'double-tap-hint', text: 'Schon gezählt' },
+    parentOff: tickerHint,
   };
-  const bandHint = slot.hint ? hints[slot.hint] : null;
+  const tickerSlot = slot.hint === 'parentOff';
+  const bandHint = slot.hint && !(tickerSlot && tickerUi) ? hints[slot.hint] : null;
   const undoAction = (testId: string, onClick: () => void): BandAction => ({
     label: 'Rückgängig',
     testId,
@@ -541,7 +789,8 @@ export function GameScreen({ id }: { id: string }) {
       undoGoalObj
         ? {
             testId: 'undo-bar',
-            text: `Tor ${undoGoalObj.side === 'own' ? ownShort : game.opponent} ${formatMinute(undoGoalObj.minute, undoGoalObj.stoppage)} erfasst`,
+            // Spec 025 F17: "Tor <Torschütze oder Mannschaft>, <Stand>. <Satz>"; die Minute steht in der Torliste.
+            text: goalFlash(game, undoGoalObj, roster, view?.sentence ?? ''),
             actions: [undoAction('btn-undo', () => doUndo(undoGoalObj.id))],
           }
         : null,
@@ -579,6 +828,20 @@ export function GameScreen({ id }: { id: string }) {
             ],
           }
         : null,
+    entry: () =>
+      entryUndoObj
+        ? {
+            testId: 'entry-undo-bar',
+            text: entryUndoObj.text,
+            actions: [
+              undoAction('entry-undo', () => {
+                const g = cur();
+                update({ ...entryUndoObj.before, ownColor: g.ownColor, oppColor: g.oppColor });
+                setEntryUndo(null);
+              }),
+            ],
+          }
+        : null,
     reshare: () => ({
       testId: 'reshare-bar',
       text: 'Korrigiert. Ergebnis neu teilen?',
@@ -588,12 +851,15 @@ export function GameScreen({ id }: { id: string }) {
   const msg = slot.message ? messages[slot.message]() : null;
   const band = msg ? (
     <MessageBand testId={msg.testId} text={msg.text} actions={msg.actions} hint={bandHint} />
+  ) : tickerSlot && tickerUi && view ? (
+    <tickerUi.TickerBand view={view} onSpieltag={toSpieltag} />
   ) : bandHint ? (
     <MessageBand testId="message-band" hint={bandHint} />
   ) : null;
 
   return (
     <main
+      ref={mainRef}
       class={docked ? 'game game--pick' : status === 'finished' && !shootoutActive ? 'game game--done' : 'game'}
       onPointerDown={reArmAudio}
     >
@@ -617,7 +883,20 @@ export function GameScreen({ id }: { id: string }) {
             Ton aus · tippen
           </button>
         )}
-        <LivePill game={game} />
+        {/* Spec 025 F6: der Live-Zustand steht in der Statuszeile darunter (auch auf Trainer-Handys). */}
+        {parentPath && (
+          <button
+            type="button"
+            class="btn btn--secondary parent-back"
+            data-testid="parent-back"
+            onClick={() => navigate(parentPath)}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" class="icon">
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+            Zum Spieltag
+          </button>
+        )}
         <button
           type="button"
           class="icon-btn"
@@ -633,6 +912,38 @@ export function GameScreen({ id }: { id: string }) {
           </svg>
         </button>
       </header>
+      {/* Spec 025: Lädt der nachgeladene Teil nicht (oder noch nicht), steht dasselbe Band ohne Symbol: nie still. */}
+      {local === 'local' &&
+        (tickerUi ? (
+          <tickerUi.LocalBand trainer={!!settings?.live} onTap={bandTap} />
+        ) : (
+          <div class="local-band" data-testid="local-band">
+            <p class="local-band__text">
+              <span>
+                <strong>{LOCAL_BAND.lead}</strong>
+                {LOCAL_BAND.rest}
+              </span>
+            </p>
+            <button
+              type="button"
+              class="btn btn--secondary btn--tall local-band__action"
+              data-testid="local-band-action"
+              onClick={bandTap}
+            >
+              {settings?.live ? LOCAL_ACTION.share : LOCAL_ACTION.paste}
+            </button>
+          </div>
+        ))}
+      {local === 'localChosen' &&
+        (tickerUi ? (
+          <tickerUi.LocalTag />
+        ) : (
+          <p class="local-tag" data-testid="local-tag">
+            {LOCAL_TAG}
+          </p>
+        ))}
+      {/* Spec 025 FR-F19: Statuszeile jedes gesendeten Spiels (ersetzt "Du tickerst als … · live" und "Live"). */}
+      {view?.kind === 'status' && tickerUi && <tickerUi.StatusLine view={view} />}
       {/*
         Spec 021 FR-W10: alles zwischen Kopfzeile und Tor-Bereich in einer Fläche; die Schnellauswahl füllt sie genau
         (Flex statt fester Rechnung). Im Elfmeterschießen ohne eigene Fläche (Inhalt wie bisher direkt im Spiel).
@@ -650,16 +961,33 @@ export function GameScreen({ id }: { id: string }) {
         />
         {shootoutActive && band && <div class="band-dock">{band}</div>}
         {shootoutActive ? (
-          <ShootoutView
-            game={game}
-            players={roster}
-            sort={sort}
-            ownName={ownShort}
-            dark={dark}
-            onShot={(hit, who) => update(addShot(cur(), hit, who, Date.now()))}
-            onUndo={() => update(undoShot(cur()))}
-            onEnd={() => setAsk({ kind: 'endShootout' })}
-          />
+          !shootoutUi ? (
+            <div class="shootout-loading" data-testid="shootout-loading" role="status">
+              <p>Elfmeterschießen wird geladen …</p>
+              {/* Ein fehlgeschlagener Import bleibt in manchen Browsern (WebKit) gemerkt: dann hilft nur Neuladen. */}
+              {shootoutTry > 0 && (
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--tall"
+                  data-testid="shootout-reload"
+                  onClick={() => setShootoutTry((n) => n + 1)}
+                >
+                  Neu laden
+                </button>
+              )}
+            </div>
+          ) : (
+            <shootoutUi.ShootoutView
+              game={game}
+              players={roster}
+              sort={sort}
+              ownName={ownShort}
+              dark={dark}
+              onShot={(hit, who) => update(addShot(cur(), hit, who, Date.now()))}
+              onUndo={() => update(undoShot(cur()))}
+              onEnd={() => setAsk({ kind: 'endShootout' })}
+            />
+          )
         ) : (
           <>
             {game.shootout?.done &&
@@ -679,13 +1007,19 @@ export function GameScreen({ id }: { id: string }) {
               {(status === 'created' || status === 'break') && (
                 <button
                   type="button"
-                  class="btn btn--primary controls__wide"
+                  // Spec 023 FR-J01: vor dem ersten Anpfiff neben "Spiel läuft schon" (iPhone SE ohne Scrollen).
+                  class={notStarted(game) ? 'btn btn--primary' : 'btn btn--primary controls__wide'}
                   data-testid="btn-kickoff"
                   onClick={doKickoff}
                 >
                   {status === 'created' || clock.kickoffSection === null
                     ? 'Anpfiff'
                     : `Anpfiff ${sectionLabel(clock.kickoffSection, game.schema.sections)}`}
+                </button>
+              )}
+              {notStarted(game) && (
+                <button type="button" class="btn btn--secondary" data-testid="btn-late" onClick={openLate}>
+                  Spiel läuft schon
                 </button>
               )}
               {status === 'running' && (
@@ -720,13 +1054,15 @@ export function GameScreen({ id }: { id: string }) {
               )}
               {status === 'finished' && (
                 <>
-                  <button
-                    type="button"
-                    class="btn btn--secondary"
-                    onClick={() => navigate(`/spiel/${game.id}/details`)}
-                  >
-                    Spieldetails
-                  </button>
+                  {!parentPath && (
+                    <button
+                      type="button"
+                      class="btn btn--secondary"
+                      onClick={() => navigate(`/spiel/${game.id}/details`)}
+                    >
+                      Spieldetails
+                    </button>
+                  )}
                   {/* Spec 021 FR-W01: eine Hauptaktion je Seite ("Nächstes Spiel"); teilen bleibt ein Tipp. */}
                   <button
                     type="button"
@@ -788,6 +1124,7 @@ export function GameScreen({ id }: { id: string }) {
               onOpen={(g) => setEdit({ kind: 'goal', goalId: g.id })}
               events={allEvents}
               onOpenEvent={(ev) => (ev.kind === 'mark' ? setMarkSheet(ev.id) : setEvSheet(ev.id))}
+              marks={view?.marks ?? {}}
             />
           </>
         )}
@@ -805,14 +1142,25 @@ export function GameScreen({ id }: { id: string }) {
           {status === 'finished' ? (
             // Spec 021 FR-W01: nach dem Schlusspfiff "Nächstes Spiel" statt ausgegrauter Tor-Knöpfe.
             <div class="next-game">
-              <button
-                type="button"
-                class="btn next-game__btn"
-                data-testid="btn-next-game"
-                onClick={() => navigate(`/neu/nach/${game.id}`)}
-              >
-                Nächstes Spiel
-              </button>
+              {parentPath ? (
+                <button
+                  type="button"
+                  class="btn next-game__btn"
+                  data-testid="parent-back-end"
+                  onClick={() => navigate(parentPath)}
+                >
+                  Zum Spieltag
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  class="btn next-game__btn"
+                  data-testid="btn-next-game"
+                  onClick={() => navigate(`/neu/nach/${game.id}`)}
+                >
+                  Nächstes Spiel
+                </button>
+              )}
             </div>
           ) : (
             <section class="goal-buttons" aria-label="Tore erfassen">
@@ -836,11 +1184,7 @@ export function GameScreen({ id }: { id: string }) {
 
       {shareSheet && quick && settings && (
         <quick.ShareSheet
-          settings={settings}
-          game={cur()}
-          onGameLive={goLive}
-          onMsg={showMsg}
-          onStart={() => setQuickSheet(true)}
+          {...quickHost(settings)}
           onText={() => void doShareInterim()}
           onClose={() => setShareSheet(false)}
         />
@@ -855,6 +1199,10 @@ export function GameScreen({ id }: { id: string }) {
         />
       )}
 
+      {linkSheet && tickerUi && settings && (
+        <tickerUi.LinkSheet game={cur()} settings={settings} onSave={update} onClose={() => setLinkSheet(false)} />
+      )}
+
       {menu && (
         <Sheet title="Spiel" testId="game-menu" onClose={() => setMenu(false)}>
           {goalsOpen || status === 'break' ? (
@@ -865,7 +1213,8 @@ export function GameScreen({ id }: { id: string }) {
               onClick={() => {
                 setMenu(false);
                 // Spec 020 FR-E18: Blatt "Teilen"; ohne nachgeladenes Modul wie bisher der Zwischenstand.
-                if (quick) setShareSheet(true);
+                // Spec 024: Eltern teilen den Stand als Text (der Link für Eltern ist schon in der Gruppe).
+                if (quick && !parentPath) setShareSheet(true);
                 else void doShareInterim();
               }}
             >
@@ -898,14 +1247,14 @@ export function GameScreen({ id }: { id: string }) {
               {whistleKind(game)} zurücknehmen
             </button>
           )}
-          {shiftRange && (
+          {restRng && (
             <button
               type="button"
               class="btn btn--secondary"
               data-testid="menu-fix-clock"
               onClick={() => {
                 setMenu(false);
-                setClockFix(0);
+                setClockFix({ rest: restRng.current, start: restRng.current });
               }}
             >
               Uhr korrigieren
@@ -935,26 +1284,42 @@ export function GameScreen({ id }: { id: string }) {
           >
             Trikots ändern
           </button>
-          <button
-            type="button"
-            class="btn btn--secondary"
-            data-testid="menu-details"
-            onClick={() => navigate(`/spiel/${game.id}/details`)}
-          >
-            Spieldetails
-          </button>
-          {/* Spec 020 FR-E61: ganz unten; "Nicht live senden" in Gefahr-Farbe wie "Live beenden …". */}
-          {liveStatus !== null && liveStatus !== 'handed' && (
+          {!parentPath && (
             <button
               type="button"
-              class={game.live === false ? 'btn btn--secondary' : 'btn btn--secondary live__action--danger'}
+              class="btn btn--secondary"
+              data-testid="menu-details"
+              onClick={() => navigate(`/spiel/${game.id}/details`)}
+            >
+              Spieldetails
+            </button>
+          )}
+          {/* Spec 025 US1-S10: bewusst lokal ("Nur auf diesem Handy lassen") ohne Trainer-Kopplung zurücknehmen. */}
+          {game.localOnly === true && local === 'localChosen' && !settings?.live && (
+            <button
+              type="button"
+              class="btn btn--secondary"
+              data-testid="menu-eltern-link"
+              onClick={() => {
+                setMenu(false);
+                setLinkSheet(true);
+              }}
+            >
+              {LOCAL_ACTION.paste}
+            </button>
+          )}
+          {/* Spec 020 FR-E61: ganz unten; "Nicht live senden" in Gefahr-Farbe wie "Live beenden …". */}
+          {ownKey !== null && !(game.liveHandedOver && game.live === false) && !parentPath && (
+            <button
+              type="button"
+              class={liveOff ? 'btn btn--secondary' : 'btn btn--secondary live__action--danger'}
               data-testid="menu-live-toggle"
               onClick={() => {
                 setMenu(false);
-                update(setLive(game, game.live === false));
+                update(setLive(game, liveOff));
               }}
             >
-              {game.live === false ? 'Live senden' : 'Nicht live senden'}
+              {liveOff ? 'Live senden' : 'Nicht live senden'}
             </button>
           )}
         </Sheet>
@@ -1317,15 +1682,19 @@ export function GameScreen({ id }: { id: string }) {
         </Sheet>
       )}
 
-      {kitsOpen && (
+      {(kitsOpen || (late && lateKits)) && (
         <KitsSheet
           game={game}
           dark={dark}
           onSave={(own, opp) => {
             applyKits(cur(), own, opp, update);
             setKitsOpen(false);
+            setLateKits(false);
           }}
-          onClose={() => setKitsOpen(false)}
+          onClose={() => {
+            setKitsOpen(false);
+            setLateKits(false);
+          }}
         />
       )}
 
@@ -1449,53 +1818,30 @@ export function GameScreen({ id }: { id: string }) {
         </div>
       )}
 
-      {clockFix !== null && shiftRange && (
-        <Sheet
-          title="Uhr korrigieren"
-          subtitle="Welche Spielminute ist jetzt?"
-          testId="clock-fix-sheet"
+      {clockFix !== null && restRng && editor && (
+        <editor.ClockFixSheet
+          game={game}
+          clock={clock}
+          range={restRng}
+          fix={clockFix}
+          onChange={setClockFix}
+          onSave={() => {
+            if (clockFix.rest !== clockFix.start) update(editor.setRest(cur(), clockFix.rest, Date.now()));
+            setClockFix(null);
+          }}
           onClose={() => setClockFix(null)}
-        >
-          <div class="clock-fix">
-            <button
-              type="button"
-              class="btn btn--secondary"
-              data-testid="clock-fix-minus"
-              disabled={clockFix <= shiftRange.min}
-              onClick={() => setClockFix(clockFix - 1)}
-            >
-              −1 Min
-            </button>
-            <output class="clock-fix__minute" data-testid="clock-fix-minute" aria-live="polite">
-              {minuteFor(clock.section, clock.playedMs + clockFix * 60_000, game.schema).label}
-            </output>
-            <button
-              type="button"
-              class="btn btn--secondary"
-              data-testid="clock-fix-plus"
-              disabled={clockFix >= shiftRange.max}
-              onClick={() => setClockFix(clockFix + 1)}
-            >
-              +1 Min
-            </button>
-          </div>
-          <p class="field__help">
-            {clockFix === 0
-              ? 'Unverändert.'
-              : `Uhr ${clockFix > 0 ? '+' : '−'}${Math.abs(clockFix)} Min. Restzeit, Pfiff und Tor-Minuten folgen.`}
-          </p>
-          <button
-            type="button"
-            class="btn btn--primary"
-            data-testid="clock-fix-save"
-            onClick={() => {
-              if (clockFix !== 0) update(shiftClock(cur(), clockFix, Date.now()));
-              setClockFix(null);
-            }}
-          >
-            Übernehmen
-          </button>
-        </Sheet>
+        />
+      )}
+
+      {late && !lateKits && editor && (
+        <editor.LateStartSheet
+          game={game}
+          draft={late}
+          onChange={setLate}
+          onKits={() => setLateKits(true)}
+          onSave={doJoin}
+          onClose={() => setLate(null)}
+        />
       )}
 
       {ask && (
