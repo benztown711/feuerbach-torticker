@@ -128,7 +128,7 @@ Ivica sieht auf "Live für Eltern", wer tickert. Unter "Für Trainer" schaltet e
 2. **Given** ein Trainer schaltet den Schalter aus, **Then** gilt das innerhalb von 10 Sekunden auf allen Handys mit Netz: keine Ticker-Knöpfe für diese Mannschaft, Meldungen von Zuschauer-Handys für diese Mannschaft ändern das Dashboard nicht mehr, der Kader der Mannschaft wird an Zuschauer-Handys nicht mehr ausgeliefert.
 3. **Given** ein Elternteil tickert, als der Schalter ausgeht, **Then** zeigt sein Spielbildschirm "Die Trainer haben das Tickern für Eltern ausgeschaltet. Hier wird nur noch lokal erfasst."; die Erfassung geht lokal weiter.
 4. **Given** ein Trainer schaltet wieder ein, **Then** erscheinen die Knöpfe wieder; das lokal weiter erfasste Spiel sendet nicht automatisch, es kann über "Spiel übernehmen" fortgesetzt werden.
-5. **Given** "Live für Eltern" auf einem Trainer-Handy, **Then** zeigt jede Karte, wer tickert, wie auf dem Dashboard; die Karte bietet "Spiel übernehmen" wie in US2.
+5. **Given** "Live für Eltern" auf einem Trainer-Handy, **Then** zeigt jede Karte, wer tickert, wie auf dem Dashboard; die Karte bietet "Spiel übernehmen" wie in US2. *Nachtrag Spec 028 US3 (30.11.2026): Der Zweitknopf "Spiel übernehmen" auf den Karten entfällt mit dem Bildschirm "Spiele verfolgen"; Trainer sehen den Spieltag aus Spec 026 (Tafel mit "<Name> tickert") und übernehmen über "Alle Tore", "…" und "Spiel übernehmen" (Spec 026 FR-W34, Spec 028 US2).*
 
 ---
 
