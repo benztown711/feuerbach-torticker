@@ -73,7 +73,9 @@ test('026 US3-S1 US3-S7 US3-S9 US3-S12 Knopf unter der Zeile, fester Platz vor "
     .evaluateAll((l) => l.map((e) => e.getAttribute('data-testid')));
   expect(order).toEqual(['abschnitt-gleich', 'selbst-tickern', 'abschnitt-vorbei']);
 
-  // S12: iPhone SE: Zeile, Knopf und Überschrift "Gleich" ohne Scrollen; bei 200 % und 320 pt kein waagrechtes Scrollen
+  // S12: iPhone SE: Zeile, Knopf und Überschrift "Gleich" ohne Scrollen (nach dem einmaligen Hinweis, 026 US7);
+  // bei 200 % und 320 pt kein waagrechtes Scrollen
+  await v.getByTestId('hinweis-ok').click();
   await iphoneSe(v);
   await v.evaluate(() => window.scrollTo(0, 0));
   for (const l of [abschnitt(v, 'gleich').getByRole('heading'), card.getByTestId('zeile'), btn])

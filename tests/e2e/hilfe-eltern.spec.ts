@@ -54,6 +54,8 @@ test('010 US2-S7 FR-H16 026 US1-S16 Eltern-Hilfe nur mit Eltern-Einträgen, Such
     'Wie verfolge ich die Spiele als Elternteil?',
     // Spec 026 US2
     'Wo sehe ich Torschützen und Torverlauf?',
+    // Spec 026 US4
+    'Wie sehe ich nur die Spiele einer Mannschaft?',
     // Spec 024 US1, US2
     'Wie tickere ich ein Spiel als Elternteil?',
     'Wie sehe ich, ob schon jemand tickert?',

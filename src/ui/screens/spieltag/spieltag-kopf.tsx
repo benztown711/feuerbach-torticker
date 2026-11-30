@@ -1,18 +1,22 @@
+import { TonKnopf } from './ton-knopf';
+
 const base = import.meta.env.BASE_URL;
 
 /**
- * Spec 026 US1-S1, FR-W03: Kopf des Eltern-Spieltags mit Wappen, "Spieltag", Datum (und geändertem Titel), Teilen
- * und Hilfe als Knöpfe (mindestens 64 × 64 pt). Der Kopf darf zweizeilig werden, nichts verschwindet (US1-S5).
+ * Spec 026 US1-S1, US6-S1, FR-W03: Kopf des Eltern-Spieltags mit Wappen, "Spieltag", Datum (und geändertem Titel), Ton,
+ * Teilen und Hilfe als Knöpfe (mindestens 64 × 64 pt). Der Kopf darf zweizeilig werden, nichts verschwindet (US1-S5).
  */
 export function SpieltagKopf({
   date,
   title,
   helpHref,
+  ton,
   onShare,
 }: {
   date: string;
   title: string | null;
   helpHref: string;
+  ton: { shown: boolean; onToggle: () => void };
   onShare: () => void;
 }) {
   return (
@@ -33,6 +37,7 @@ export function SpieltagKopf({
         </div>
       </div>
       <div class="spieltag-kopf__actions">
+        <TonKnopf shown={ton.shown} onToggle={ton.onToggle} />
         <button type="button" class="spieltag-kopf__btn" data-testid="kopf-teilen" onClick={onShare}>
           <svg class="spieltag-kopf__icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3v12M8 7l4-4 4 4M6 11H4v10h16V11h-2" />

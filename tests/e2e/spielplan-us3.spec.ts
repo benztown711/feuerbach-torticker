@@ -28,7 +28,7 @@ const entry = (i: string, k: string, d: string, o: string | null, more: Record<s
 const gleich = (v: Page, key: string) =>
   v.getByTestId('abschnitt-gleich').locator(`[data-testid="zeile"][data-team="${key}"]`);
 
-test('015 US3-S1 026 F3 F14 US1-S8 heute kein Spiel: Spielplan; nach dem Spiel das Ergebnis unter "Vorbei"', async ({
+test('015 US3-S1 026 F14 US1-S8 US5-S1 heute kein Spiel: "Nächstes Spiel" und Spielplan; nach dem Spiel das Ergebnis unter "Vorbei"', async ({
   page,
   recorded,
   relay,
@@ -37,11 +37,14 @@ test('015 US3-S1 026 F3 F14 US1-S8 heute kein Spiel: Spielplan; nach dem Spiel d
   const links = await setupPlan(page, recorded, relay);
   await sendPlan(relay, links.trainer, [entry('p1', 'E1', '2026-11-14', 'TSV Musterstadt', { w: 'Kreisstaffel' })]);
   const v = await openViewer(newDevice, relay, links);
-  // 026 F14: statt "ALS NÄCHSTES" und Karte der Zustand ohne Spiel; das Planspiel steht im "Spielplan" (F17)
+  // 026 F14: statt "ALS NÄCHSTES" und Karte der Zustand ohne Spiel mit "Nächstes Spiel"; das Planspiel steht im "Spielplan" (F17)
   await expect(v.getByTestId('spieltag-leer')).toContainText('Heute kein Spiel');
+  await expect(v.getByTestId('naechstes-spiel')).toContainText('Nächstes Spiel: Sa, 14.11.');
+  await expect(v.getByTestId('naechstes-spiel')).toContainText('Feuerbach E1 gegen TSV Musterstadt');
   await expect(v.getByTestId('spieltag')).not.toContainText('ALS NÄCHSTES');
-  await expect(v.getByTestId('dash-plan')).toContainText('Sa 14.11.');
-  await expect(v.getByTestId('dash-plan-row-p1')).toContainText('TSV Musterstadt');
+  await v.getByTestId('spielplan-toggle').click();
+  await expect(v.getByTestId('spielplan-tag-2026-11-14')).toContainText('Sa 14.11.');
+  await expect(v.getByTestId('spielplan-zeile-p1')).toContainText('TSV Musterstadt');
 
   // E1 hat heute gespielt: das Ergebnis steht unter "Vorbei", das nächste Spiel im "Spielplan"
   await sendAs(
@@ -63,7 +66,7 @@ test('015 US3-S1 026 F3 F14 US1-S8 heute kein Spiel: Spielplan; nach dem Spiel d
   const row = v.getByTestId('abschnitt-vorbei').getByTestId('zeile');
   await expect(row.getByTestId('zeile-ergebnis')).toHaveText('1:0');
   await expect(row.getByTestId('zeile-detail')).toHaveText('gegen SV Vormittag · Ende');
-  await expect(v.getByTestId('dash-plan-row-p1')).toContainText('TSV Musterstadt');
+  await expect(v.getByTestId('spielplan-zeile-p1')).toContainText('TSV Musterstadt');
 });
 
 test('015 US3-S2 026 US1-S7 US2-S9 heute geplant, nicht angelegt: Zeile unter "Gleich" mit Anstoß, ohne Stand', async ({
@@ -201,13 +204,14 @@ test('015 US3-S6 verschoben oder gelöscht: der Spieltag übernimmt die Änderun
       return gleich(v, 'E1').count();
     })
     .toBe(0);
-  await expect(v.getByTestId('dash-plan-row-p1')).toBeAttached();
+  await v.getByTestId('spielplan-toggle').click();
+  await expect(v.getByTestId('spielplan-zeile-p1')).toBeAttached();
 
   await sendPlan(relay, links.trainer, [{ i: 'p1', k: 'E1', d: '2026-11-21', x: 1, u: 3 }]);
   await expect
     .poll(async () => {
       await v.clock.runFor(3_000);
-      return v.getByTestId('dash-plan').count();
+      return v.getByTestId('spielplan').count();
     })
     .toBe(0);
 });

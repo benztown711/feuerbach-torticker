@@ -1,17 +1,19 @@
 import type { ComponentChildren } from 'preact';
-import { formatClockTime, type PlanSection, type RecentTeam } from '../../../domain/live-board';
+import { formatClockTime } from '../../../domain/live-board';
 import type { NowGame, SpieltagView } from '../../../domain/spieltag';
 import type { RelayState } from '../../../platform/relay';
 import { Tafel } from '../../components/tafel';
-import { DashPlan, DashRecent } from '../live-dashboard';
+import { ErsterHinweis } from './erster-hinweis';
+import { FilterLeiste } from './filter-leiste';
 import { PastZeile, SoonZeile } from './spiel-zeile';
+import { SpielplanAbschnitt } from './spielplan-abschnitt';
 import { SpieltagKopf } from './spieltag-kopf';
 import type { useTicker } from './use-ticker';
 
 /**
- * Spec 026 US1 bis US3, FR-W01: Eltern-Spieltag mit Kopf, Statuszeile (nur ohne Verbindung), "Jetzt" (Tafeln),
- * "Gleich", fester Platz "Spiel nicht dabei? Selbst tickern", "Vorbei", "Spielplan" und Fußzeile. Übergang F3:
- * Schalter "Ton bei Toren" unter dem Kopf, "Letzte Spiele" unter "Vorbei", "Spielplan" ohne "Vergangene Spiele".
+ * Spec 026 FR-W01: Eltern-Spieltag mit Kopf (Ton, Teilen, Hilfe), optionalem Hinweis (US7) und Filter (US4),
+ * Statuszeile (nur ohne Verbindung), Zustand ohne Spiel (US5), "Jetzt" (Tafeln), "Gleich", fester Platz "Spiel nicht
+ * dabei? Selbst tickern", "Vorbei", "Spielplan" und Fußzeile.
  */
 
 type Ticker = ReturnType<typeof useTicker>;
@@ -100,9 +102,9 @@ export function ElternSpieltag({
   hidden,
   flash,
   ticker,
-  plan,
-  recent,
-  sound,
+  ton,
+  onFilter,
+  hint,
   helpHref,
   onShare,
   onOpen,
@@ -116,10 +118,12 @@ export function ElternSpieltag({
   hidden: boolean;
   flash: Set<string>;
   ticker: Ticker;
-  plan: PlanSection;
-  recent: RecentTeam[];
-  /** Übergang F3: Schalter "Ton bei Toren" (bis US6). */
-  sound: ComponentChildren;
+  /** US6: Knopf "Ton" im Kopf. */
+  ton: { shown: boolean; onToggle: () => void };
+  /** US4: Mannschaft wählen ("all" oder Kürzel). */
+  onFilter: (key: string) => void;
+  /** US7: Hinweis beim ersten Öffnen noch zu zeigen; `onOk` bestätigt ihn. */
+  hint: { show: boolean; onOk: () => void };
   helpHref: string;
   onShare: () => void;
   onOpen: (team: string, id: string) => void;
@@ -129,9 +133,8 @@ export function ElternSpieltag({
   const offline = relay === 'offline';
   return (
     <main class="page spieltag" data-testid="spieltag" hidden={hidden} onClick={onTouch} onTouchEnd={onTouch}>
-      <SpieltagKopf date={v.head.date} title={v.head.title} helpHref={helpHref} onShare={onShare} />
+      <SpieltagKopf date={v.head.date} title={v.head.title} helpHref={helpHref} ton={ton} onShare={onShare} />
       <SpieltagStatus relay={relay} liveAt={liveAt} />
-      {sound}
       <div class="spieltag__body">
         {v.retired && (
           <p
@@ -142,10 +145,19 @@ export function ElternSpieltag({
             „{title}“ wurde neu ausgestellt. Bitte den neuen Link aus der Elterngruppe öffnen.
           </p>
         )}
+        {/* US7-S1, US7-S3: zwischen Kopf und Filter, nur mit mindestens einer Tafel. */}
+        {hint.show && v.now.length > 0 && <ErsterHinweis onOk={hint.onOk} />}
+        <FilterLeiste teams={v.teams} value={v.filter} onPick={onFilter} />
         {v.empty && (
           <section class="spieltag-leer" data-testid="spieltag-leer">
             <h2 class="spieltag-leer__title">{v.empty.title}</h2>
-            <p class="spieltag-leer__text">{v.empty.text}</p>
+            {v.empty.next && (
+              <div class="spieltag-leer__next" data-testid="naechstes-spiel">
+                <strong>{v.empty.next}</strong>
+                <span>{v.empty.nextMatch}</span>
+              </div>
+            )}
+            {v.empty.text && <p class="spieltag-leer__text">{v.empty.text}</p>}
           </section>
         )}
         {v.now.length > 0 && (
@@ -159,7 +171,11 @@ export function ElternSpieltag({
                   flash={flash.has(g.tafel.gameId)}
                   offline={offline}
                   resume={ticker.resume(g.entry)}
-                  onOpen={() => onOpen(g.tafel.team, g.tafel.gameId)}
+                  onOpen={() => {
+                    // US7-S2: ein Tipp auf "Alle Tore" bestätigt auch den Hinweis.
+                    if (hint.show) hint.onOk();
+                    onOpen(g.tafel.team, g.tafel.gameId);
+                  }}
                 />
               ))}
             </div>
@@ -184,7 +200,7 @@ export function ElternSpieltag({
         )}
         {ticker.selfTick}
         {v.past.length > 0 && (
-          <Abschnitt id="vorbei" title="Vorbei">
+          <Abschnitt id="vorbei" title={v.pastTitle}>
             <div class="abschnitt__list">
               {v.past.map((r) => (
                 <PastZeile key={`${r.team}/${r.gameId}`} row={r} onOpen={() => onOpen(r.team, r.gameId)} />
@@ -192,8 +208,7 @@ export function ElternSpieltag({
             </div>
           </Abschnitt>
         )}
-        <DashRecent recent={recent} />
-        <DashPlan section={{ ...plan, past: [] }} />
+        <SpielplanAbschnitt plan={v.spielplan} />
       </div>
       <footer class="spieltag-fuss" data-testid="spieltag-fuss">
         <p>Aktualisiert sich von selbst.</p>

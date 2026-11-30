@@ -5,7 +5,7 @@ import { createLive, openTrainerSection, openViewer, pasteLink } from './live-he
 
 /**
  * Spec 022 US4: Design-Restpunkte aus dem Design-Check zu Spec 020 (Blatt "Eltern live zuschauen lassen",
- * Schalter "Ton bei Toren" in Rot, "Für Trainer" als eine Fläche mit "Link einfügen" bei den Trainer-Links).
+ * Knopf "Ton" (Spec 026 US6 ersetzt den Schalter "Ton bei Toren"), "Für Trainer" als eine Fläche mit "Link einfügen" bei den Trainer-Links).
  */
 
 // Service Worker blockieren, damit WebKit die Anfragen an den Vermittlungsdienst durch den Nachbau leitet (fixtures.ts).
@@ -160,7 +160,7 @@ test('022 US4-S5 nach "Link einfügen" (Gekoppelt) gibt es "Trainer-Link teilen"
 });
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`022 US4-S6 Schalter "Ton bei Toren" an: Fläche rot, Schieber weiß (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({
+  test(`022 US4-S6 026 US6-S1 Knopf "Ton" an: Fläche weiß, Schrift rot-tief; aus: umrandet auf Rot (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({
     page,
     recorded,
     relay,
@@ -169,25 +169,22 @@ for (const scheme of ['light', 'dark'] as const) {
     const links = await createLive(page, recorded, { teams: ['E1'] });
     await expect.poll(() => relay.all().length).toBeGreaterThan(0);
     const v = await openViewer(newDevice, relay, links, scheme);
-    const row = v.getByTestId('dash-sound');
-    const knob = v.locator('.dash-sound__knob');
-    await expect(row).toHaveAttribute('aria-checked', 'false');
-    // aus wie bisher: leere Fläche
-    expect(await knob.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(await tokenColor(v, 'surface'));
-    await row.click();
-    await expect(row).toHaveAttribute('aria-checked', 'true');
-    // Übergang (0,15 s) abwarten, dann die Zielfarbe messen
-    await expect
-      .poll(() => knob.evaluate((e) => getComputedStyle(e).backgroundColor))
-      .toBe(await tokenColor(v, 'rot-tief'));
-    expect(await knob.evaluate((e) => getComputedStyle(e, '::after').backgroundColor)).toBe(
-      await tokenColor(v, 'on-rot'),
-    );
-    expect(await knob.evaluate((e) => getComputedStyle(e).borderTopColor)).toBe(await tokenColor(v, 'ink'));
+    const ton = v.getByRole('switch', { name: 'Ton', exact: true });
+    const css = (prop: 'backgroundColor' | 'color'): Promise<string> =>
+      ton.evaluate((e, p) => getComputedStyle(e)[p as 'color'], prop);
+    await expect(ton).toHaveAttribute('aria-checked', 'false');
+    // aus: ohne eigene Füllung auf dem Rot des Kopfes, Schrift weiß
+    expect(await css('backgroundColor')).toBe('rgba(0, 0, 0, 0)');
+    expect(await css('color')).toBe(await tokenColor(v, 'on-rot'));
+    await ton.click();
+    await expect(ton).toHaveAttribute('aria-checked', 'true');
+    // an: umgekehrt, damit der Zustand nicht nur am Wort hängt
+    expect(await css('backgroundColor')).toBe(await tokenColor(v, 'on-rot'));
+    expect(await css('color')).toBe(await tokenColor(v, 'rot-tief'));
   });
 }
 
-test('022 US4-S7 Schalter: Übergang höchstens 0,15 s, bei "Bewegung reduzieren" keiner', async ({
+test('022 US4-S7 026 US6-S1 Knopf "Ton": kein Übergang länger als 0,15 s, bei "Bewegung reduzieren" keiner', async ({
   page,
   recorded,
   relay,
@@ -196,16 +193,14 @@ test('022 US4-S7 Schalter: Übergang höchstens 0,15 s, bei "Bewegung reduzieren
   const links = await createLive(page, recorded, { teams: ['E1'] });
   await expect.poll(() => relay.all().length).toBeGreaterThan(0);
   const v = await openViewer(newDevice, relay, links);
-  const knob = v.locator('.dash-sound__knob');
+  const ton = v.getByRole('switch', { name: 'Ton', exact: true });
   const durations = (): Promise<number[]> =>
-    knob.evaluate((e) =>
-      [getComputedStyle(e), getComputedStyle(e, '::after')].flatMap((s) =>
-        s.transitionDuration.split(',').map((d) => parseFloat(d) * (d.trim().endsWith('ms') ? 0.001 : 1)),
-      ),
+    ton.evaluate((e) =>
+      getComputedStyle(e)
+        .transitionDuration.split(',')
+        .map((d) => parseFloat(d) * (d.trim().endsWith('ms') ? 0.001 : 1)),
     );
-  const normal = await durations();
-  expect(Math.max(...normal)).toBeGreaterThan(0);
-  expect(Math.max(...normal)).toBeLessThanOrEqual(0.15);
+  expect(Math.max(...(await durations()))).toBeLessThanOrEqual(0.15);
   await v.emulateMedia({ reducedMotion: 'reduce' });
   expect(Math.max(...(await durations()))).toBe(0);
 });
