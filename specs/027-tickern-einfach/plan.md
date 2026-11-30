@@ -88,6 +88,8 @@ Budget PR 2: vorher 55,8 KB, nachher 56,0 KB; nach dem Merge von `main` (#118, #
 
 Budget PR 3: vorher 56,2 KB (Luft 3,8 KB, kein Rückfall T202), nachher 56,5 KB.
 
+**G1 (30.11.2026)**: 12 Namen bestätigt im Profil `iphone-se` (WebKit, CI `61c7a6b`), ohne Sparmaßnahmen; FR-T25, US3-S2 und SC-027-04 bleiben bei 12. Messwerte in `research.md` R-T1.
+
 ## Constitution Check
 
 | Prinzip | Prüfung | Status |
