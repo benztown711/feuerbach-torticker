@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, flushWrites, test } from './fixtures';
 import { forward, MIN, startGame } from './helpers';
 import { asPath, createLive, pasteLink, type LiveLinks } from './live-helpers';
 import { inView, iphoneSe, noHorizontalScroll, zoom200 } from './spieltag-helpers';
@@ -249,21 +249,21 @@ for (const { name, size } of [
     newDevice,
   }) => {
     const links = await createLive(page, recorded, { teams: ['E1', 'E2', 'E3'] });
-    const b = await newDevice();
+    // Gerät 1 wird nur gekoppelt; sein Zustand (auch IndexedDB) wandert auf Gerät 2. Dort wurde `live-start` nie geladen
+    // (WebKit behält Module sonst über Neuladen hinweg, auch trotz Sperre): ein frischer Kontext hat keinen Speicher.
+    const setup = await newDevice();
+    await pasteLink(setup, links.trainer);
+    await flushWrites(setup);
+    const state = await setup.context().storageState({ indexedDB: true });
+    const b = await newDevice(state);
     await size(b);
-    // Die Sperre steht vor dem ersten Laden und liefert nie aus dem Zwischenspeicher (WebKit hält ein schon geladenes
-    // Modul sonst vor, ohne die Anfrage zu stellen): so fehlt der Live-Teil in allen Profilen sicher, bis `release()`.
+    // Die Sperre steht vor der ersten Navigation von Gerät 2.
     let release!: () => void;
-    let hold = false;
     const gate = new Promise<void>((r) => (release = r));
     await b.context().route(/live-start-.*\.js/, async (route) => {
-      if (hold) await gate;
-      const response = await route.fetch();
-      await route.fulfill({ response, headers: { ...response.headers(), 'cache-control': 'no-store' } });
+      await gate;
+      await route.continue();
     });
-    await pasteLink(b, links.trainer);
-    await b.goto('about:blank');
-    hold = true;
     await b.goto('./');
     await expect(b.getByTestId('btn-new-game')).toBeVisible();
     // Platzhalter stehen schon, der Live-Teil (Knopf "Spiele verfolgen") fehlt noch
