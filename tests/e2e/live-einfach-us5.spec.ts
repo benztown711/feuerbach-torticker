@@ -77,6 +77,7 @@ test('020 US5-S3 FR-E41 Eltern-Hilfe: neuer Eintrag mit "Torticker öffnen", son
     // Spec 024 US1, US2
     'Wie tickere ich ein Spiel als Elternteil?',
     'Wie komme ich zu meinem Spiel zurück?',
+    'Wie trage ich als Elternteil den Torschützen ein?',
     'Wie sehe ich, ob schon jemand tickert?',
     // Spec 025 US2 bis US4 (ohne Knopf)
     'Was bedeuten „Gesendet“ und „Im Spieltag sichtbar“?',

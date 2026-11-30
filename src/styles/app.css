@@ -1015,6 +1015,14 @@ body:has(.page:not(.lead-link)) {
   text-align: center;
 }
 
+/* iPhone SE (375 pt): "FV Zuffenhausen" bräche mit 24 px mitten im Wort (150 von 149 pt Breite); 20 px passen. */
+@media (width <= 380px) {
+  .goal-button__team {
+    font-size: 20px;
+    line-height: 24px;
+  }
+}
+
 .undo-bar,
 .toast {
   position: absolute;
@@ -3847,29 +3855,32 @@ button.plan__row {
   min-height: 0;
 }
 
+/* Schmalere Ränder als sonst: der Name braucht die Breite ("Zuffenhausen" passt auf dem SE in eine Zeile). */
 .goal-zone--flat .goal-buttons {
+  gap: var(--space-2);
   height: auto;
-  padding: var(--space-1) var(--space-4) var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-2);
 }
 
 .goal-zone--flat .goal-button {
   flex-direction: row;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-height: 64px;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1);
 }
 
 .goal-zone--flat .goal-button__tor {
-  font-size: 24px;
-  line-height: 28px;
+  font-size: 20px;
+  line-height: 24px;
 }
 
-/* Name höchstens zwei Zeilen, Umbruch nur zwischen Wörtern. */
+/* Name höchstens zwei Zeilen, Umbruch nur zwischen Wörtern; 19 px fett gilt als große Schrift (Kontrast 3:1 auf
+   der Trikotfarbe, wie die großen Tor-Knöpfe). */
 .goal-zone--flat .goal-button__team {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 15px;
-  line-height: 18px;
+  font-size: 19px;
+  line-height: 22px;
   overflow-wrap: normal;
   text-align: left;
   -webkit-box-orient: vertical;
@@ -3891,16 +3902,31 @@ button.plan__row {
   border-radius: var(--radius-md);
 }
 
+.pp__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.pp--dock .pp__main {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Bei schmaler Breite (große Schrift) steht der Titel allein in einer Zeile, Minute und "Rückgängig" darunter. */
 .pp__head {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
   min-height: 64px;
 }
 
 .pp__title {
-  flex: 1 1 auto;
+  flex: 1 1 10em;
   min-width: 0;
   margin: 0;
   font-size: 17px;
@@ -3910,6 +3936,7 @@ button.plan__row {
 
 .pp__minute {
   flex: none;
+  margin-left: auto;
   color: var(--color-ink-muted);
   font-size: 15px;
   font-weight: 700;
@@ -3939,6 +3966,12 @@ button.plan__row {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* Mindestens eine ganze Reihe; reicht die Höhe nicht, scrollt das ganze Feld über der Fußzeile. */
+.pp--dock .pp__grid {
+  flex: 0 1 auto;
+  min-height: 64px;
 }
 
 .pp__grid--2 {

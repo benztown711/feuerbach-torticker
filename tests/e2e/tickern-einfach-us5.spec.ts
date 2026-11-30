@@ -128,7 +128,7 @@ test('027 US5-S4 Netz weg nach dem Start: lokal weiter, Tore gehen in Reihenfolg
   await p.getByTestId('btn-goal-opp').click();
   await p.clock.runFor(MIN);
   await p.getByTestId('btn-goal-own').click();
-  await p.getByTestId('scorer-picker').getByRole('button', { name: /Ohne/ }).click();
+  await p.getByTestId('scorer-skip').click();
   await expect(p.getByTestId('ticker-status-line1')).toHaveText(/^Kein Netz/);
   await expect(p.getByTestId('ticker-status-line2')).toHaveText('2 Tore warten, gehen automatisch raus');
   await expect(sheet(p)).toHaveCount(0);

@@ -3,7 +3,7 @@ import { test, expect } from './fixtures';
 import { MIN, ROSTER_21, SEC, confirmYes, forward, seedRoster, startGame } from './helpers';
 import { createLive, onMatchday, pasteLink, sampleDashboard, sendAs } from './live-helpers';
 import { e2Running } from './spieltag-helpers';
-import { freeGameScene } from './tickern-helpers';
+import { fieldScene, freeGameScene } from './tickern-helpers';
 
 /**
  * T083 Screenshot-Vergleich der Kernbildschirme in allen Profilen (iPhone, iPhone SE, Android).
@@ -218,6 +218,28 @@ test.describe('Visueller Vergleich "Dein Spiel" im Spieltag der Eltern (027 US4)
       await expect(v.getByTestId('own-games').getByTestId('tafel-stand')).toHaveText('1:0');
       await ready(v);
       await expect(v).toHaveScreenshot(`dein-spiel-${name}.png`, shot);
+    });
+  }
+});
+
+test.describe('Visueller Vergleich Feld für Torschütze und Vorlage auf Eltern-Handys (027 US3)', () => {
+  test.use({ serviceWorkers: 'block' });
+  for (const scheme of ['light', 'dark'] as const) {
+    const name = scheme === 'light' ? 'hell' : 'dunkel';
+    /** iPhone SE, 12 Kinder: Schritt 1 "Wer hat getroffen?", nach "Max" Schritt 2 "Wer hat vorgelegt?". */
+    test(`Tickern-Feld Schritt 1 und 2, ${name}`, async ({ page, recorded, relay, newDevice }) => {
+      const v = await fieldScene(page, recorded, relay, newDevice, scheme);
+      // Uhr anhalten, damit der Countdown im Bild nicht vom Takt abhängt.
+      await v.clock.pauseAt((await v.evaluate(() => Date.now())) + 500);
+      await ready(v);
+      await expect(v).toHaveScreenshot(`tickern-feld-1-${name}.png`, shot);
+      await v
+        .getByTestId('scorer-picker')
+        .getByRole('button', { name: /^\d*\s*Max$/ })
+        .click();
+      await expect(v.getByTestId('assist-picker')).toBeVisible();
+      await ready(v);
+      await expect(v).toHaveScreenshot(`tickern-feld-2-${name}.png`, shot);
     });
   }
 });

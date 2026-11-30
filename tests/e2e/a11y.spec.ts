@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './fixtures';
 import { MIN, forward, newGame, playFinishedGame, seedRoster, startGame } from './helpers';
 import { later, liveSnap, openTrainerSection, openViewer, sampleDashboard, sendAs } from './live-helpers';
-import { freeGameScene, now } from './tickern-helpers';
+import { fieldScene, freeGameScene, now } from './tickern-helpers';
 
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`Barrierefreiheit (${scheme === 'light' ? 'hell' : 'dunkel'})`, () => {
@@ -381,6 +381,37 @@ test.describe('027 SC-027-10 US4 Spielbildschirm der Eltern mit "‹ Spieltag", 
       await axe();
       await v.getByTestId('selbst-tickern').click();
       await expect(v.getByTestId('parent-new-back')).toBeVisible();
+      await axe();
+    });
+  }
+});
+
+test.describe('027 US3 Feld für Torschütze und Vorlage ohne axe-Verstöße (SC-027-10)', () => {
+  test.use({ serviceWorkers: 'block' });
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`Feld Schritt 1 und 2, Blatt aus der Torliste, ${scheme === 'light' ? 'hell' : 'dunkel'}`, async ({
+      page,
+      recorded,
+      relay,
+      newDevice,
+    }) => {
+      const v = await fieldScene(page, recorded, relay, newDevice, scheme);
+      const axe = async (): Promise<void> => {
+        expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
+      };
+      // Raster als Gruppe mit Namen
+      await expect(v.getByRole('group', { name: 'Torschütze' })).toBeVisible();
+      await axe();
+      await v
+        .getByTestId('scorer-picker')
+        .getByRole('button', { name: /^\d*\s*Max$/ })
+        .click();
+      await expect(v.getByRole('group', { name: 'Vorlage' })).toBeVisible();
+      await axe();
+      await v.getByTestId('assist-skip').click();
+      await v.locator('[data-testid^="goal-row-"]').first().click();
+      await v.getByTestId('goal-edit-scorer').click();
+      await expect(v.getByTestId('scorer-clear')).toHaveText('Weiß nicht');
       await axe();
     });
   }
