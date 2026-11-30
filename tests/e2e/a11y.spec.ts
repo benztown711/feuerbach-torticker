@@ -102,11 +102,11 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test.describe('006 US3 Dashboard ohne axe-Verstöße', () => {
+test.describe('006 US3 026 SC-026-05 Spieltag und Spielseite ohne axe-Verstöße', () => {
   // Relay-Nachbau braucht blockierte Service Worker (fixtures.ts).
   test.use({ serviceWorkers: 'block' });
   for (const scheme of ['light', 'dark'] as const) {
-    test(`Dashboard ${scheme === 'light' ? 'hell' : 'dunkel'}, zu- und aufgeklappt`, async ({
+    test(`Spieltag ${scheme === 'light' ? 'hell' : 'dunkel'}, Spielseite und Spielmenü`, async ({
       page,
       recorded,
       relay,
@@ -114,11 +114,19 @@ test.describe('006 US3 Dashboard ohne axe-Verstöße', () => {
     }) => {
       const v = await sampleDashboard(page, recorded, relay, newDevice, scheme);
       expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
-      await v.getByTestId('dash-toggle-E3').click();
-      await expect(v.getByTestId('dash-details-E3')).toBeVisible();
+      // 026 US2: Spielseite "Alle Tore" mit Spielmenü "…"
+      await v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('alle-tore').click();
+      await expect(v.getByTestId('torliste')).toBeVisible();
       expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
-      // Spec 010: Eltern-Hilfe mit Leiste
-      await v.getByTestId('viewer-nav-help').click();
+      if ((await v.getByTestId('spielmenue').count()) > 0) {
+        await v.getByTestId('spielmenue').click();
+        await expect(v.getByTestId('spielmenue-sheet')).toBeVisible();
+        expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
+        await v.getByTestId('spielmenue-sheet').getByRole('button', { name: 'Schließen' }).click();
+      }
+      await v.getByTestId('spielseite-zurueck').click();
+      // Spec 010: Eltern-Hilfe mit "‹ Spieltag"
+      await v.getByTestId('kopf-hilfe').click();
       await v.getByTestId('help-search').fill('teilen');
       await expect(v.getByTestId('help-count')).toBeVisible();
       expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
@@ -186,14 +194,15 @@ test.describe('020 US3 US4 Eltern-Ansicht mit Schalter, Aktualität und Warnung 
       newDevice,
     }) => {
       const v = await sampleDashboard(page, recorded, relay, newDevice, scheme);
-      await expect(v.getByTestId('dash-fresh-E1')).toHaveText('gerade aktualisiert');
+      const line = v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-zeile');
+      await expect(line).toHaveText('gerade aktualisiert');
       expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
       await v.getByRole('switch', { name: 'Ton bei Toren' }).click();
       await later(v, relay, 2 * MIN);
-      await expect(v.getByTestId('dash-fresh-E1')).toHaveText('vor 2 Min aktualisiert');
+      await expect(line).toHaveText('vor 2 Min aktualisiert');
       expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
       await later(v, relay, 5 * MIN);
-      await expect(v.getByTestId('dash-stale-E1')).toHaveText('Seit 7 Min keine Meldung vom Spielfeld');
+      await expect(line).toHaveText('Seit 7 Min keine Meldung vom Spielfeld');
       expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
       // Ton gesperrt nach Rückkehr aus dem Hintergrund: Hinweis neben dem Schalter
       await v.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

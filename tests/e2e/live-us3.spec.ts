@@ -30,10 +30,13 @@ test.use({ serviceWorkers: 'block' });
 const T = MATCHDAY;
 const E1 = 'Sportvg Feuerbach E1';
 
-const cardIds = (v: Page) =>
-  v.locator('[data-testid^="dash-card-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+/** Spec 026: Tafel bzw. Zeile einer Mannschaft auf dem Eltern-Spieltag. */
+const tafel = (v: Page, team: string) => v.locator(`[data-testid="tafel"][data-team="${team}"]`);
+const zeile = (v: Page, team: string) => v.locator(`[data-testid="zeile"][data-team="${team}"]`);
+const stand = (v: Page, team: string) => tafel(v, team).getByTestId('tafel-stand');
+const phase = (v: Page, team: string) => tafel(v, team).getByTestId('tafel-phase');
 
-test('006 US1-S5 Zuschauer-Link im Torticker zeigt nur das Dashboard, auch eingefügt', async ({
+test('006 US1-S5 026 US1-S1 Zuschauer-Link im Torticker zeigt nur den Spieltag, auch eingefügt', async ({
   page,
   recorded,
   relay,
@@ -42,7 +45,7 @@ test('006 US1-S5 Zuschauer-Link im Torticker zeigt nur das Dashboard, auch einge
   const links = await createLive(page, recorded, { teams: ['E1', 'E2'] });
   onMatchday(relay);
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-title')).toHaveText('Unser Spieltag');
+  await expect(v.getByTestId('spieltag-kopf').getByRole('heading', { level: 1 })).toHaveText('Spieltag');
   await expect(v.getByTestId('nav')).toHaveCount(0);
   // Kein Lead-Handy geworden; der Link ist für den Start gemerkt.
   await v.goto('./#/live-spieltag');
@@ -56,13 +59,13 @@ test('006 US1-S5 Zuschauer-Link im Torticker zeigt nur das Dashboard, auch einge
   await w.getByTestId('btn-paste-link').click();
   await w.getByTestId('paste-link-input').fill(`Hier zuschauen: ${links.viewer}`);
   await w.getByTestId('paste-link-apply').click();
-  await expect(w.getByTestId('dashboard')).toBeVisible();
+  await expect(w.getByTestId('spieltag')).toBeVisible();
   await expect(w.getByTestId('couple-dialog')).toHaveCount(0);
   expect(w.url()).toContain('#/live/');
   expect((await readStored<{ live: unknown }>(w, 'settings', 'app'))?.live ?? null).toBeNull();
 });
 
-test('006 US3-S1 US3-S4 US3-S10 zwei Karten in 5 s, zugeklappt, aufklappbar, ohne Bedienelemente', async ({
+test('006 US3-S1 US3-S10 026 US1-S2 US2-S1 US2-S2 zwei Tafeln in 5 s, Torverlauf auf der Spielseite, nur lesen', async ({
   page,
   recorded,
   relay,
@@ -74,46 +77,40 @@ test('006 US3-S1 US3-S4 US3-S10 zwei Karten in 5 s, zugeklappt, aufklappbar, ohn
   await sendAs(relay, links.trainer, e2AtHalf());
   const v = await openViewer(newDevice, relay, links);
 
-  const e1 = v.getByTestId('dash-card-E1');
-  const e2 = v.getByTestId('dash-card-E2');
+  const e1 = tafel(v, 'E1');
+  const e2 = tafel(v, 'E2');
   await expect(e1).toBeVisible({ timeout: 5_000 });
   await expect(e2).toBeVisible({ timeout: 5_000 });
-  await expect(v.getByTestId('dash-title')).toHaveText('Unser Spieltag');
   await expect(e1).toContainText('Feuerbach E1');
   await expect(e1).toContainText('TSV Musterstadt');
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('2:1');
-  await expect(v.getByTestId('dash-phase-E1')).toHaveText("37'");
+  await expect(stand(v, 'E1')).toHaveText('2:1');
+  await expect(phase(v, 'E1')).toHaveText("2. Halbzeit · 37'");
   await expect(e2).toContainText('SV Beispielhausen');
-  await expect(v.getByTestId('dash-score-E2')).toHaveText('0:0');
-  await expect(v.getByTestId('dash-phase-E2')).toHaveText('Halbzeit');
-  await expect(v.getByTestId('dash-status')).toHaveAttribute('data-state', 'live');
+  await expect(stand(v, 'E2')).toHaveText('0:0');
+  await expect(phase(v, 'E2')).toHaveText('Halbzeit');
+  await expect(v.getByTestId('spieltag-status')).toHaveCount(0);
 
-  // US3-S4: zugeklappt; Tipp klappt auf, mehrere offen, zweiter Tipp klappt zu.
-  await expect(v.getByTestId('dash-toggle-E1')).toHaveAttribute('aria-expanded', 'false');
-  await expect(v.getByTestId('dash-details-E1')).toHaveCount(0);
-  await v.getByTestId('dash-toggle-E1').click();
-  const details = v.getByTestId('dash-details-E1');
-  await expect(details).toContainText('Anpfiff 09:51 Uhr');
-  await expect(details).toContainText('Halbzeit 1:1');
-  const goals = details.getByTestId('dash-goal');
+  // US3-S4 ersetzt durch 026 US2-S1, US2-S2: statt Aufklappen die Spielseite "Alle Tore"
+  await expect(v.locator('[aria-expanded]')).toHaveCount(0);
+  await e1.getByTestId('alle-tore').click();
+  const goals = v.getByTestId('torliste').getByTestId('tor');
   await expect(goals).toHaveCount(3);
+  await expect(v.getByTestId('trenner')).toHaveText('Halbzeit 1:1');
   await expect(goals.first()).toContainText("31'");
   await expect(goals.first()).toContainText('2:1');
   await expect(goals.first()).toContainText('Ben (Elfmeter)');
   await expect(goals.last()).toContainText('Max');
-  await v.getByTestId('dash-toggle-E2').click();
-  await expect(v.getByTestId('dash-details-E2')).toContainText('Noch keine Tore');
-  await expect(v.getByTestId('dash-details-E1')).toBeVisible();
-  await v.getByTestId('dash-toggle-E1').click();
-  await expect(v.getByTestId('dash-details-E1')).toHaveCount(0);
-  await expect(v.getByTestId('dash-toggle-E1')).toHaveAttribute('aria-expanded', 'false');
+  await v.getByTestId('spielseite-zurueck').click();
+  await e2.getByTestId('alle-tore').click();
+  await expect(v.getByTestId('torliste-leer')).toContainText('Noch keine Tore.');
+  await v.getByTestId('spielseite-zurueck').click();
 
-  // US3-S10: nur lesen, keine Eingaben; Knöpfe sind die Karten selbst und seit Spec 024 die Wege zum Tickern
-  // ("Spiel übernehmen" in der aufgeklappten E2-Karte, "Spiel fehlt? Selbst tickern").
+  // US3-S10: nur lesen, keine Eingaben; Knöpfe sind Teilen, je Tafel "Alle Tore" und seit Spec 024 der Weg zum
+  // Tickern ("Spiel nicht dabei? Selbst tickern"); "Hilfe" ist ein Verweis
   await expect(v.locator('input, textarea, select')).toHaveCount(0);
-  await expect(v.getByTestId('dashboard').getByRole('button')).toHaveCount(4);
-  await expect(v.getByTestId('dash-takeover-E2')).toBeVisible();
-  await expect(v.getByTestId('dash-missing')).toBeVisible();
+  await expect(v.getByTestId('spieltag').getByRole('button')).toHaveCount(4);
+  await expect(v.getByTestId('selbst-tickern')).toBeVisible();
+  await expect(v.getByTestId('spieltag').getByRole('link')).toHaveCount(1);
 });
 
 test('006 US3-S2 Minute läuft ohne neue Meldung weiter, auch in der Nachspielzeit', async ({
@@ -126,12 +123,12 @@ test('006 US3-S2 Minute läuft ohne neue Meldung weiter, auch in der Nachspielze
   onMatchday(relay);
   await sendAs(relay, links.trainer, liveSnap({ team: 'E1', now: T, clock: [['kickoff', 23.5, 1]] }));
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-phase-E1')).toHaveText("24'");
+  await expect(phase(v, 'E1')).toHaveText("1. Halbzeit · 24'");
   await later(v, relay, 3 * MIN);
-  await expect(v.getByTestId('dash-phase-E1')).toHaveText("25+2'");
+  await expect(phase(v, 'E1')).toHaveText("1. Halbzeit · 25+2'");
 });
 
-test('006 US3-S3 neues Tor hebt die Karte hervor und steht oben im Torverlauf', async ({
+test('006 US3-S3 026 US1-S14 US2-S6 neues Tor hebt die Tafel hervor und steht oben im Torverlauf', async ({
   page,
   recorded,
   relay,
@@ -145,10 +142,10 @@ test('006 US3-S3 neues Tor hebt die Karte hervor und steht oben im Torverlauf', 
   await sendAs(relay, links.trainer, liveSnap({ team: 'E1', now: T, clock, goals: [{ side: 'own', minute: 4 }] }));
   relay.offsetMs += 2 * MIN;
   const v = await openViewer(newDevice, relay, links);
-  const card = v.getByTestId('dash-card-E1');
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('1:0');
+  const card = tafel(v, 'E1');
+  await expect(stand(v, 'E1')).toHaveText('1:0');
   await v.clock.runFor(1_000);
-  await expect(card).not.toHaveClass(/card--flash/);
+  await expect(card).not.toHaveClass(/tafel--flash/);
 
   const now = T + 2 * MIN + 30_000;
   await sendAs(
@@ -164,18 +161,18 @@ test('006 US3-S3 neues Tor hebt die Karte hervor und steht oben im Torverlauf', 
       ],
     }),
   );
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('2:0');
-  await expect(card).toHaveClass(/card--flash/);
-  await v.getByTestId('dash-toggle-E1').click();
-  const first = v.getByTestId('dash-details-E1').getByTestId('dash-goal').first();
+  await expect(stand(v, 'E1')).toHaveText('2:0');
+  await expect(card).toHaveClass(/tafel--flash/);
+  await card.getByTestId('alle-tore').click();
+  const first = v.getByTestId('torliste').getByTestId('tor').first();
   await expect(first).toContainText("13'");
   await expect(first).toContainText('2:0');
   await expect(first).toContainText('Leo');
   await v.clock.runFor(6_000);
-  await expect(card).not.toHaveClass(/card--flash/);
+  await expect(v.getByTestId('spielseite').getByTestId('tafel')).not.toHaveClass(/tafel--flash/);
 });
 
-test('006 US3-S5 ohne Spiel: "Heute noch kein Spiel live" mit den Mannschaften', async ({
+test('006 US3-S5 026 US1-S12 ohne Spiel: "Heute kein Spiel" mit den Mannschaften', async ({
   page,
   recorded,
   relay,
@@ -184,13 +181,14 @@ test('006 US3-S5 ohne Spiel: "Heute noch kein Spiel live" mit den Mannschaften',
   const links = await createLive(page, recorded, { teams: ['E1', 'E2', 'E3'] });
   onMatchday(relay);
   const v = await openViewer(newDevice, relay, links);
-  const empty = v.getByTestId('dash-empty');
-  await expect(empty).toContainText('Heute noch kein Spiel live');
+  const empty = v.getByTestId('spieltag-leer');
+  await expect(empty).toContainText('Heute kein Spiel');
   await expect(empty).toContainText('E1, E2 oder E3');
-  await expect(v.getByTestId('dashboard')).toContainText('E1 · E2 · E3');
+  // 026 F6: die Mannschaftsliste im Kopf entfällt
+  await expect(v.getByTestId('spieltag-datum')).toHaveText('Sa, 07.11.');
 });
 
-test('006 US3-S6 Verbindung weg: "Keine Verbindung · Stand von", danach von selbst aktuell', async ({
+test('006 US3-S6 026 US1-S10 Verbindung weg: "Keine Verbindung · Stand von", danach von selbst aktuell', async ({
   page,
   recorded,
   relay,
@@ -200,21 +198,21 @@ test('006 US3-S6 Verbindung weg: "Keine Verbindung · Stand von", danach von sel
   onMatchday(relay);
   await sendAs(relay, links.trainer, liveSnap({ team: 'E1', now: T, clock: [['kickoff', 5, 1]] }));
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('0:0');
+  await expect(stand(v, 'E1')).toHaveText('0:0');
 
   relay.fail = true;
-  const status = v.getByTestId('dash-status');
+  const status = v.getByTestId('spieltag-status');
   await expect(status).toHaveAttribute('data-state', 'offline');
   await expect(status).toContainText(/Keine Verbindung · Stand von 10:4\d Uhr/);
   const goals = [{ side: 'opp' as const, minute: 6 }];
   await sendAs(relay, links.trainer, liveSnap({ team: 'E1', now: T + 60_000, clock: [['kickoff', 6, 1]], goals }));
   relay.fail = false;
   await v.clock.runFor(5_000);
-  await expect(status).toHaveAttribute('data-state', 'live');
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('0:1');
+  await expect(status).toHaveCount(0);
+  await expect(stand(v, 'E1')).toHaveText('0:1');
 });
 
-test('006 US3-S7 FR-L15 FR-E31 seit 7 Minuten keine Meldung: Hinweis, Minute läuft weiter', async ({
+test('006 US3-S7 FR-L15 FR-E31 026 US1-S13 seit 7 Minuten keine Meldung: Hinweis, Minute läuft weiter', async ({
   page,
   recorded,
   relay,
@@ -224,18 +222,14 @@ test('006 US3-S7 FR-L15 FR-E31 seit 7 Minuten keine Meldung: Hinweis, Minute lä
   onMatchday(relay);
   await sendAs(relay, links.trainer, liveSnap({ team: 'E1', now: T, clock: [['kickoff', 2.5, 1]] }));
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-phase-E1')).toHaveText("3'");
+  await expect(phase(v, 'E1')).toHaveText("1. Halbzeit · 3'");
   await later(v, relay, 7 * MIN + 10_000);
-  await expect(v.getByTestId('dash-phase-E1')).toHaveText("10'");
-  // Spec 020 FR-E31: der Hinweis steht in Klartext schon auf der zugeklappten Karte (ersetzt "Letzte Meldung vor 7 Min")
-  await expect(v.getByTestId('dash-stale-E1')).toBeVisible();
-  await expect(v.getByTestId('dash-stale-E1')).toContainText('Seit 7 Min keine Meldung vom Spielfeld');
-  await v.getByTestId('dash-toggle-E1').click();
-  await expect(v.getByTestId('dash-details-E1')).toBeVisible();
-  await expect(v.getByTestId('dash-stale-E1')).toHaveCount(1);
+  await expect(phase(v, 'E1')).toHaveText("1. Halbzeit · 10'");
+  // Spec 020 FR-E31, 026 F9: der Hinweis steht in Klartext in der Zeile der Tafel
+  await expect(tafel(v, 'E1').getByTestId('tafel-zeile')).toHaveText('Seit 7 Min keine Meldung vom Spielfeld');
 });
 
-test('006 US3-S8 beendetes Spiel bleibt mit "Ende" unter dem laufenden, aufgeklappt mit Datum', async ({
+test('006 US3-S8 026 US1-S8 beendetes Spiel steht mit "Ende" unter "Vorbei", das laufende unter "Jetzt"', async ({
   page,
   recorded,
   relay,
@@ -257,15 +251,17 @@ test('006 US3-S8 beendetes Spiel bleibt mit "Ende" unter dem laufenden, aufgekla
   await sendAs(relay, links.trainer, ended);
   await sendAs(relay, links.trainer, liveSnap({ team: 'E2', now: T, clock: [['kickoff', 3, 1]] }));
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-phase-E1')).toHaveText('Ende');
-  await expect.poll(() => cardIds(v)).toEqual(['dash-card-E2', 'dash-card-E1']);
-  await v.getByTestId('dash-toggle-E1').click();
-  await expect(v.getByTestId('dash-details-E1')).toContainText(
-    'Sa, 07.11.2026 · Anpfiff 09:31 Uhr · Schlusspfiff 10:26 Uhr',
-  );
+  await expect(v.getByTestId('abschnitt-jetzt').getByTestId('tafel')).toHaveAttribute('data-team', 'E2');
+  const row = v.getByTestId('abschnitt-vorbei').getByTestId('zeile');
+  await expect(row).toHaveAttribute('data-team', 'E1');
+  await expect(row).toContainText('09:31');
+  await expect(row.getByTestId('zeile-detail')).toHaveText('gegen TSV Musterstadt · Ende');
+  await expect(row.getByTestId('zeile-ergebnis')).toHaveText('1:0');
+  await row.click();
+  await expect(v.getByTestId('spielseite').getByTestId('tafel-marke')).toHaveText('Ende');
 });
 
-test('006 US3-S9 FR-L14 früheres Spiel desselben Tages als "Heute außerdem"', async ({
+test('006 US3-S9 FR-L14 026 F14 früheres Spiel desselben Tages als Zeile unter "Vorbei"', async ({
   page,
   recorded,
   relay,
@@ -300,12 +296,15 @@ test('006 US3-S9 FR-L14 früheres Spiel desselben Tages als "Heute außerdem"', 
   });
   await sendAs(relay, links.trainer, next);
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-card-E2')).toHaveAttribute('data-game', 'e2-2');
-  await v.getByTestId('dash-toggle-E2').click();
-  await expect(v.getByTestId('dash-earlier-E2')).toHaveText('Heute außerdem: 2:1 gegen TSV Musterstadt');
+  await expect(tafel(v, 'E2')).toHaveAttribute('data-game', 'e2-2');
+  // "Heute außerdem" steht als Zeile unter "Vorbei" (026 F14)
+  const row = zeile(v, 'E2');
+  await expect(row).toHaveAttribute('data-game', 'e2-1');
+  await expect(row.getByTestId('zeile-detail')).toHaveText('gegen TSV Musterstadt · Ende');
+  await expect(row.getByTestId('zeile-ergebnis')).toHaveText('2:1');
 });
 
-test('006 US3-S12 am Vorabend angelegte Spiele zählen am Spieltag zu heute, auch neben dem angepfiffenen', async ({
+test('006 US3-S12 026 US1-S7 am Vorabend angelegte Spiele zählen am Spieltag zu heute, auch neben dem angepfiffenen', async ({
   page,
   recorded,
   relay,
@@ -324,18 +323,17 @@ test('006 US3-S12 am Vorabend angelegte Spiele zählen am Spieltag zu heute, auc
     liveSnap({ ...e1, gameId: 'e1-2', createdAgo: evening - 5, opp: 'SG Beispieltal' }),
   );
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-phase-E2')).toHaveText('noch nicht angepfiffen');
-  await expect(v.getByTestId('dash-phase-E1')).toHaveText('noch nicht angepfiffen');
-  await expect(v.getByTestId('dash-empty')).toHaveCount(0);
-  // Das erste E1-Spiel wird angepfiffen; das zweite bleibt als "Heute außerdem".
+  // noch nicht angepfiffen: Zeilen unter "Gleich"
+  const gleich = v.getByTestId('abschnitt-gleich');
+  await expect(gleich.getByTestId('zeile')).toHaveCount(3);
+  await expect(zeile(v, 'E2')).toContainText('gegen SV Beispielhausen');
+  await expect(v.getByTestId('spieltag-leer')).toHaveCount(0);
+  // Das erste E1-Spiel wird angepfiffen; das zweite bleibt unter "Gleich".
   await sendAs(relay, links.trainer, liveSnap({ ...e1, gameId: 'e1-1', now: T + MIN, clock: [['kickoff', 0.5, 1]] }));
   await later(v, relay, 6_000);
-  await expect(v.getByTestId('dash-card-E1')).toHaveAttribute('data-game', 'e1-1');
-  await v.getByTestId('dash-toggle-E1').click();
-  await expect(v.getByTestId('dash-earlier-E1')).toHaveText(
-    'Heute außerdem: 0:0 gegen SG Beispieltal (noch nicht angepfiffen)',
-  );
-  await expect(v.getByTestId('dash-waiting-E2')).toHaveCount(0);
+  await expect(tafel(v, 'E1')).toHaveAttribute('data-game', 'e1-1');
+  await expect(gleich.locator('[data-testid="zeile"][data-game="e1-2"]')).toContainText('gegen SG Beispieltal');
+  await expect(zeile(v, 'E2')).toBeVisible();
 });
 
 test('006 US3-S10 FR-L11 gefälschte Meldungen werden ignoriert', async ({ page, recorded, relay, newDevice }) => {
@@ -346,12 +344,12 @@ test('006 US3-S10 FR-L11 gefälschte Meldungen werden ignoriert', async ({ page,
   await sendAs(relay, links.trainer, { ...e2AtHalf(), gameId: 'falsch' }, { certTeam: 'E1' });
   await sendAs(relay, links.trainer, e1At37());
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-card-E1')).toBeVisible();
-  await expect(v.getByTestId('dash-card-E2')).toHaveCount(0);
+  await expect(tafel(v, 'E1')).toBeVisible();
+  await expect(tafel(v, 'E2')).toHaveCount(0);
   await expect(v.locator('[data-game="falsch"]')).toHaveCount(0);
 });
 
-test('006 R-L6 Start ohne eigene Daten öffnet das gemerkte Dashboard', async ({ page, recorded, relay, newDevice }) => {
+test('006 R-L6 Start ohne eigene Daten öffnet den gemerkten Spieltag', async ({ page, recorded, relay, newDevice }) => {
   const links = await createLive(page, recorded, { teams: ['E1'] });
   onMatchday(relay);
   const v = await openViewer(newDevice, relay, links);
@@ -359,10 +357,10 @@ test('006 R-L6 Start ohne eigene Daten öffnet das gemerkte Dashboard', async ({
     .poll(async () => (await readStored<{ liveView: { topic: string } | null }>(v, 'settings', 'app'))?.liveView)
     .toBeTruthy();
   await v.goto('./');
-  await expect(v.getByTestId('dashboard')).toBeVisible();
+  await expect(v.getByTestId('spieltag')).toBeVisible();
   expect(v.url()).toContain('#/live/');
   // Spec 020 FR-E41: statt "Zum Torticker" führt "Torticker öffnen" in der Eltern-Hilfe zum Start, ohne erneut umzuleiten.
-  await v.getByTestId('viewer-nav-help').click();
+  await v.getByTestId('kopf-hilfe').click();
   await v.getByTestId('help-row-selbst-trainieren').click();
   await v.getByTestId('help-open').click();
   await expect(v.getByTestId('btn-new-game')).toBeVisible();
@@ -383,7 +381,7 @@ test('006 US3-S11 FR-L16 "Zum Home-Bildschirm" legt das Dashboard ab, nicht den 
   await recordManifests(v);
   await v.clock.setSystemTime(Date.now() + relay.offsetMs);
   await v.goto(asPath(links.viewer));
-  await expect(v.getByTestId('dashboard')).toBeVisible();
+  await expect(v.getByTestId('spieltag')).toBeVisible();
   const app = new URL('./', v.url()).href;
   // Schon der erste Manifest-Verweis der Seite nennt den Zuschauer-Link als Startadresse (Safari liest nur ihn).
   await expect.poll(() => firstManifest(v)).toMatchObject({ start_url: links.viewer, scope: app, id: app });
@@ -395,16 +393,16 @@ test('006 US3-S11 FR-L16 "Zum Home-Bildschirm" legt das Dashboard ab, nicht den 
     expect(read.url.startsWith('blob:')).toBe(true);
     expect(read.errors).toEqual([]);
   }
-  // Auch aus der Eltern-Hilfe heraus bleibt die Startadresse das Dashboard.
-  await v.getByTestId('viewer-nav-help').click();
-  await expect(v.getByTestId('viewer-nav-help')).toHaveAttribute('aria-current', 'page');
+  // Auch aus der Eltern-Hilfe heraus bleibt die Startadresse der Spieltag.
+  await v.getByTestId('kopf-hilfe').click();
+  await expect(v.getByTestId('help-results')).toBeVisible();
   expect(await manifestOf(v)).toMatchObject({ start_url: links.viewer });
 
   // Die Home-Bildschirm-App hat eigene, leere Daten und startet mit der Startadresse: Dashboard.
   const home = await newDevice();
   await home.clock.setSystemTime(Date.now() + relay.offsetMs);
   await home.goto(links.viewer);
-  await expect(home.getByTestId('dashboard')).toBeVisible();
+  await expect(home.getByTestId('spieltag')).toBeVisible();
   await expect(home.getByTestId('btn-new-game')).toHaveCount(0);
 
   // "Torticker öffnen" (Spec 020 FR-E41): wieder das Manifest der App (Chrome liest es neu).
@@ -452,7 +450,7 @@ test('006 FR-L17 Lead-Handy: Start "Spiele verfolgen" (025 F6) und "Spieltag ans
   await expect(b.getByTestId('nav')).toBeVisible();
 });
 
-test('006 FR-L18 Karten ab 375 pt ohne waagrechtes Scrollen, auch mit langen Namen', async ({
+test('006 FR-L18 026 US1-S5 US2-S13 Tafel und Torliste ab 375 pt ohne waagrechtes Scrollen, auch mit langen Namen', async ({
   page,
   recorded,
   relay,
@@ -470,15 +468,15 @@ test('006 FR-L18 Karten ab 375 pt ohne waagrechtes Scrollen, auch mit langen Nam
   });
   await sendAs(relay, links.trainer, long);
   const v = await openViewer(newDevice, relay, links);
-  await v.getByTestId('dash-toggle-E1').click();
-  await expect(v.getByTestId('dash-details-E1')).toBeVisible();
-  const box = await v.getByTestId('dash-card-E1').boundingBox();
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(64);
-  const overflow = await v.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  await expect(tafel(v, 'E1')).toBeVisible();
+  const overflow = () => v.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(await overflow()).toBeLessThanOrEqual(0);
+  await tafel(v, 'E1').getByTestId('alle-tore').click();
+  await expect(v.getByTestId('torliste')).toContainText('Nr. 10 Langername-Doppelname (Gegner)');
+  expect(await overflow()).toBeLessThanOrEqual(0);
 });
 
-test('006 FR-L12 FR-L18 Tabellenzeilen: bei 320 pt (große Schrift, Zoom) Namen in einer Zeile, Heim oben', async ({
+test('006 FR-L12 FR-L18 026 US1-S7 US2-S8 bei 320 pt Namen nicht zusammengedrückt, Heim zuerst', async ({
   page,
   recorded,
   relay,
@@ -490,13 +488,18 @@ test('006 FR-L12 FR-L18 Tabellenzeilen: bei 320 pt (große Schrift, Zoom) Namen 
   await sendAs(relay, links.trainer, liveSnap({ team: 'E1', now: T, opp: 'FC Stuttgart', clock: [], goals: [] }));
   const v = await openViewer(newDevice, relay, links);
   await v.setViewportSize({ width: 320, height: 640 });
-  await expect(v.getByTestId('dash-phase-E1')).toHaveText('noch nicht angepfiffen');
-  await expect(v.getByTestId('dash-score-E1')).toHaveText('0:0');
-  const card = v.getByTestId('dash-card-E1');
-  const names = card.locator('.dash-card__name');
+  // 026: ein nicht angepfiffenes Spiel steht als Zeile unter "Gleich"; die Spielseite zeigt "–:–" statt "0:0"
+  const row = zeile(v, 'E1');
+  await expect(row).toContainText('Feuerbach E1');
+  await expect(row.getByTestId('zeile-detail')).toHaveText('gegen FC Stuttgart');
+  await row.click();
+  const t = v.getByTestId('spielseite').getByTestId('tafel');
+  await expect(t.getByTestId('tafel-stand')).toHaveText('–:–');
+  await expect(t.getByTestId('tafel-marke')).toHaveText('Noch nicht angepfiffen');
+  const names = t.locator('.tafel__name');
   await expect(names).toHaveText(['Feuerbach E1', 'FC Stuttgart']);
   for (const box of await Promise.all((await names.all()).map((n) => n.boundingBox())))
-    expect(box?.height ?? 99).toBeLessThanOrEqual(24); // eine Zeile (22 px)
+    expect(box?.height ?? 99).toBeLessThanOrEqual(30); // eine Zeile
   const overflow = await v.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

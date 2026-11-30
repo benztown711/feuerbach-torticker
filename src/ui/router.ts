@@ -11,7 +11,11 @@ export type Route =
   | { name: 'live' }
   | { name: 'liveDash' }
   | { name: 'plan' }
-  | { name: 'liveView'; data: string; help: boolean; entry: string | null }
+  /**
+   * Zuschauer-Link; `sub` ist der Rest der Adresse (Eltern-Hilfe `/hilfe[/<id>]`, Spec 026 Spielseite
+   * `/tore/<Mannschaft>/<id>`), ausgewertet im nachgeladenen Bildschirm (Bundle-Budget, Spec 026 R-W8).
+   */
+  | { name: 'liveView'; data: string; sub: string }
   /** Spec 024 R-E6: Eltern tickern über den Zuschauer-Link (ohne Navigationsleiste). */
   | { name: 'liveGame'; data: string; id: string; join?: boolean }
   | { name: 'liveNew'; data: string }
@@ -46,9 +50,9 @@ export function parseHash(hash: string): Route {
     return { name: 'liveGame', data: liveGame[1], id: liveGame[2], join: !!liveGame[3] };
   const liveNew = /^\/live\/([A-Za-z0-9_-]+)\/neu$/.exec(path);
   if (liveNew?.[1]) return { name: 'liveNew', data: liveNew[1] };
-  // Zuschauer-Link, mit Eltern-Hilfe unter `/hilfe[/<id>]` (Spec 010 FR-H16).
-  const view = /^\/live\/([A-Za-z0-9_-]+)(\/hilfe(?:\/([a-z0-9-]+))?)?$/.exec(path);
-  if (view?.[1]) return { name: 'liveView', data: view[1], help: !!view[2], entry: view[3] ?? null };
+  // Zuschauer-Link mit Unteradresse (Eltern-Hilfe Spec 010 FR-H16, Spielseite Spec 026 US2).
+  const view = /^\/live\/([\w-]+)(\/.+)?$/.exec(path);
+  if (view?.[1]) return { name: 'liveView', data: view[1], sub: view[2] ?? '' };
   // Auch ohne Daten: WhatsApp macht lange Links teils nur bis `#/trainer/` antippbar (research.md R-L20).
   const lead = /^\/(lead|trainer)\/([A-Za-z0-9_-]*)$/.exec(path);
   if (lead) return { name: 'leadLink', data: lead[2] ?? '', kind: lead[1] === 'trainer' ? 'trainer' : 'lead' };

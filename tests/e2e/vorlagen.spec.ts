@@ -326,11 +326,15 @@ test.describe('009 US3 Teilen-Text und Dashboard', () => {
       }),
     );
     const v = await openViewer(newDevice, relay, links);
-    await expect(v.getByTestId('dash-card-E1')).toBeVisible({ timeout: 5_000 });
-    await v.getByTestId('dash-toggle-E1').click();
-    const goals = v.getByTestId('dash-details-E1').getByTestId('dash-goal');
+    const card = v.locator('[data-testid="tafel"][data-team="E1"]');
+    await expect(card).toBeVisible({ timeout: 5_000 });
+    // 026 US1-S17 US2-S2: "Zuletzt" auf der Tafel, alle Tore mit Vorlage auf der Spielseite
+    await expect(card.getByTestId('tafel-zuletzt')).toHaveText("Zuletzt: Tor Tom (12')");
+    await card.getByTestId('alle-tore').click();
+    const goals = v.getByTestId('torliste').getByTestId('tor');
     await expect(goals).toHaveCount(2);
     await expect(goals.first()).toContainText('Tom');
-    await expect(goals.last()).toContainText('Max (Vorlage: Ben)');
+    await expect(goals.last()).toContainText('Max');
+    await expect(goals.last()).toContainText('Vorlage Ben');
   });
 });

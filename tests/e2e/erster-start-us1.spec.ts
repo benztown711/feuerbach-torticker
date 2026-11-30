@@ -180,7 +180,7 @@ test('022 US1-S9 nicht in der Eltern-Ansicht und nicht im Dashboard der App', as
   await expect(page.getByTestId('dashboard')).toBeVisible();
   await expect(hint(page)).toHaveCount(0);
   const viewer = await openViewer(newDevice, relay, links);
-  await expect(viewer.getByTestId('dashboard')).toBeVisible();
+  await expect(viewer.getByTestId('spieltag')).toBeVisible();
   await expect(viewer.getByTestId('start-install-hint')).toHaveCount(0);
   await expect(viewer.getByText('Home-Bildschirm legen')).toHaveCount(0);
 });

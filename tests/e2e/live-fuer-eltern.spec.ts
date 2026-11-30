@@ -227,7 +227,9 @@ test('028 US4-S5 Der gescannte Link öffnet den Spieltag der Eltern', async ({ p
   const scanned = (await decodeQr(page, page.getByTestId('qr-code')))!;
   expect(scanned).toBe(links.viewer);
   const parent = await openViewer(newDevice, relay, { viewer: scanned, trainer: '' });
-  await expect(parent.getByTestId('dashboard')).toBeVisible();
+  // 026: der Link für Eltern öffnet den Eltern-Spieltag
+  await expect(parent.getByTestId('spieltag')).toBeVisible();
+  await expect(parent.getByTestId('spieltag-kopf').getByRole('heading', { level: 1 })).toHaveText('Spieltag');
 });
 
 test('028 US4-S6 FR-C38 ohne Netz: das Blatt zeigt denselben Code, keine Anfrage verlässt das Gerät', async ({

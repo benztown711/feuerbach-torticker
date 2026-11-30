@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { createLive, liveSnap, MATCHDAY, onMatchday, openViewer, sendAs, type LiveLinks } from './live-helpers';
 import type { FakeRelay } from './relay';
+import { ergebnis, phase, tafel } from './spieltag-helpers';
 
 /**
  * Spec 007 US3: "Letzte Spiele" ganz unten auf dem Dashboard, zugeklappt; Filter Alle/E1/E2/E3, je Mannschaft bis zu
@@ -65,7 +66,7 @@ test('007 US3-S1 zugeklappt; aufgeklappt Filter "Alle" mit allen Mannschaften, "
   // E1 spielt heute: die Karte zeigt das heutige Spiel.
   await sendAs(relay, links.trainer, liveSnap({ team: 'E1', now: MATCHDAY, clock: [['kickoff', 5, 1]] }));
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-phase-E1')).toHaveText("6'");
+  await expect(phase(v, 'E1')).toHaveText("1. Halbzeit · 6'");
 
   await expect(toggle(v)).toHaveAttribute('aria-expanded', 'false');
   await expect(rows(v)).toHaveCount(0);
@@ -85,7 +86,7 @@ test('007 US3-S1 zugeklappt; aufgeklappt Filter "Alle" mit allen Mannschaften, "
   await expect(recent(v)).toContainText('Bis zu 10 Spiele je Mannschaft, neuestes zuerst.');
 });
 
-test('007 US3-S2 Filter "E2": nur E2, Karten unverändert; beim nächsten Aufklappen wieder "E2"', async ({
+test('007 US3-S2 026 F3 Filter "E2": nur E2, Spieltag unverändert; beim nächsten Aufklappen wieder "E2"', async ({
   page,
   recorded,
   relay,
@@ -97,13 +98,14 @@ test('007 US3-S2 Filter "E2": nur E2, Karten unverändert; beim nächsten Aufkla
   await playedAgo(relay, links, 'E2', 7, { opponent: 'SV Beispielhausen' });
   await playedAgo(relay, links, 'E2', 14, { opponent: 'FC Probestadt' });
   const v = await openViewer(newDevice, relay, links);
-  for (const team of ['E1', 'E2']) await expect(v.getByTestId(`dash-phase-${team}`)).toHaveText('Ende · 31.10.');
-  const cards = await v.locator('[data-testid^="dash-card-"]').allInnerTexts();
+  // 026 F3: heute kein Spiel, frühere Spiele nur unter "Letzte Spiele"
+  await expect(v.getByTestId('spieltag-leer')).toContainText('Heute kein Spiel');
+  const cards = await v.getByTestId('spieltag-leer').allInnerTexts();
   await toggle(v).click();
   await filter(v, 'E2').click();
   await expect(filter(v, 'E2')).toHaveAttribute('aria-pressed', 'true');
   await expect(rows(v)).toHaveText([/31\.10\..*gegen SV Beispielhausen/, /24\.10\..*gegen FC Probestadt/]);
-  expect(await v.locator('[data-testid^="dash-card-"]').allInnerTexts()).toEqual(cards);
+  expect(await v.getByTestId('spieltag-leer').allInnerTexts()).toEqual(cards);
 
   await toggle(v).click();
   await expect(rows(v)).toHaveCount(0);
@@ -116,7 +118,7 @@ test('007 US3-S2 Filter "E2": nur E2, Karten unverändert; beim nächsten Aufkla
   await expect(filter(v, 'E2')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('007 US3-S3 das heutige Spiel der Karte steht nicht noch einmal unter "Letzte Spiele"', async ({
+test('007 US3-S3 026 US1-S8 das heutige Spiel steht unter "Vorbei", nicht noch einmal unter "Letzte Spiele"', async ({
   page,
   recorded,
   relay,
@@ -126,7 +128,7 @@ test('007 US3-S3 das heutige Spiel der Karte steht nicht noch einmal unter "Letz
   await playedAgo(relay, links, 'E3', 7, { opponent: 'SG Beispieltal' });
   await playedAgo(relay, links, 'E3', 0, { gameId: 'heute', opponent: 'FC Heute', own: 4, opp: 2 });
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-score-E3')).toHaveText('4:2');
+  await expect(ergebnis(v, 'E3')).toHaveText('4:2');
   await toggle(v).click();
   await expect(rows(v)).toHaveText([/31\.10\..*gegen SG Beispieltal/]);
   await expect(recent(v)).not.toContainText('FC Heute');
@@ -163,7 +165,7 @@ test('007 US3-S5 ohne frühere Spiele kein Block; Mannschaft ohne frühere Spiel
   onMatchday(relay);
   await sendAs(relay, links.trainer, liveSnap({ team: 'E1', now: MATCHDAY, clock: [['kickoff', 5, 1]] }));
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-card-E1')).toBeVisible();
+  await expect(tafel(v, 'E1')).toBeVisible();
   await expect(recent(v)).toHaveCount(0);
 
   await playedAgo(relay, links, 'E1', 7);

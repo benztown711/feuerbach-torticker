@@ -77,7 +77,7 @@ test('018 US1-S4 US1-S5 US2-S10 nur Zuschauer-Link: Spiele verfolgen und Trainer
   // B hat eigene Spiele und öffnet den Zuschauer-Link im Torticker.
   await startGame(b, { ownTeam: 'Sportvg Feuerbach E1', opponent: 'FC Musterdorf' });
   await b.goto(asPath(links.viewer));
-  await expect(b.getByTestId('dashboard')).toBeVisible();
+  await expect(b.getByTestId('spieltag')).toBeVisible();
   await b.goto('./');
   await expect(b.getByTestId('start-follow-line')).toHaveText('Unser Spieltag');
   // Geändert durch Spec 020 Nachbesserung FR-E62: B hat eine eigene Mannschaft, also führt der Knopf "Eltern live
