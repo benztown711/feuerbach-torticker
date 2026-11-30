@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createGame } from '../../src/domain/game';
 import type { BoardEntry } from '../../src/domain/live-board';
 import type { LiveGameSnapshot } from '../../src/domain/live-snapshot';
@@ -124,6 +124,27 @@ describe('ownGames (FR-T30, FR-T34, FR-T35)', () => {
 
   it('angepfiffen am Vortag ohne Schlusspfiff zählt als beendet (Spec 006 FR-L16)', () => {
     expect(ownGames([game(kicked(24 * 60))], e1, { games: [] }, ctx)).toEqual([]);
+  });
+
+  it('027 FR-T34 angelegt, nie angepfiffen: nur am Spieltag (am Vorabend angelegt zählt), danach nicht mehr', () => {
+    const DAY = 24 * 60 * min(1);
+    const ids = (games: Game[], c = ctx) => ownGames(games, e1, { games: [] }, c).map((o) => o.id);
+    // Am Vorabend angelegt: gilt heute (Spec 006 US3-S12)
+    expect(ids([game({ id: 'vorabend', createdAt: NOW - min(15 * 60) })])).toEqual(['vorabend']);
+    // Vor zwei Tagen angelegt und nie angepfiffen: steht nicht mehr da
+    expect(ids([game({ id: 'alt', createdAt: NOW - 2 * DAY })])).toEqual([]);
+    // Heute angelegt, am nächsten Tag ohne Anpfiff: weg
+    expect(ids([game({ id: 'gestern' })], { ...ctx, now: NOW + 2 * DAY, serverNow: NOW + 2 * DAY })).toEqual([]);
+    // Lokal verloren, angelegt vor zwei Tagen: ebenso nicht
+    const old = entry(snap({ gameId: 'x9', by: 'Paul', clock: [], createdAt: NOW - 2 * DAY }));
+    expect(ownGames([], e1, { games: [old] }, ctx)).toEqual([]);
+  });
+
+  it('beendete Spiele der Historie werden gar nicht erst aufbereitet (keine Tafel)', () => {
+    const sends = vi.fn(e1);
+    const fin = game({ status: 'finished', clockEvents: [{ type: 'kickoff', at: NOW - min(60), section: 1 }] });
+    expect(ownGames([fin], sends, { games: [] }, ctx)).toEqual([]);
+    expect(sends).not.toHaveBeenCalled();
   });
 
   it('übergeben, nicht sendend (andere Mannschaft, "Nicht live senden"): kein "Dein Spiel"', () => {
