@@ -201,7 +201,7 @@ export function ElternSpieltag({
                     key={r.key}
                     row={r}
                     onOpen={gameId ? () => onOpen(r.team, gameId) : null}
-                    onTick={ticker.tick(r)}
+                    onTick={ticker.tick(r, onOpen)}
                   />
                 );
               })}
