@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { BoardCard, BoardEntry } from '../../../domain/live-board';
-import { allowedTeams, tickerLine, tickerWho, type TickerLine } from '../../../domain/live-parent';
+import type { BoardEntry } from '../../../domain/live-board';
+import { allowedTeams, tickerWho } from '../../../domain/live-parent';
 import type { SoonRow } from '../../../domain/spieltag';
 import type { PlanEntry, ViewerLink } from '../../../domain/types';
 import {
@@ -11,9 +11,7 @@ import {
   saveTickerName,
   takeOver,
   tickerName,
-  trainerTakeOver,
 } from '../../../platform/parent-ticker';
-import { getSettings } from '../../../platform/db';
 import type { ReceiverState } from '../../../platform/live-receiver';
 import { TakeoverSheet } from '../../components/ticker-sheets';
 import type { SpielmenueItem } from '../../components/spielmenue';
@@ -21,9 +19,8 @@ import { navigate } from '../../router';
 import { useTickerStart } from './use-ticker-start';
 
 /**
- * Spec 024 US1 bis US3, Spec 026 US2, US3: Ticker-Wege der Eltern (und "Spiel übernehmen" der Trainer auf dem
- * Bildschirm "Spiele verfolgen", Spec 024 US4-S5). Aus `live-dashboard.tsx` gezogen (Spec 026 R-W1), damit der
- * Eltern-Spieltag und der eingefrorene Trainer-Bildschirm dieselben Abläufe nutzen. Spec 027: Der Ticker-Knopf öffnet
+ * Spec 024 US1 bis US3, Spec 026 US2, US3: Ticker-Wege der Eltern im Spieltag (Spec 026 R-W1). Der frühere Bildschirm
+ * "Spiele verfolgen" der Trainer ist mit Spec 028 US3 entfallen (Trainer: `trainer-spieltag.tsx`). Spec 027: Der Ticker-Knopf öffnet
  * die Spielseite, gestartet wird über das Tickern-Blatt (`use-ticker-start.tsx`); "Wie heißt du?" und die
  * Bestätigung entfallen (FR-T06, FR-T07).
  */
@@ -51,8 +48,6 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
   const [own, setOwn] = useState<string[]>([]);
   const [trainer, setTrainer] = useState(true);
   const [me, setMe] = useState('');
-  /** Spec 025 FR-F34: "Trainer Jonas" bzw. "Trainer" als Name dieses Trainer-Handys. */
-  const [trainerMe, setTrainerMe] = useState('Trainer');
   const [sheet, setSheet] = useState<TickerSheet | null>(null);
   const [error, setError] = useState('');
   /** Gegen Doppeltipps: ein Anlegen bzw. Übernehmen zur Zeit. */
@@ -66,13 +61,12 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
   };
   useEffect(() => {
     let alive = true;
-    void Promise.all([ownLiveIds(), isTrainerDevice(), tickerName(), getSettings()])
-      .then(([ids, t, name, s]) => {
+    void Promise.all([ownLiveIds(), isTrainerDevice(), tickerName()])
+      .then(([ids, t, name]) => {
         if (!alive) return;
         setOwn(ids);
         setTrainer(t);
         setMe(name);
-        setTrainerMe(tickerWho({ name: s.trainerName || null, trainer: true }) ?? 'Trainer');
       })
       .catch(() => undefined);
     return () => {
@@ -80,8 +74,6 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
     };
   }, [board]);
   const parent = !!parentPath && !trainer;
-  // Spec 024 US4-S5: Trainer-Handy holt ein Spiel auf "Live für Eltern" zurück.
-  const trainerApp = !parentPath && trainer;
   const go = (id: string): void => navigate(`${parentPath}/spiel/${id}`);
   const fail = (e: unknown): void => {
     setSheet(null);
@@ -98,73 +90,6 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
     );
   // Spec 027 US2, US5: Tickern-Blatt (nur Eltern-Handys, FR-T42).
   const start = useTickerStart({ view, state, parentPath: parentPath ?? '' });
-
-  /* ---------- Bildschirm "Spiele verfolgen" der Trainer (Spec 024, unverändert) ---------- */
-
-  const entryOf = (c: BoardCard): BoardEntry | undefined =>
-    board.games.find((e) => e.snap.team === c.key && e.snap.gameId === c.gameId);
-  const isOwn = (c: BoardCard): boolean => c.group !== 'planned' && own.includes(c.gameId);
-  const running = (c: BoardCard): boolean => c.group === 'running' || c.group === 'created';
-  /** FR-E14: eigener Name, aber hier kein Spiel (z. B. WhatsApp-Browser geschlossen): ohne Rückfrage weiter. */
-  const mineLost = (c: BoardCard): boolean =>
-    !!me && !isOwn(c) && c.ticker?.name === me && !c.ticker.trainer && running(c);
-
-  const line = (c: BoardCard): TickerLine | null =>
-    c.group === 'planned'
-      ? null
-      : tickerLine(c.ticker ?? { name: null, trainer: false }, {
-          own: isOwn(c),
-          ended: c.group === 'finished',
-        });
-
-  const action = (c: BoardCard): ComponentChildren => {
-    if (!parent || !canTick(board, c.key)) return null;
-    if ((isOwn(c) || mineLost(c)) && running(c)) {
-      const entry = entryOf(c);
-      return (
-        <button
-          type="button"
-          class="btn btn--primary btn--tall dash-tick"
-          data-testid={`dash-resume-${c.key}`}
-          onClick={() => (isOwn(c) ? go(c.gameId) : entry && takeOverNow(entry))}
-        >
-          Weiter tickern
-        </button>
-      );
-    }
-    return null;
-  };
-
-  const takeover = (c: BoardCard): ComponentChildren => {
-    const allowed = trainerApp ? board.config?.teams.includes(c.key) === true : parent && canTick(board, c.key);
-    if (!allowed || isOwn(c) || mineLost(c) || !running(c)) return null;
-    const entry = entryOf(c);
-    if (!entry) return null;
-    const stale = c.staleMinutes !== null && c.staleMinutes >= 5;
-    const ask = (name: string): void =>
-      setSheet({
-        kind: 'takeover',
-        entry,
-        who: tickerWho(c.ticker),
-        state: `${c.score}, ${c.phase}`,
-        staleMinutes: stale ? c.staleMinutes : null,
-        name,
-        ask: !trainerApp && !me,
-      });
-    return (
-      <button
-        type="button"
-        class="btn btn--secondary btn--tall dash-takeover"
-        data-testid={`dash-takeover-${c.key}`}
-        onClick={() => {
-          setError('');
-          ask(trainerApp ? trainerMe : me);
-        }}
-      >
-        {stale ? 'Weiter tickern' : 'Spiel übernehmen'}
-      </button>
-    );
-  };
 
   /* ---------- Eltern-Spieltag (Spec 026) ---------- */
 
@@ -230,8 +155,6 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
       {error}
     </p>
   );
-  /** Bildschirm "Spiele verfolgen": Fehler beim Übernehmen der Trainer (Spec 024 US4-S5). */
-  const missing = trainerApp && error ? errorText : null;
 
   /**
    * US3-S9 bis S11, FR-W22: fester Platz "Spiel nicht dabei? Selbst tickern". Spec 027 FR-T14: "Neues Spiel" ohne
@@ -269,21 +192,13 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
         team={entry.snap.team}
         askName={ask ? (n) => setSheet({ ...sheet, name: n }) : undefined}
         onNo={close}
-        onYes={() =>
-          trainerApp
-            ? once(() => trainerTakeOver(entry, state.skew).then((id) => navigate(`/spiel/${id}`), fail))
-            : takeOverNow(entry, name)
-        }
+        onYes={() => takeOverNow(entry, name)}
       />
     );
   }
   if (start.node) node = start.node;
   return {
     own,
-    line,
-    action,
-    takeover,
-    missing,
     resume,
     tick,
     startPlan,

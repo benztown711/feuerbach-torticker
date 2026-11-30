@@ -249,7 +249,7 @@ Wer in der App oder in der Hilfe liest, findet für die Sache nur noch „Spielt
 - **US6-S2** **Given** der Schalter beim Anlegen, **Then** heißt er „Live im Spieltag“ mit unveränderter Hilfezeile („Eltern sehen das Spiel in „<Titel>“.“ bzw. „Wird nicht gesendet, z. B. Testspiel. …“).
 - **US6-S3** **Given** der Startknopf „Spiele verfolgen“ und der Navigationseintrag „Live für Eltern“, **Then** heißen sie unverändert; „Spiele verfolgen“ ist kein Seitentitel mehr (US3-S1).
 - **US6-S4** **Given** die Hilfe, **Then** enthalten die Einträge aus der Liste der Ausgangslage (Trainer-Texte) weder „Dashboard“ noch „Zuschauer-Link“ im Text; die Suchbegriffe („keywords“) behalten „dashboard“ und „zuschauer-link“, damit alte Suchen weiter finden (Spec 010 FR-H04).
-- **US6-S5** **Given** die Hilfe-Suche nach „Dashboard“, **Then** findet sie „Wie verfolge ich die Spiele, wenn ein anderer Trainer tickert?“.
+- **US6-S5** **Given** die Hilfe-Suche nach „Dashboard“, **Then** findet sie den Eintrag `spiele-verfolgen`, ab US3 mit dem Titel „Wie verfolge ich die Spiele eines Spieltags?“ (vorher „Wie verfolge ich die Spiele, wenn ein anderer Trainer tickert?“, Abschnitt „Hilfe“).
 - **US6-S6** **Given** der Spieltag der App (US3), **Then** ist der Seitentitel „Spieltag“ (nicht der Titel des Live-Spieltags); der Titel steht als Anlass in der Unterzeile.
 
 ---
@@ -313,8 +313,9 @@ Wer in der App oder in der Hilfe liest, findet für die Sache nur noch „Spielt
 - **FR-C30**: Auf Trainer-Handys DARF der Spieltag keine Knöpfe „Ich tickere dieses Spiel“ und keinen Zweitknopf „Spiel übernehmen“ zeigen; „Spiel nicht dabei? Selbst tickern“ MUSS „Neues Spiel“ öffnen (US3-S3, US3-S4, US3-S5).
 - **FR-C31**: Das eigene laufende Spiel MUSS als Tafel mit „Du tickerst“ und „Weiter tickern“ erscheinen und den Spielbildschirm öffnen (US3-S6).
 - **FR-C32**: Offline, unter der Woche und große Schrift MÜSSEN wie in Spec 026 behandelt werden (US3-S7, US3-S10, US3-S11).
-- **FR-C33**: Neu ausgestellte Spieltage und Handys mit nur gemerktem Link MÜSSEN wie in Spec 018 US1-S4 bis S6 behandelt werden (US3-S8, US3-S9).
+- **FR-C33**: Neu ausgestellte Spieltage und Handys mit nur gemerktem Link MÜSSEN wie in Spec 018 US1-S4 bis S6 behandelt werden (US3-S8, US3-S9). Ein Handy mit nur gemerktem Link sieht im Spieltag der App kein „Spiel nicht dabei? Selbst tickern“ (es sendet nicht in den Live-Spieltag); neu ausgestellt nennt der Spieltag der App auf einem Trainer-Handy den Weg „Füge den neuen Trainer-Link aus eurer Trainergruppe ein (Mehr → Live für Eltern → Für Trainer).“ (Spec 020 FR-E42), mit nur gemerktem Link den Satz der Eltern („Bitte den neuen Link aus der Elterngruppe öffnen.“). Der einmalige Hinweis der Eltern (Spec 026 US7) erscheint in der App nicht; die Fußzeile lautet wie bei den Eltern „Aktualisiert sich von selbst.“ (ersetzt „Tippe auf ein Spiel für Tore und Details.“).
 - **FR-C33a**: Vom Spielbildschirm eines Trainers MUSS der Weg zum Spieltag über den Start („Spiele verfolgen“) führen; das Kennzeichen „Live“ führt nicht mehr dorthin (Spec 025 Festlegung F6); die Zeile „andere Spiele“ bleibt (US3-S13, Festlegung 22).
+- **FR-C33b**: Die Zeile „andere Spiele“ im Spielbildschirm (Spec 006 US4) MUSS mindestens 64 pt hoch sein, Schrift mindestens 16 px, und am Ende sichtbar „Spieltag ›“ zeigen (wohin sie führt); bei mehreren Spielen bricht sie zwischen den Spielen um statt abzuschneiden. Auf niedrigen Bildschirmen (Höhe bis 700 pt, iPhone SE) ist sie mindestens 44 pt hoch, damit die Tor-Knöpfe mit Statuszeile, Ereignis-Zeile und zwei Zeilen Torliste ohne Scrollen ganz sichtbar bleiben (Spec 006 FR-033, Spec 019 FR-A23, Spec 025 FR-F19, FR-F37) (US3-S13, Design-Check zu PR 3).
 
 **Live für Eltern und QR-Code (US4)**
 

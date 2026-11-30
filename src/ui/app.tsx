@@ -49,7 +49,8 @@ const loadRoster = () => import('./screens/roster').then((m) => m.RosterScreen);
 const loadSettings = () => import('./screens/settings').then((m) => m.SettingsScreen);
 /** Spec 026: Eltern-Spieltag (Link für Eltern) mit Spielseite und Eltern-Hilfe. */
 const loadViewer = () => import('./screens/spieltag/viewer-screen').then((m) => m.ViewerScreen);
-const loadAppDashboard = () => import('./screens/spieltag/viewer-screen').then((m) => m.AppDashboardScreen);
+/** Spec 028 US3: "Spiele verfolgen" zeigt den Spieltag in der App (Trainer-Fassung, im selben Modul). */
+const loadAppDashboard = () => import('./screens/spieltag/viewer-screen').then((m) => m.TrainerSpieltagScreen);
 /** Spec 028 US2: Spielseite "Zuschauen" der Trainer. */
 const loadWatch = () => import('./screens/spieltag/trainer-watch').then((m) => m.TrainerWatchScreen);
 /** Spec 024 US3: "Neues Spiel" für Eltern (nachgeladen wie das Dashboard). */

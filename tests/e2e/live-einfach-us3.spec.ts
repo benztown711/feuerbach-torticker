@@ -307,7 +307,7 @@ test('020 US3-S8 Korrektur und Entfernen eines Tores: kein Hinweis, der Stand ä
   expect(await rec()).toEqual(before);
 });
 
-test('020 US3-S9 026 US6-S9 FR-E27 Dashboard in der App: Titel und Ansage, aber weder Vibration noch Ton noch Schalter', async ({
+test('020 US3-S9 026 US6-S9 028 US3-S12 FR-E27 Spieltag in der App: Titel und Ansage, aber weder Vibration noch Ton noch Schalter', async ({
   page,
   recorded,
   relay,
@@ -319,7 +319,7 @@ test('020 US3-S9 026 US6-S9 FR-E27 Dashboard in der App: Titel und Ansage, aber 
   // Der Schalter der Eltern-Ansicht ist auf diesem Gerät an gemerkt: in der App darf er trotzdem nichts spielen
   await page.evaluate(() => window.localStorage.setItem('torticker-goal-sound', '1'));
   await page.goto('./#/live-spieltag/dashboard');
-  await expect(page.getByTestId('dash-score-E1')).toHaveText('2:1');
+  await expect(page.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-stand')).toHaveText('2:1');
   await expect(page.getByTestId('dash-sound')).toHaveCount(0);
   await expect(page.getByTestId('ton')).toHaveCount(0);
   await expect(page.getByRole('switch', { name: 'Ton' })).toHaveCount(0);

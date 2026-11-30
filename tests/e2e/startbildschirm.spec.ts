@@ -30,7 +30,7 @@ async function aTransmits(page: Page, relay: FakeRelay, viewer: string): Promise
   return (await latestState(relay, viewer))?.gameId as string;
 }
 
-test('018 US1-S1 US1-S2 US1-S7 Spiele verfolgen öffnet das Dashboard, Spiel führt zurück, Verwalten bleibt unter Mehr', async ({
+test('018 US1-S1 US1-S2 US1-S7 028 US3-S1 US6-S6 Spiele verfolgen öffnet den Spieltag, Spiel führt zurück, Verwalten bleibt unter Mehr', async ({
   page,
   recorded,
   relay,
@@ -48,8 +48,10 @@ test('018 US1-S1 US1-S2 US1-S7 Spiele verfolgen öffnet das Dashboard, Spiel fü
   expect(order.indexOf('btn-new-game')).toBeLessThan(order.indexOf('start-follow'));
 
   await page.getByTestId('start-follow').click();
-  await expect(page.getByTestId('dashboard')).toBeVisible();
-  await expect(page.getByTestId('dash-title')).toHaveText('Unser Spieltag');
+  await expect(page.getByTestId('spieltag')).toBeVisible();
+  // 028 US6-S6: Seitentitel "Spieltag" (vorher der Titel des Live-Spieltags); der Standardtitel steht nicht als Anlass da
+  await expect(page.getByTestId('spieltag-titel')).toHaveText('Spieltag');
+  await expect(page.getByTestId('spieltag-datum')).not.toContainText('Unser Spieltag');
   await page.getByTestId('nav-game').click();
   await expect(page.getByTestId('btn-new-game')).toBeVisible();
 
@@ -88,7 +90,7 @@ test('018 US1-S4 US1-S5 US2-S10 nur Zuschauer-Link: Spiele verfolgen und Trainer
   await b.clock.runFor(3_000);
   await expect(b.locator('[data-testid^="start-take-"]')).toHaveCount(0);
   await b.getByTestId('start-follow').click();
-  await expect(b.getByTestId('dashboard')).toBeVisible();
+  await expect(b.getByTestId('spieltag')).toBeVisible();
 });
 
 test('018 US2-S1 US2-S2 US2-S3 US2-S5 028 US1-S1 US1-S7 US2-S7 FR-C07 B übernimmt das laufende E2-Spiel über "Zuschauen", "…" und "Spiel übernehmen", nicht mehr vom Startbildschirm', async ({
@@ -237,7 +239,7 @@ test('018 US2-S9 US1-S3 028 US1-S12 ohne Netz: keine Tafel, alles andere sofort;
   await expect(b.getByAltText('Wappen der Sportvg Feuerbach')).toBeVisible();
   // US1-S3: "Spiele verfolgen" geht auch ohne Netz.
   await b.getByTestId('start-follow').click();
-  await expect(b.getByTestId('dashboard')).toBeVisible();
+  await expect(b.getByTestId('spieltag')).toBeVisible();
   await b.getByTestId('nav-game').click();
 
   relay.fail = false;

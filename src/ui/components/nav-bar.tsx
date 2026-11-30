@@ -19,7 +19,8 @@ const TAB_OF: Record<Exclude<Route['name'], 'leadLink' | 'liveView' | 'liveGame'
   settings: 'more',
   help: 'more',
   live: 'more',
-  liveDash: 'more',
+  // Spec 028 US3-S2: der Spieltag gehört zu "Spiel" (Weg über den Start).
+  liveDash: 'game',
   plan: 'more',
 };
 

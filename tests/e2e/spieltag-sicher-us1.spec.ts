@@ -41,7 +41,9 @@ test('012 US1-S1 US1-S2 US1-S5 Startbildschirm: Karte, Trainer-Link aus der Zwis
   await expect(b.getByTestId('start-follow-line')).toHaveText('Unser Spieltag · E1, E2');
   expect((await liveOf(b))?.topic).toBeTruthy();
   await b.getByTestId('start-follow').click();
-  await expect(b.getByTestId('dashboard')).toBeVisible();
+  // Spec 028 US3: "Spiele verfolgen" zeigt den Spieltag in der App (vorher Bildschirm "dashboard").
+  await expect(b.getByTestId('spieltag')).toBeVisible();
+  await expect(b.getByTestId('spieltag-titel')).toHaveText('Spieltag');
 });
 
 test('012 US1-S3 leere oder gesperrte Zwischenablage: Einfügefeld, danach Startbildschirm', async ({
