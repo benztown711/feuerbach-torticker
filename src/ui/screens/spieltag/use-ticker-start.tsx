@@ -84,22 +84,30 @@ export function useTickerStart(o: {
       .then(setSaved)
       .catch(() => undefined);
   }, []);
-  // US2-S5: Die Zurück-Geste schließt das Blatt wie "Abbrechen" (nicht während des Starts).
+  /** Adresse beim Öffnen; das Blatt gehört zu ihr. */
+  const openHash = useRef('');
+  /**
+   * US2-S5: Die Zurück-Geste schließt das Blatt wie "Abbrechen" (nicht während des Starts). Der Beobachter steht ab dem
+   * Einhängen, nicht erst nach dem Öffnen: eine sehr schnelle Zurück-Geste direkt nach dem Öffnen ließ das Blatt sonst
+   * über dem Spieltag stehen (Effekte laufen erst nach dem Zeichnen).
+   */
   useEffect(() => {
-    if (!target) return;
     const off = (): void => {
       if (!working.current) setTarget(null);
     };
     window.addEventListener('hashchange', off);
     return () => window.removeEventListener('hashchange', off);
-  }, [target]);
+  }, []);
+  const moved = (): boolean => window.location.hash !== openHash.current;
 
   /** Eigene Spiele und gemerkten Namen vor dem Öffnen lesen: sonst gälte das eigene Spiel kurz als fremd. */
   const open = (t: StartTarget): void => {
+    openHash.current = window.location.hash;
     void Promise.all([ownLiveIds(), tickerName()])
       .catch((): [string[], string] => [[], saved])
       .then(([ids, me]) => {
-        if (!alive.current) return;
+        // Während des Lesens verlassen (Zurück-Geste): nicht mehr öffnen.
+        if (!alive.current || moved()) return;
         const board = stateRef.current?.board;
         const team = t.kind === 'plan' ? t.plan.team : t.input.team;
         setSquad(board ? viewerPlayers(board.squads, team).length : 0);
@@ -185,7 +193,7 @@ export function useTickerStart(o: {
   };
 
   let node = null;
-  if (target && board) {
+  if (target && board && (working.current || !moved())) {
     let gone = false;
     let busy = lost;
     if (!busy && target.kind === 'plan') {

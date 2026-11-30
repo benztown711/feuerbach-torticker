@@ -158,6 +158,25 @@ test('027 US2-S5 US2-S13 Abbrechen, Abdunkler, Escape, Zurück-Geste; Dialog mit
   await p.goBack();
   await expect(sheet(p)).toHaveCount(0);
   await expect(spieltag(p)).toBeVisible();
+
+  // Zurück-Geste sofort nach dem Öffnen (sobald das Blatt im DOM steht, vor dem nächsten Bild): schließt ebenso
+  await p.goForward();
+  await expect(p.getByTestId('free-game-tick')).toBeVisible();
+  await p.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const mo = new MutationObserver(() => {
+          if (!document.querySelector('[data-testid="ticker-start"]')) return;
+          mo.disconnect();
+          history.back();
+          resolve();
+        });
+        mo.observe(document.body, { childList: true, subtree: true });
+        document.querySelector<HTMLButtonElement>('[data-testid="free-game-tick"]')?.click();
+      }),
+  );
+  await expect(spieltag(p)).toBeVisible();
+  await expect(sheet(p)).toHaveCount(0);
   expect(relay.posts.length).toBe(posts);
 });
 
