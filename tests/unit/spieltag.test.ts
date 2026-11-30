@@ -833,6 +833,17 @@ describe('027 US4 "Dein Spiel": eigene Spiele nicht zusätzlich unter "Jetzt" un
     expect(mineView(linked, ['lokal']).soon.map((r) => r.key)).toEqual(['E2/p2']);
   });
 
+  it('027 US4-S3 026 F15 das eigene Planspiel nimmt dem nächsten Spiel derselben Mannschaft den Knopf nicht', () => {
+    const b = board({
+      plan: [plan({ id: 'p1', time: '12:25' }), plan({ id: 'p2', time: '12:40', opponent: 'SV Beispielstadt' })],
+    });
+    expect(mineView(b, []).soon.map((r) => [r.key, r.tickable])).toEqual([
+      ['E1/p1', true],
+      ['E1/p2', false],
+    ]);
+    expect(mineView(b, ['p1']).soon.map((r) => [r.key, r.tickable])).toEqual([['E1/p2', true]]);
+  });
+
   it('027 US4-S2 nur das eigene Spiel: kein Zustand "leer"', () => {
     expect(mineView(board(), []).empty).not.toBeNull();
     expect(mineView(board(), ['mein']).empty).toBeNull();

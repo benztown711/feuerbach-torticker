@@ -217,8 +217,12 @@ function soonRows(
   inScope: (team: string) => boolean,
   serverNow: number,
   opts: SpieltagOptions,
+  mine: ReadonlySet<string>,
 ): SoonRow[] {
   const today = dayKey(serverNow, opts.timeZone);
+  // Spec 027 FR-T31: Ein Planspiel des eigenen Spiels (gleiche Kennung oder verknüpft) steht nicht unter "Gleich".
+  // Vor der Regel F15 entfernt, damit das nächste Spiel der Mannschaft seinen Knopf behält.
+  const minePlan = (e: PlanEntry): boolean => mine.has(e.id) || (e.gameId !== undefined && mine.has(e.gameId));
   const created = states
     .filter((st) => st.group === 'created' && st.today)
     .map((st): SoonRow => {
@@ -243,7 +247,13 @@ function soonRows(
     });
   const planned = board.plan
     .filter(
-      (e) => onDashboard(e) && e.date === today && teams.includes(e.team) && inScope(e.team) && !planUsed(board, e),
+      (e) =>
+        onDashboard(e) &&
+        e.date === today &&
+        teams.includes(e.team) &&
+        inScope(e.team) &&
+        !planUsed(board, e) &&
+        !minePlan(e),
     )
     .map((e): SoonRow => {
       const at = plannedAt(e, serverNow, opts.timeZone);
@@ -396,12 +406,7 @@ export function spieltagView(board: Board, serverNow: number, opts: SpieltagOpti
         staleMinutes: silent >= 5 * MINUTE_MS ? Math.floor(silent / MINUTE_MS) : null,
       };
     });
-  // Ein Planspiel des eigenen Spiels (gleiche Kennung oder verknüpft) steht ebenfalls nicht unter "Gleich".
-  const minePlan = (id: string): boolean =>
-    mine.has(id) || board.plan.some((e) => e.id === id && e.gameId !== undefined && mine.has(e.gameId));
-  const soon = soonRows(board, shown, teams, inScope, serverNow, opts).filter(
-    (r) => r.planId === null || !minePlan(r.planId),
-  );
+  const soon = soonRows(board, shown, teams, inScope, serverNow, opts, mine);
   const newestFirst = (a: GameState, b: GameState): number => startOf(b.entry) - startOf(a.entry);
   const finishedToday = states.filter((st) => st.group === 'finished' && st.today).sort(newestFirst);
   const filtered = filter !== FILTER_ALL;
