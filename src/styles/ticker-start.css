@@ -116,7 +116,7 @@
   line-height: 22px;
 }
 
-.spielseite--frei {
+.spieltag.spielseite--frei {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
