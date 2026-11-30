@@ -54,7 +54,9 @@ test('018 US1-S1 US1-S2 US1-S7 Spiele verfolgen öffnet das Dashboard, Spiel fü
 
   await page.goto('./#/live-spieltag');
   await expect(page.getByTestId('live-overview')).toBeVisible();
-  await expect(page.getByTestId('btn-live-dashboard')).toBeVisible();
+  // Spec 028 FR-C34: der Weg zum Spieltag ist "Spiele verfolgen" auf dem Start; "Dashboard ansehen" entfällt hier.
+  await expect(page.getByTestId('btn-live-dashboard')).toHaveCount(0);
+  await expect(page.getByTestId('invite-card')).toBeVisible();
 });
 
 test('018 US1-S4 US1-S5 US2-S10 nur Zuschauer-Link: Spiele verfolgen und Trainer-Karte, nie übernehmen', async ({

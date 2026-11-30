@@ -375,8 +375,8 @@ export function SettingsScreen() {
               onChange={(e) => save({ ...settings, trainerName: e.currentTarget.value.trim() })}
             />
             <p class="field__help">
-              Steht im Spielplan („Tickert: …“) und auf dem Dashboard („Trainer … tickert bereits“). Leer: „vergeben“
-              bzw. „Trainer“.
+              Steht im Spielplan („Tickert: …“) und im Spieltag („Trainer … tickert bereits“). Leer: „vergeben“ bzw.
+              „Trainer“.
             </p>
           </section>
         )}

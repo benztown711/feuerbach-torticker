@@ -2,6 +2,7 @@ import { render } from 'preact';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/app.css';
+import './styles/invite.css';
 import { App } from './ui/app';
 import { getSettings, onGameWrite } from './platform/db';
 import { startLiveSender } from './platform/live-sender';
