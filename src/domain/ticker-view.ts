@@ -91,11 +91,15 @@ export function tickerView(i: TickerInput): TickerView {
     const marks = marksWhere('nicht sichtbar', (g) => !shownIds.has(g.id));
     return view(2, 'Deine Tore erscheinen nicht im Spieltag.', `Eltern-Tickern ist für ${team} aus`, marks);
   }
-  if (i.device === 'parent' && i.rememberedOff && i.config === 'unknown') return noNet();
-  if (!i.sending || (finished && i.pending === null && ack === null)) return localView(game, false, team);
+  // R-04a: gemerktes "aus", Konfiguration noch unbekannt: weder "verworfen" noch lokal, sondern die Ränge 3 bis 6.
+  const waitsForConfig = i.device === 'parent' && i.rememberedOff && i.config === 'unknown';
+  const unsaved = stale || (i.pending !== null && i.pending.key !== ack.key);
+  // Nach dem Schlusspfiff zählt nur, was der Sender noch hinausschickt; eine Korrektur, die nicht mehr hinausgeht
+  // (Spec 017 FR-C06), zeigt keine Statuszeile statt endlos "Wird gesendet".
+  const endedQuiet = finished && i.pending === null && (ack === null || unsaved);
+  if ((!i.sending && !waitsForConfig) || endedQuiet) return localView(game, false, team);
 
   const stand = scoreLine(game);
-  const unsaved = stale || (i.pending !== null && i.pending.key !== ack.key);
   if (unsaved && !i.online) return noNet();
   if (unsaved && i.now - (i.pending?.since ?? i.now) >= SERVICE_WAIT_MS)
     return view(4, `Senden klappt gerade nicht. ${s}`, waitLine(waiting), waitMarks);

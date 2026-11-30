@@ -201,7 +201,23 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   /** Spec 025 R-09: Elfmeterschießen nachgeladen (Bundle-Budget), beim Öffnen vorab; im Precache, also offline da. */
   const [shootoutUi, setShootoutUi] = useState<ShootoutModule | null>(null);
   const shootoutWanted = !!game?.shootout && !game.shootout.done;
-  useEffect(() => void import('../components/shootout').then(setShootoutUi, () => undefined), [shootoutWanted]);
+  const [shootoutTry, setShootoutTry] = useState(0);
+  useEffect(() => {
+    if (shootoutUi) return;
+    let alive = true;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    import('../components/shootout').then(
+      (m) => alive && setShootoutUi(m),
+      // Fehlt der Teil (z. B. kurz kein Netz ohne Precache), im Elfmeterschießen weiter versuchen.
+      () => {
+        if (alive && shootoutWanted) retry = setTimeout(() => setShootoutTry((n) => n + 1), 2_000);
+      },
+    );
+    return () => {
+      alive = false;
+      clearTimeout(retry);
+    };
+  }, [shootoutWanted, shootoutTry]);
   /** Spec 021 R-W3: Tor-Blätter und Auswahl nachgeladen, beim Öffnen vorgeladen, bei Fehler beim nächsten Schritt neu. */
   const editor = useGoalEditor(edit);
 
@@ -273,8 +289,13 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   // Spec 025 F15, R-03: nach dem Schlusspfiff weiter lauschen, bis der Endstand "sichtbar" bzw. "verworfen" ist.
   const [endSettled, setEndSettled] = useState<{ key: string; config: TickerInput['config']; echoAt: number | null }>();
   const shootoutOpen = !!game?.shootout && !game.shootout.done;
+  const progress = game ? senderProgress(game.id) : { pending: null, ack: null };
+  // Nur, solange es etwas zu bestätigen gibt: ein altes beendetes Spiel öffnet keine Verbindung (Review #113).
+  const toConfirm = progress.pending !== null || progress.ack !== null;
   const watching =
-    !!live && !!game && (status !== 'finished' || shootoutOpen || (liveKey !== null && endSettled === undefined));
+    !!live &&
+    !!game &&
+    (status !== 'finished' || shootoutOpen || (liveKey !== null && toConfirm && endSettled === undefined));
   useEffect(() => {
     if (!live || !watching) return;
     let w: GameWatch | null = null;
@@ -332,7 +353,12 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
       ? 'off'
       : 'allowed';
   const currentKey = useMemo(() => (game ? tickerKey(game, team ?? '') : ''), [game, team]);
-  const progress = game ? senderProgress(game.id) : { pending: null, ack: null };
+  // Sendet der Sender eine Änderung (noch) nicht, zählt die Zeit ab hier: nach 30 s Rang 4 statt endlos Rang 5.
+  const unsentRef = useRef<{ key: string; since: number } | null>(null);
+  const ended = status === 'finished' && !shootoutOpen;
+  if (ended || progress.pending !== null || progress.ack?.key === currentKey || team === null) unsentRef.current = null;
+  else if (unsentRef.current?.key !== currentKey) unsentRef.current = { key: currentKey, since: now };
+  const pending = progress.pending ?? unsentRef.current;
   const echoAt = game && team ? (watch?.entry(game.id, team)?.snap.sentAt ?? null) : null;
   // Nach dem Schlusspfiff endet die Verbindung, sobald der Endstand feststeht; die Anzeige bleibt dabei stehen.
   const frozen = endSettled?.key === currentKey ? endSettled : undefined;
@@ -351,7 +377,7 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
             config: frozen?.config ?? config,
             rememberedOff: device === 'parent' && parentTeam !== null && !parentAllowed(remembered, parentTeam),
             online,
-            pending: progress.pending,
+            pending,
             ack: progress.ack,
             echoAt: frozen ? frozen.echoAt : echoAt,
             currentKey,
@@ -361,9 +387,11 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
         : null;
   const finishedNow = status === 'finished' && !shootoutOpen;
   useEffect(() => {
-    if (finishedNow && view?.settled && !frozen) setEndSettled({ key: currentKey, config, echoAt });
+    // Endstand sichtbar bzw. verworfen, oder es gibt nichts mehr zu bestätigen: Verbindung beenden.
+    if (finishedNow && view && (view.settled || view.kind !== 'status') && !frozen)
+      setEndSettled({ key: currentKey, config, echoAt });
     else if (endSettled && endSettled.key !== currentKey) setEndSettled(undefined);
-  }, [finishedNow, view?.settled, currentKey]);
+  }, [finishedNow, view?.settled, view?.kind, currentKey]);
   // F4: erstes Echo des bestätigten Stands merken ("eben bestätigt", gesehene Tore).
   const seenAt = progress.ack?.seenAt;
   useEffect(() => {
@@ -888,7 +916,11 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
         />
         {shootoutActive && band && <div class="band-dock">{band}</div>}
         {shootoutActive ? (
-          shootoutUi && (
+          !shootoutUi ? (
+            <p class="shootout-loading" data-testid="shootout-loading" role="status">
+              Elfmeterschießen wird geladen …
+            </p>
+          ) : (
             <shootoutUi.ShootoutView
               game={game}
               players={roster}

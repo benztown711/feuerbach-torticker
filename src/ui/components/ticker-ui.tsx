@@ -89,7 +89,7 @@ export function TickerBand({ view, onSpieltag }: { view: TickerView; onSpieltag:
   const off = view.band === 'off';
   return (
     <div class="band band--warn" data-testid="ticker-band" data-band={view.band} role="status">
-      <StateIcon name={off ? 'warn' : 'off'} size={20} />
+      <StateIcon name={view.band === 'waiting' ? 'off' : 'warn'} size={20} />
       <p class="ticker-band__text">
         <strong>{text.lead}</strong>
         {text.rest}

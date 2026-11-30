@@ -107,6 +107,11 @@ export class FakeRelay {
     if (v) for (const s of [...this.sockets]) this.drop(s);
   }
 
+  /** Offene Verbindungen eines Handys (Review #113: altes beendetes Spiel öffnet keine). */
+  openSockets(context: BrowserContext): number {
+    return [...this.sockets].filter((s) => s.context === context).length;
+  }
+
   /** Spec 025: Handys ohne Netz (abgefangene Anfragen erfasst `context.setOffline` nicht). */
   private readonly offline = new Set<BrowserContext>();
 
@@ -120,6 +125,15 @@ export class FakeRelay {
       for (const s of [...this.sockets]) if (s.context === context) this.drop(s);
     } else this.offline.delete(context);
     await context.setOffline(v);
+    // WebKit meldet `context.setOffline` nicht zuverlässig über `navigator.onLine` und die Ereignisse
+    // `online`/`offline`: das Handy meldet es hier selbst, in jedem offenen Bildschirm.
+    for (const page of context.pages())
+      await page
+        .evaluate((online) => {
+          Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => online });
+          window.dispatchEvent(new Event(online ? 'online' : 'offline'));
+        }, !v)
+        .catch(() => undefined);
   }
 
   nowMs(): number {

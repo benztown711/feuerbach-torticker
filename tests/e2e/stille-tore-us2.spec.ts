@@ -1,12 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MIN, startGame } from './helpers';
+import { MIN, SEC, confirmYes, forward, startGame } from './helpers';
 import { createLive, openViewer } from './live-helpers';
 import {
   E2,
   cardScore,
   finish,
+  gameIdOf,
   line1,
   line2,
   marks,
@@ -402,3 +403,29 @@ for (const scheme of ['light', 'dark'] as const) {
     }
   });
 }
+
+test('025 US2-S13 F15 ein altes beendetes Spiel öffnet keine Verbindung: nach dem Schlusspfiff nur lauschen, solange etwas zu bestätigen ist', async ({
+  page,
+  recorded,
+  relay,
+}) => {
+  // vor der Kopplung gespielt und beendet (z. B. aus der Woche davor)
+  await startGame(page, { ownTeam: E2, sections: 1, minutes: 12 });
+  await forward(page, 2 * MIN);
+  await page.getByTestId('btn-goal-own').click();
+  await forward(page, 11 * SEC);
+  await page.getByTestId('btn-section-end').click();
+  await confirmYes(page);
+  await expect(page.getByTestId('section-label')).toHaveText('Schlusspfiff');
+  const id = gameIdOf(page);
+  await createLive(page, recorded, { teams: ['E1', 'E2'] });
+  // Ausgangslage: Verbindungen, die die App unabhängig vom Spiel hält (z. B. geteilte Kader, Spec 016)
+  await page.goto('./#/historie');
+  await page.clock.runFor(10_000);
+  const before = relay.openSockets(page.context());
+  await page.goto(`./#/spiel/${id}`);
+  await expect(page.getByTestId('section-label')).toHaveText('Schlusspfiff');
+  await page.clock.runFor(10_000);
+  expect(relay.openSockets(page.context())).toBe(before);
+  await expect(statusLine(page)).toHaveCount(0);
+});

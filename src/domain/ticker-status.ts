@@ -136,9 +136,10 @@ const isIds = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => 
 
 /** Gemerkter Eintrag aus `localStorage`; Unvollständiges fällt weg. */
 export function parseAck(text: string | null): AckRecord | null {
+  if (text === null) return null;
   let v: unknown;
   try {
-    v = JSON.parse(text ?? '');
+    v = JSON.parse(text);
   } catch {
     return null;
   }

@@ -72,9 +72,13 @@ function setup(
   // Spec 025: Bestätigungs-Einträge wie in `localStorage` (Text je Spiel).
   const acks = o.acks ?? new Map<string, string>();
   let failWrites = false;
+  let reads = 0;
   const sender = new LiveSender(o.live ?? live, {
     acks: {
-      read: (id) => acks.get(id) ?? null,
+      read: (id) => {
+        reads += 1;
+        return acks.get(id) ?? null;
+      },
       write: (id, text) => {
         if (failWrites) throw new Error('privates Surfen');
         acks.set(id, text);
@@ -121,6 +125,7 @@ function setup(
     snaps,
     acks,
     failWrites: () => (failWrites = true),
+    reads: () => reads,
     /** Das Handy meldet wieder Netz (Ereignis `online`). */
     goOnline: () => {
       online = true;
@@ -686,6 +691,17 @@ describe('025 US2 US3 Fortschritt und Bestätigungs-Eintrag (research.md R-03, R
     t.sender.seen('g1', T0 + 5);
     t.sender.seen('g1', T0 + 9);
     expect(ack(t)).toMatchObject({ seenAt: T0 + 5, seenGoals: ['tor-1'] });
+    t.sender.stop();
+  });
+
+  it('Review #113: ein fehlender Eintrag wird nur einmal gelesen (der Spielbildschirm fragt viermal je Sekunde)', async () => {
+    const t = setup();
+    t.sender.progress('g1');
+    t.sender.progress('g1');
+    expect(t.reads()).toBe(1);
+    t.sender.handle({ kind: 'put', game: kickoff(newGame(), T0) });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.sender.progress('g1').ack?.firstAt).toBe(T0);
     t.sender.stop();
   });
 

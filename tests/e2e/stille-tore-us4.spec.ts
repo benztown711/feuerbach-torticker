@@ -131,7 +131,7 @@ test('025 US4-S6 Konfiguration unbekannt (Neustart ohne Netz): weder "sichtbar" 
   // nachgeladene Teile liegen auf dem Handy im Precache; ohne Service Worker im Test erst laden lassen
   await expect(statusLine(p).locator('svg')).toHaveCount(1);
   await p.waitForLoadState('networkidle');
-  await p.context().setOffline(true);
+  await offline(relay, p, true);
   await expect(line1(p)).toHaveText('Kein Netz. Im Spieltag steht noch 1:0');
   await expect(p.getByText('Im Spieltag sichtbar')).toHaveCount(0);
   await expect(p.getByText('Deine Tore erscheinen nicht im Spieltag.')).toHaveCount(0);

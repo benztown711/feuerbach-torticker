@@ -453,10 +453,13 @@ test.describe('021 FR-W10 Auswahl mit Zusatzzeile unter der Kopfzeile', () => {
     const picker = page.getByTestId('scorer-picker');
     await expect(picker).toBeVisible();
     await expectGoalsFree(page, picker);
-    const header = await box(page.locator('.game__header'));
+    // Spec 025 FR-F19: auf einem sendenden Handy gehört die Statuszeile (höchstens 56 pt) zum Kopfbereich.
+    const header = await box(page.getByTestId('ticker-status'));
+    expect(header.height).toBeLessThanOrEqual(56);
+    expect(header.y).toBeGreaterThanOrEqual((await box(page.locator('.game__header'))).y);
     const dock = await box(page.locator('.goal-dock'));
     const goal = await box(page.getByTestId('btn-goal-own'));
-    // Zwischen Kopfzeile und Tor-Knöpfen, ohne Überlappung und ohne Lücke (Abstand höchstens 8 pt + Rundung).
+    // Zwischen Kopfbereich und Tor-Knöpfen, ohne Überlappung und ohne Lücke (Abstand höchstens 8 pt + Rundung).
     expect(dock.y).toBeGreaterThanOrEqual(header.y + header.height - 0.5);
     expect(dock.y - (header.y + header.height)).toBeLessThanOrEqual(9);
     expect(dock.y + dock.height).toBeLessThanOrEqual(goal.y + 0.5);

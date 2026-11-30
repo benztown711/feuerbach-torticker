@@ -117,7 +117,7 @@ export class LiveSender {
   private playersAt = Number.NEGATIVE_INFINITY;
   private stopped = false;
   /** Spec 025: Bestätigungs-Einträge dieser Sitzung (auch, wenn der Gerätespeicher nicht schreibt). */
-  private readonly acks = new Map<string, AckRecord>();
+  private readonly acks = new Map<string, AckRecord | null>();
   private readonly offOnline: () => void;
 
   constructor(
@@ -145,9 +145,10 @@ export class LiveSender {
   /** Spec 025: Bestätigungs-Eintrag des Spiels (aus dieser Sitzung oder dem Gerätespeicher). */
   private ackOf(gameId: string): AckRecord | null {
     const known = this.acks.get(gameId);
-    if (known) return known;
+    if (known !== undefined) return known;
+    // Auch Fehltreffer merken: der Spielbildschirm fragt viermal je Sekunde.
     const stored = parseAck(this.readAck(gameId));
-    if (stored) this.acks.set(gameId, stored);
+    this.acks.set(gameId, stored);
     return stored;
   }
 
@@ -498,15 +499,21 @@ const docVisibility = {
 export const liveSender = (): LiveSender | null => current;
 
 /** Spec 025 R-05: Fortschritt eines Spiels; ohne laufenden Sender (z. B. alles ausgeschaltet) der gemerkte Eintrag. */
+/** Ohne laufenden Sender gelesene Einträge (je Spiel einmal; ohne Sender schreibt niemand neue). */
+const idleAcks = new Map<string, AckRecord | null>();
+
 export function senderProgress(gameId: string): SenderProgress {
   if (current) return current.progress(gameId);
-  let text: string | null = null;
-  try {
-    text = localAcks.read(gameId);
-  } catch {
-    // privates Surfen: nichts gemerkt
+  if (!idleAcks.has(gameId)) {
+    let text: string | null = null;
+    try {
+      text = localAcks.read(gameId);
+    } catch {
+      // privates Surfen: nichts gemerkt
+    }
+    idleAcks.set(gameId, parseAck(text));
   }
-  return { pending: null, ack: parseAck(text) };
+  return { pending: null, ack: idleAcks.get(gameId) ?? null };
 }
 
 const sameSpieltag = (a: LiveSpieltag, b: LiveSpieltag): boolean =>
@@ -520,6 +527,7 @@ export function onSenderChange(cb: () => void): () => void {
 
 export function stopLiveSender(): void {
   current?.stop();
+  idleAcks.clear();
   offDb?.();
   current = null;
   offDb = null;

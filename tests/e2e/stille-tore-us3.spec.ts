@@ -189,11 +189,12 @@ test('025 US3-S8 kurzer Aussetzer unter 30 Sekunden: kein rotes "Kein Netz", die
   await settle(p);
   relay.fail = true;
   await ownGoal(p);
-  await p.clock.runFor(15_000);
+  // Wiederholungen nach 5, 10, 20 s (Spec 006): Aussetzer von 8 s, danach kommt die nächste Wiederholung durch (vor 30 s)
+  await p.clock.runFor(8_000);
   await expect(line1(p)).toHaveText('Wird gesendet: 1:0');
   await expect(statusLine(p)).not.toHaveClass(/ticker-status--alert/);
   relay.fail = false;
-  await p.clock.runFor(11_000);
+  await p.clock.runFor(14_000);
   await expect(line1(p)).toHaveText('Im Spieltag sichtbar: 1:0');
   await expect(p.getByText(/Kein Netz/)).toHaveCount(0);
 });
@@ -218,7 +219,7 @@ test('025 US3-S9 Neustart mit wartenden Toren ohne Netz: sofort "Kein Netz …" 
   // nachgeladene Teile liegen auf dem Handy im Precache; ohne Service Worker im Test erst laden lassen
   await expect(statusLine(p).locator('svg')).toHaveCount(1);
   await p.waitForLoadState('networkidle');
-  await p.context().setOffline(true);
+  await offline(relay, p, true);
   await expect(line1(p)).toHaveText('Kein Netz. Im Spieltag steht noch 1:0');
   await expect(line2(p)).toHaveText('1 Tor wartet, geht automatisch raus');
   expect(await marks(p)).toEqual(['wartet']);

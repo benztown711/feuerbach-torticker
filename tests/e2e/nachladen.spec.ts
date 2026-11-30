@@ -1,0 +1,32 @@
+import { expect, test } from './fixtures';
+import { MIN, SEC, confirmYes, forward, startGame } from './helpers';
+
+/**
+ * Spec 025 R-09 (Bundle-Budget): Teile des Spielbildschirms werden nachgeladen. Fällt ein Teil aus (ohne Precache,
+ * kurz kein Netz), bleibt das Spiel bedienbar: Ladehinweis, neuer Versuch, danach der volle Bildschirm.
+ */
+
+test.use({ serviceWorkers: 'block' });
+
+test('025 R-09 Elfmeterschießen: fällt der nachgeladene Teil aus, steht ein Ladehinweis und es lädt erneut', async ({
+  page,
+}) => {
+  let blocked = true;
+  await page.route(/\/assets\/shootout-[^/]*\.js$/, (r) => (blocked ? r.abort() : r.continue()));
+  await startGame(page, { sections: 1, minutes: 12 });
+  await forward(page, 2 * MIN);
+  await page.getByTestId('btn-goal-own').click();
+  await forward(page, 2 * MIN);
+  await page.getByTestId('btn-goal-opp').click();
+  await forward(page, 11 * SEC);
+  await page.getByTestId('btn-section-end').click();
+  await confirmYes(page);
+  await page.getByTestId('draw-shootout').click();
+  await page.getByTestId('first-own').click();
+  await expect(page.getByTestId('section-label')).toHaveText('Elfmeterschießen');
+  await expect(page.getByTestId('shootout-loading')).toHaveText('Elfmeterschießen wird geladen …');
+  blocked = false;
+  await page.clock.runFor(2_500);
+  await expect(page.getByTestId('pen-score')).toHaveText('0 : 0');
+  await expect(page.getByTestId('shootout-loading')).toHaveCount(0);
+});

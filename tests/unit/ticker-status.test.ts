@@ -367,6 +367,13 @@ describe('025 US2-S13 F15 beendete Spiele', () => {
     expect(tickerView(base(done, { ack: acked(done, T0), echoAt: T0 })).rank).toBe(7);
   });
 
+  it('Review #113: beendetes Spiel, Eintrag veraltet, nichts offen (Korrektur geht nicht hinaus): keine Statuszeile', () => {
+    const corrected = goal(done, 'opp', T0 + sec(30));
+    const v = tickerView(base(corrected, { ack: acked(done, T0), echoAt: T0 }));
+    expect(v.kind).toBe('none');
+    expect(v.marks).toEqual({});
+  });
+
   it('ein beendetes Spiel ohne Sendung und ohne Eintrag zeigt nichts; lokale beendete Spiele kein Band', () => {
     expect(tickerView(base(done)).kind).toBe('none');
     expect(tickerView(base(done, { sending: false })).kind).toBe('none');
@@ -505,6 +512,14 @@ describe('025 US4 FR-F29 bis FR-F31 tickerView: verworfen', () => {
     expect(v.rank).toBe(3);
     expect(v.line1).toBe('Kein Netz. Im Spieltag steht noch 1:0');
     expect(v.marks).toEqual({ [b]: 'wartet' });
+  });
+
+  it('R-04a mit Netz: Konfiguration unbekannt ist kein "Kein Netz", sondern Warten (Rang 5, nach 30 s Rang 4)', () => {
+    const p = { config: 'unknown' as const, rememberedOff: true, sending: false, ack: acked(g1, T0) };
+    expect(tickerView(base(g2, { ...p, pending: { key: key(g2), since: T0 }, now: T0 + 1000 })).rank).toBe(5);
+    expect(tickerView(base(g2, { ...p, pending: { key: key(g2), since: T0 }, now: T0 + 30_000 })).rank).toBe(4);
+    // nichts offen und nichts gesendet: Rang 6 mit dem gespeicherten Stand
+    expect(tickerView(base(g1, p)).rank).toBe(6);
   });
 
   it('wieder an (Konfiguration bekannt, sendet nicht von selbst): lokal mit Band', () => {
