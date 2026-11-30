@@ -699,3 +699,105 @@ describe('026 US5 Unter der Woche, "Nächstes Spiel", frühere Spiele', () => {
     expect(view(b, WED).empty?.next).toBeNull();
   });
 });
+
+describe('026 US5 Nur im Spielplan stehende Ergebnisse und Absagen (Review)', () => {
+  const old = (p: Partial<PlanEntry> = {}) =>
+    plan({ id: 'alt', team: 'E1', date: '2026-10-31', time: '10:00', venue: 'away', opponent: 'FC Kirchberg', ...p });
+
+  it('026 US5-S10 vergangenes Planspiel mit Ergebnis oder "abgesagt" ohne angelegtes Spiel steht unter "Vorbei"', () => {
+    const b = board({
+      plan: [
+        old({ score: { own: 3, opp: 1 } }),
+        old({ id: 'ab', date: '2026-11-01', time: '12:00', opponent: 'SV Regen', cancelled: true, venue: 'home' }),
+        old({ id: 'leer', date: '2026-11-02' }),
+      ],
+    });
+    const v = view(b, WED);
+    expect(v.past).toEqual([
+      {
+        team: 'E1',
+        gameId: null,
+        planId: 'ab',
+        lead: '01.11.',
+        title: 'Feuerbach E1',
+        detail: 'gegen SV Regen · abgesagt',
+        result: '–',
+        today: false,
+      },
+      {
+        team: 'E1',
+        gameId: null,
+        planId: 'alt',
+        lead: '31.10.',
+        title: 'Feuerbach E1',
+        detail: 'bei FC Kirchberg · Ende',
+        result: '3:1',
+        today: false,
+      },
+    ]);
+    const e1 = view(b, WED, [], 'E1');
+    expect(e1.past.map((r) => [r.title, r.detail])).toEqual([
+      ['gegen SV Regen', 'abgesagt'],
+      ['bei FC Kirchberg', 'Ende'],
+    ]);
+    expect(view(b, WED, [], 'E2').past).toEqual([]);
+  });
+
+  it('026 US5-S10 verknüpftes oder entferntes Spiel nicht doppelt; neueste zuerst mit Spielen, höchstens 10 Zeilen', () => {
+    const game = entry(
+      snap({
+        gameId: 'g1',
+        team: 'E1',
+        own: 'Feuerbach E1',
+        clock: ended(3000),
+        goals: [goal('own', 3)],
+        createdAt: NOW - min(3100),
+      }),
+    );
+    const linked = old({ id: 'l', gameId: 'g1', score: { own: 9, opp: 9 } });
+    const gone = old({ id: 'w', gameId: 'weg', date: '2026-10-30', score: { own: 1, opp: 0 } });
+    const v = view(board({ games: [game], plan: [linked, gone], removed: [['E1/weg', 1, 0]] }), WED);
+    expect(v.past.map((r) => r.gameId)).toEqual(['g1']);
+    const many = Array.from({ length: 12 }, (_, i) =>
+      old({
+        id: `p${i}`,
+        date: `2026-10-${String(10 + i).padStart(2, '0')}`,
+        time: i === 0 ? null : '10:00',
+        score: { own: 1, opp: 0 },
+      }),
+    );
+    const w = view(board({ games: [game], plan: many }), WED);
+    expect(w.past).toHaveLength(10);
+    // das Spiel vom 05.11. vor den Planspielen, danach das jüngste (21.10.)
+    expect(w.past[0]?.gameId).toBe('g1');
+    expect(w.past[1]?.planId).toBe('p11');
+    // heutige immer vollständig
+    const today = Array.from({ length: 11 }, (_, i) =>
+      entry(snap({ gameId: `t${i}`, clock: ended(95 + i), goals: [goal('own', 3)] })),
+    );
+    expect(view(board({ games: today, plan: many }), NOW).past).toHaveLength(11);
+  });
+
+  it('026 US5-S2 Leertext: auch Plan-Einträge (abgesagt, vergangen) zählen, dann nicht "Sobald ein Trainer …"', () => {
+    const e = (p: PlanEntry) => view(board({ plan: [p] }), WED).empty;
+    expect(e(plan({ id: 'c', date: '2026-11-14', cancelled: true }))?.text).toBe('Kein weiteres Spiel im Spielplan.');
+    expect(e(old({ cancelled: true }))?.text).toBe('Kein weiteres Spiel im Spielplan.');
+    expect(e(old({ score: { own: 1, opp: 0 } }))?.text).toBe('Kein weiteres Spiel im Spielplan.');
+    expect(view(board(), WED).empty?.text).toMatch(/^Sobald ein Trainer/);
+  });
+});
+
+describe('026 US4 FR-W25 Spielseite offen: Tor-Hinweise für dieses Spiel trotz Filter', () => {
+  it('026 FR-W25 US4-S6 angeheftetes Spiel meldet auch bei anderem Filter, andere Spiele nicht', () => {
+    const b = board({ games: [e2Running(), e1Running(), e1Running({ gameId: 'e1b' })] });
+    const ids = (pin?: { team: string; gameId: string }) =>
+      spieltagView(b, NOW, { own: [], timeZone: TZ, filter: 'E2', pinned: pin })
+        .alerts.map((a) => a.gameId)
+        .sort();
+    expect(ids()).toEqual(['e2']);
+    expect(ids({ team: 'E1', gameId: 'e1' })).toEqual(['e1', 'e2']);
+    // schon im Filter: nicht doppelt; unbekanntes Spiel: nichts
+    expect(ids({ team: 'E2', gameId: 'e2' })).toEqual(['e2']);
+    expect(ids({ team: 'E1', gameId: 'unbekannt' })).toEqual(['e2']);
+  });
+});

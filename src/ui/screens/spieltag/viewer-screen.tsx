@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { linkUrl, parseLinkPath, viewerShareText } from '../../../domain/live-link';
 import { DEFAULT_LIVE_TITLE } from '../../../domain/live-spieltag';
-import { parseViewerSub, spieltagView } from '../../../domain/spieltag';
+import { parseViewerSub, spielRef, spieltagView } from '../../../domain/spieltag';
 import type { ViewerLink } from '../../../domain/types';
 import { getSettings, putSettings } from '../../../platform/db';
 import { newReceiver, type ReceiverState } from '../../../platform/live-receiver';
@@ -89,8 +89,11 @@ function Viewer({
   const serverNow = now + state.skew;
   const ticker = useTicker(view, state, serverNow, path);
   // US4: gemerkte Wahl der Mannschaft; Tor-Hinweise folgen ihr (F12).
-  const [filter, setFilter] = useState(savedFilter);
-  const v = spieltagView(state.board, serverNow, { own: ticker.own, filter });
+  const [filter, setFilter] = useState(() => savedFilter(view.topic));
+  // FR-W25: Ist eine Spielseite offen, meldet ihr Spiel Tore auch, wenn der Filter eine andere Mannschaft zeigt.
+  const ref = goals ? spielRef(state.board, goals.team, goals.id, serverNow) : null;
+  const pinned = ref?.kind === 'game' ? { team: ref.entry.snap.team, gameId: ref.entry.snap.gameId } : undefined;
+  const v = spieltagView(state.board, serverNow, { own: ticker.own, filter, pinned });
   const flash = useGoalFlash(v.alerts, now, serverNow);
 
   // US6, Spec 020 FR-E25, FR-E26: Knopf "Ton"; Tab-Titel, Ansage und Vibration unabhängig davon (US6-S9).
@@ -159,7 +162,7 @@ function Viewer({
         ton={{ shown: ton.shown, onToggle: ton.toggle }}
         onFilter={(key) => {
           setFilter(key);
-          saveFilter(key);
+          saveFilter(view.topic, key);
         }}
         hint={{
           show: !hintDone,

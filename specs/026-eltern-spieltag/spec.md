@@ -42,7 +42,7 @@ Lücken im Konzept, gefüllt im Sinne des Konzepts (Review A und B erlassen, kei
 | F16 | **"Spiel übernehmen"** (Spec 024 US2) wandert von der aufgeklappten Karte in das Spielmenü "…" oben rechts auf der Spielseite (FR-W34, US2-S12); es gibt keinen Zweitknopf unter der Torliste. Der 5-Minuten-Fall (Spec 024 FR-E13) bleibt, der Eintrag heißt aber auch dann "Spiel übernehmen"; die Rückfrage nennt die Stille (025 FR-F35, Zeile "Spielmenü Eltern"). "Weiter tickern" für das eigene Spiel steht auf der Tafel dieses Spiels (US1-S11); 027 ersetzt das durch "Dein Spiel". 028 ergänzt im selben Menü "Stand als Text teilen" für Trainer. | Konzept: "Übernehmen nur im Spielmenü „…“ der Spielseite"; Eltern dürfen laut Spec 024 übernehmen, also bekommen sie dasselbe Menü (Präzisierung, Quer-Review R1-01). Aufklappen entfällt. |
 | F17 | **Spielplan** bleibt als zugeklappter Abschnitt "Spielplan" (Spec 015 US7) am Ende (Tage ab morgen, gefiltert); "Vergangene Spiele" darin entfällt, weil "Vorbei" sie zeigt. | Das Konzept streicht ihn nicht; Eltern planen Fahrten. |
 | F18 | **Torschützen** bleiben, was sie heute sind: Vorname bzw. Kürzel der eigenen Spieler und Vorlage, Freitext des Gegners mit "(Gegner)" (Spec 006 FR-L10), jetzt immer sichtbar statt nach Aufklappen. "Zuletzt:" nennt nur eigene Spieler, bei Gegentoren den Mannschaftsnamen ohne Gegner-Freitext. Kader gibt es auf dem Spieltag nicht. | Datenschutz: nichts Neues wird sichtbar (Constitution II, III). |
-| F19 | **Hinweis beim ersten Öffnen** erscheint auch bei Eltern, die den Link schon kennen (neuer Aufbau), und nur, wenn mindestens eine Tafel zu sehen ist (der Satz verweist auf "Alle Tore"). Er braucht beim ersten Öffnen zusätzlich Platz; SC-026-03 (Überschrift "Gleich" ohne Scrollen auf dem iPhone SE) gilt deshalb nach bestätigtem Hinweis. | Der neue Aufbau ist für Bestandsnutzer neu. |
+| F19 | **Hinweis beim ersten Öffnen** erscheint auch bei Eltern, die den Link schon kennen (neuer Aufbau), und nur, wenn mindestens eine Tafel zu sehen ist (der Satz verweist auf "Alle Tore"). Er ist ein unten angedocktes Blatt über dem Inhalt (`role="dialog"` mit Name "Hinweis", nicht modal, ohne Ansage) und schiebt nichts nach unten, sodass SC-026-03 auch beim ersten Öffnen gilt. | Der neue Aufbau ist für Bestandsnutzer neu. |
 | F20 | **Filter ausgeblendet bei nur einer Mannschaft**; "Vorbei" verhält sich dann wie bei "Alle". | Ein Filter mit einer Wahl ist Rauschen. |
 | F21 | **Ton gesperrt** (nach Neuladen, iOS): Der Knopf zeigt ehrlich "Ton aus", solange nichts klingt; die gemerkte Wahl "an" bleibt. Jede Berührung der Seite schaltet frei, danach steht "Ton an". Ein Tipp auf den Knopf selbst schaltet frei und spielt den Probeton. Der bisher gemerkte Zustand von "Ton bei Toren" gilt weiter. | Ersetzt "Ton aus · tippen" (Spec 020 FR-E26) ohne zweites Bedienelement. |
 | F22 | **Sichtbare Begriffe**: Auf diesem Bildschirm, in der Eltern-Hilfe und im Fehlerbild des ungültigen Links stehen "Spieltag" und "Link für Eltern", nicht "Dashboard", "Zuschauer-Link" oder "Spiele verfolgen" (als Seitentitel). Trainer-Texte (Hilfe-Einträge für Trainer, "Live für Eltern", Startbildschirm) gleicht Spec 028 an. | Konzept "Begriffe". |
@@ -87,7 +87,7 @@ Die **Tafel** ist der Baustein für drei Orte: den Spieltag (normal und kompakt)
 
 **US1-S11** Given das Spiel gehört diesem Handy (Spec 024), Then steht in der Zeile "Du tickerst" (kein Alter) und der Tafel-Fuß zeigt statt "Alle Tore" den Hauptknopf "Weiter tickern" (mindestens 64 pt, `rot-tief`); er führt wie in Spec 024 US1-S6 zurück ins Spiel.
 
-**US1-S12** Given weder heute noch später ein Spiel im Spieltag (leerer Spieltag), Then steht unter dem Kopf "Heute kein Spiel" mit dem Satz "Sobald ein Trainer ein Spiel von E1 oder E2 anlegt, erscheint es hier."; "Spiel nicht dabei? Selbst tickern" (US3) bleibt sichtbar.
+**US1-S12** Given weder heute noch später ein Spiel im Spieltag (leerer Spieltag), Then steht unter dem Kopf "Heute kein Spiel" mit dem Satz "Sobald ein Trainer ein Spiel von E1 oder E2 anlegt, erscheint es hier."; "Spiel nicht dabei? Selbst tickern" (US3) bleibt sichtbar. Gibt es dagegen schon etwas darunter (Zeilen unter "Vorbei" oder Tage im "Spielplan", auch nur abgesagte oder vergangene Einträge), steht stattdessen "Kein weiteres Spiel im Spielplan." (US5-S2), damit der Satz dem Rest der Seite nicht widerspricht.
 
 **US1-S13** Given die Zeile "<Name> tickert" und eine Stille: letzte Meldung vor 3 Minuten, Then steht "· vor 3 Min aktualisiert"; vor 7 Minuten bei laufender Uhr "· Seit 7 Min keine Meldung vom Spielfeld" mit Funkloch-Symbol, hervorgehoben (als Text lesbar, Symbol nur Schmuck); in Halbzeit, Pause und nach dem Spiel weder Alter noch Warnung (Spec 020 FR-E32). Ohne bekannten Tickernden (ältere Handys) steht nur der Teil nach "·".
 
@@ -213,7 +213,7 @@ Mama tippt einmal auf "E2". Der Spieltag zeigt nur noch E2; beim nächsten Öffn
 
 **US4-S5** Given ein Spieltag mit genau einer Mannschaft, Then fehlt die Leiste.
 
-**US4-S6** Given "E2" gewählt und läuft nur E2, Then ist die Tafel normal, auch wenn E1 gleichzeitig läuft (F11); Tab-Titel, Ansage, Vibration und Ton bei Toren melden dann nur E2-Tore, bei "Alle" alle (F12).
+**US4-S6** Given "E2" gewählt und läuft nur E2, Then ist die Tafel normal, auch wenn E1 gleichzeitig läuft (F11); Tab-Titel, Ansage, Vibration und Ton bei Toren melden dann nur E2-Tore, bei "Alle" alle (F12); ist die Spielseite eines Spiels einer anderen Mannschaft offen, meldet dieses Spiel trotzdem (FR-W25).
 
 **US4-S7** Given 200 % Schrift, Then umbricht die Leiste auf mehrere Zeilen, kein Knopf verschwindet, kein waagrechtes Scrollen.
 
@@ -248,6 +248,8 @@ Mittwoch, kein Spiel. Statt leerer Abschnitte steht dort "Heute kein Spiel für 
 **US5-S8** Given der Zustand ohne Spiel, Then gibt es weder "Heute noch kein Spiel live", noch "ZULETZT", noch Zeilen "<Mannschaft> · heute noch kein Spiel" (F14); "Spiel nicht dabei? Selbst tickern" steht nach dem Block.
 
 **US5-S9** Given jeder Wochentag im Datum, Then lautet er "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So" gefolgt von Komma, Tag.Monat (ohne Jahr), immer deutsch, unabhängig von der Telefonsprache.
+
+**US5-S10** Given ein Planspiel eines früheren Tages ohne angelegtes Spiel (Spec 015 FR-P30: eingetragenes Ergebnis oder "abgesagt"), Then steht es wie frühere Spiele unter "Vorbei" (Datum, Mannschaft bzw. "gegen/bei <Gegner>" bei Filter, "Ende" bzw. "abgesagt", Ergebnis aus Sicht der Mannschaft bzw. "–"), neueste zuerst gemeinsam mit den früheren Spielen und mitgezählt in den 10 Zeilen (F13); die Zeile hat keinen Pfeil und keine Spielseite. Planspiele ohne Ergebnis, mit angelegtem oder entferntem Spiel stehen dort nicht.
 
 ---
 
@@ -295,13 +297,13 @@ Beim ersten Öffnen steht oben ein Satz: "Hier siehst du alle Spiele von heute, 
 
 **Acceptance Scenarios**:
 
-**US7-S1** Given ein Gerät, das den Hinweis noch nie bestätigt hat, und mindestens eine Tafel auf dem Bildschirm, Then steht zwischen Kopf und Filter ein Hinweis mit dem Text "Hier siehst du alle Spiele von heute, live. Tippe auf „Alle Tore“ für Torschützen." und dem Knopf "OK" (mindestens 64 pt).
+**US7-S1** Given ein Gerät, das den Hinweis noch nie bestätigt hat, und mindestens eine Tafel auf dem Bildschirm, Then steht ein Hinweis mit dem Text "Hier siehst du alle Spiele von heute, live. Tippe auf „Alle Tore“ für Torschützen." und dem Knopf "OK" (mindestens 64 pt). Er ist ein unten angedocktes Blatt über dem Inhalt und schiebt nichts nach unten (SC-026-03 gilt auch beim ersten Öffnen); im Quelltext steht er zwischen Kopf und Filter.
 
 **US7-S2** When "OK" getippt wird, oder wenn "Alle Tore" getippt wird, Then verschwindet der Hinweis und kommt auf diesem Gerät nicht wieder (gemerkt, ohne Konto und ohne Dienst); ohne nutzbaren Speicher erscheint er nach dem Neuladen wieder.
 
 **US7-S3** Given ein Bildschirm ohne Tafel (nichts läuft), Then steht der Hinweis nicht; er erscheint beim ersten Öffnen mit Tafel.
 
-**US7-S4** Given der Hinweis, Then ist er für Screenreader in der Lesereihenfolge vor dem Filter, ist keine Warnung (kein Alarm, keine Ansage) und bei 200 % Schrift vollständig lesbar.
+**US7-S4** Given der Hinweis, Then ist er für Screenreader in der Lesereihenfolge vor dem Filter, ist keine Warnung (`role="dialog"` mit Name "Hinweis", nicht modal, kein Alarm, keine Ansage) und bei 200 % Schrift vollständig lesbar.
 
 ---
 
@@ -347,7 +349,7 @@ Beim ersten Öffnen steht oben ein Satz: "Hier siehst du alle Spiele von heute, 
 
 - **FR-W14**: Eine "Gleich"-Zeile MUSS Uhrzeit, Mannschaft und "gegen/bei <Gegner>" zeigen, bis 59 Minuten vor dem Anstoß "in <n> Min", bei bereits erreichtem Anstoß "Anstoß vor <n> Min", bei angelegtem Spiel "<Name> tickert" statt "niemand tickert", bei Absage "abgesagt" (US1-S7, US3-S1, US3-S3).
 - **FR-W15**: Eine "Vorbei"-Zeile MUSS Anpfiffzeit (heute) bzw. Datum "07.11." (früher), Mannschaft bzw. "gegen/bei <Gegner>", "Ende" (auch "n. V.", "i. E.") und das Ergebnis aus Sicht der Mannschaft zeigen; sie ist ein Knopf zur Spielseite (US1-S8, US2-S9, US5-S5).
-- **FR-W16**: "Vorbei" MUSS alle heute beendeten Spiele zeigen und mit früheren Spielen auf 10 Zeilen auffüllen; mit Filter betrifft das nur die gewählte Mannschaft, die Überschrift lautet dann "Vorbei · <Mannschaft> · letzte 10" (US5-S5, US5-S6, F13).
+- **FR-W16**: "Vorbei" MUSS alle heute beendeten Spiele zeigen und mit früheren Spielen auf 10 Zeilen auffüllen, auch mit nur im Spielplan eingetragenen Ergebnissen und Absagen früherer Tage (US5-S10); mit Filter betrifft das nur die gewählte Mannschaft, die Überschrift lautet dann "Vorbei · <Mannschaft> · letzte 10" (US5-S5, US5-S6, F13).
 
 **Spielseite**
 
@@ -414,7 +416,7 @@ Kein Eintrag entfällt. Für den einmaligen Hinweis (US7) gibt es keinen eigenen
 ### Measurable Outcomes
 
 - **SC-026-01**: Eine Mutter ohne Vorwissen nennt den Stand des laufenden Spiels ihrer Mannschaft ohne einen Tipp (eine Mannschaft) bzw. mit höchstens einem Tipp (Filter, einmalig bei mehreren Mannschaften) und findet die Torschützen mit genau einem Tipp ("Alle Tore").
-- **SC-026-02**: Mit den Testdaten aus US1 (E2 läuft, E1 beginnt in 10 Minuten ohne Ticker, "Eltern dürfen tickern" an, Netz da, ein beendetes Spiel) hat der Eltern-Bildschirm genau diese 10 Bedienelemente: Teilen, Hilfe, Ton, Filter "Alle", "E1", "E2", "Alle Tore" (E2), "Ich tickere dieses Spiel" (E1), "Spiel nicht dabei? Selbst tickern", die Zeile unter "Vorbei"; keinen Knopf je Karte, keine Leiste, nichts zum Aufklappen (bisher 8 bis 9 Bedienelemente plus Ticker-Knöpfe je Karte, ohne die Torschützen zu zeigen). Ohne Filter (eine Mannschaft) und ohne Ticker-Regel sind es 6.
+- **SC-026-02**: Mit den Testdaten aus US1 (E2 läuft, E1 beginnt in 10 Minuten ohne Ticker, "Eltern dürfen tickern" an, Netz da, ein beendetes Spiel) hat der Eltern-Bildschirm genau diese 10 Bedienelemente: Teilen, Hilfe, Ton, Filter "Alle", "E1", "E2", "Alle Tore" (E2), "Ich tickere dieses Spiel" (E1), "Spiel nicht dabei? Selbst tickern", die Zeile unter "Vorbei"; keinen Knopf je Karte, keine Leiste, nichts zum Aufklappen (bisher 8 bis 9 Bedienelemente plus Ticker-Knöpfe je Karte, ohne die Torschützen zu zeigen). Ohne Filter (eine Mannschaft) und ohne Ticker-Regel sind es 6. Der einmalige Hinweis (US7) zählt nicht mit: Er ist ein Blatt über dem Inhalt, das nach "OK" bzw. "Alle Tore" nie wiederkommt; solange er steht, ist "OK" ein zusätzliches Bedienelement (11 bzw. 7). Gezählt wird erst, wenn die Spiele geladen sind.
 - **SC-026-03**: Auf dem iPhone SE (375 × 667 pt) sind bei einem laufenden Spiel Überschrift "Gleich" und erste Zeile ohne Scrollen sichtbar, ebenso bei zwei laufenden Spielen (kompakt) die Überschrift "Gleich".
 - **SC-026-04**: Bei 200 % Schrift und 320 pt Breite entsteht auf Spieltag und Spielseite kein waagrechtes Scrollen, kein Name bricht mitten im Wort, kein Bedienelement verschwindet.
 - **SC-026-05**: Alle Aktionen mit Gewicht sind mindestens 64 pt hoch, Kopf- und Filterknöpfe mindestens 64 × 64 pt; kein Bedienelement liegt in einem anderen (axe ohne Verstöße, hell und dunkel, Kontrastmatrix SC-006).

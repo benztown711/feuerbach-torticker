@@ -4,6 +4,7 @@ import { MIN, SEC } from './helpers';
 import {
   createLive,
   e1WithGoals,
+  linkData,
   MATCHDAY,
   onMatchday,
   openViewer,
@@ -37,7 +38,8 @@ import {
 test.use({ serviceWorkers: 'block' });
 
 const T = MATCHDAY;
-const KEY = 'torticker-spieltag-filter';
+/** Merkschlüssel je Link (Thema des Live-Spieltags). */
+const keyOf = (links: LiveLinks): string => `torticker-spieltag-filter:${String(linkData(links.viewer).t)}`;
 const APP_TITLE = 'Feuerbach Torticker';
 const chip = (p: Page, key: string) => p.getByTestId(`filter-${key}`);
 
@@ -123,7 +125,7 @@ test('026 US4-S3 Wahl bleibt nach Neuladen; ohne nutzbaren Speicher nur bis zum 
   const v = await openViewer(newDevice, relay, links);
   await chip(v, 'E2').click();
   await expect(chip(v, 'E2')).toHaveAttribute('aria-pressed', 'true');
-  expect(await v.evaluate((k) => window.localStorage.getItem(k), KEY)).toBe('E2');
+  expect(await v.evaluate((k) => window.localStorage.getItem(k), keyOf(links))).toBe('E2');
   await v.reload();
   await expect(chip(v, 'E2')).toHaveAttribute('aria-pressed', 'true');
   await expect(abschnitt(v, 'vorbei')).toHaveCount(0);
@@ -149,7 +151,7 @@ test('026 US4-S4 gemerkte Mannschaft gehört nicht mehr zum Spieltag: "Alle"', a
   onMatchday(relay);
   await sendAs(relay, links.trainer, e2Running(T));
   await sendAs(relay, links.trainer, e1Ended(T));
-  const v = await openViewerWith(newDevice, relay, links, (p) => presetStorage(p, { [KEY]: 'E9' }));
+  const v = await openViewerWith(newDevice, relay, links, (p) => presetStorage(p, { [keyOf(links)]: 'E9' }));
   await expect(chip(v, 'all')).toHaveAttribute('aria-pressed', 'true');
   await expect(chip(v, 'E9')).toHaveCount(0);
   await expect(tafel(v, 'E2')).toBeVisible();
@@ -165,7 +167,7 @@ test('026 US4-S5 Spieltag mit genau einer Mannschaft: keine Leiste, "Vorbei" wie
   const links = await createLive(page, recorded, { teams: ['E1', 'E2'], without: ['E1'] });
   onMatchday(relay);
   await sendAs(relay, links.trainer, e2Running(T));
-  const v = await openViewerWith(newDevice, relay, links, (p) => presetStorage(p, { [KEY]: 'E2' }));
+  const v = await openViewerWith(newDevice, relay, links, (p) => presetStorage(p, { [keyOf(links)]: 'E2' }));
   await expect(tafel(v, 'E2')).toBeVisible();
   await expect(v.getByTestId('filter')).toHaveCount(0);
   await expect(v.getByRole('group', { name: 'Mannschaft' })).toHaveCount(0);
@@ -242,4 +244,57 @@ test('026 US4-S7 200 % Schrift: Leiste umbricht, kein Knopf verschwindet, kein w
   }
   await noHorizontalScroll(v);
   expect(await height(chip(v, 'E2'))).toBeGreaterThanOrEqual(64);
+});
+
+test('026 US4-S3 die Wahl gilt je Link: ein anderer Spieltag auf demselben Handy beginnt mit "Alle"', async ({
+  page,
+  recorded,
+  relay,
+  newDevice,
+}) => {
+  const links = await createLive(page, recorded, { teams: ['E1', 'E2'] });
+  onMatchday(relay);
+  await sendAs(relay, links.trainer, e2Running(T));
+  const v = await openViewerWith(newDevice, relay, links, (p) => presetStorage(p, { [keyOf(links)]: 'E2' }));
+  await expect(chip(v, 'E2')).toHaveAttribute('aria-pressed', 'true');
+  // gleicher Speicher des Handys, anderer Link (anderes Thema): dessen Wahl bleibt unberührt
+  await v.evaluate(() => window.localStorage.setItem('torticker-spieltag-filter:anderer-spieltag', 'E1'));
+  expect(await v.evaluate((k) => window.localStorage.getItem(k), keyOf(links))).toBe('E2');
+  await chip(v, 'all').click();
+  expect(await v.evaluate(() => window.localStorage.getItem('torticker-spieltag-filter:anderer-spieltag'))).toBe('E1');
+  expect(await v.evaluate((k) => window.localStorage.getItem(k), keyOf(links))).toBe('all');
+});
+
+test('026 FR-W25 US4-S6 offene Spielseite meldet Tore ihres Spiels, auch wenn der Filter eine andere Mannschaft zeigt', async ({
+  page,
+  recorded,
+  relay,
+  newDevice,
+}) => {
+  const links = await createLive(page, recorded, { teams: ['E1', 'E2'] });
+  onMatchday(relay);
+  await sendAs(relay, links.trainer, e2Running(T));
+  await sendAs(relay, links.trainer, e1WithGoals());
+  const v = await openViewerWith(newDevice, relay, links, (p) => presetStorage(p, { [keyOf(links)]: 'E2' }));
+  await expect(tafel(v, 'E2')).toBeVisible();
+  await expect(tafel(v, 'E1')).toHaveCount(0);
+  // Spielseite von E1 (ohne ihre Tafel im Spieltag) öffnen
+  const base = new URL(v.url()).hash;
+  await v.evaluate((h) => (window.location.hash = h), `${base}/tore/E1/spiel-E1`);
+  await expect(v.getByTestId('torliste')).toBeVisible();
+  let seq = 0;
+  const goalE1 = async (): Promise<void> => {
+    const elapsed = relay.nowMs() - T;
+    await sendAs(
+      relay,
+      links.trainer,
+      e1WithGoals([{ side: 'own', minute: 33, section: 2, who: 'Tom' }], T + elapsed + 1000 * ++seq, elapsed / MIN),
+    );
+  };
+  await goalE1();
+  await expect.poll(() => v.title()).toMatch(/^Tor! Feuerbach E1 /);
+  await expect(v.getByTestId('dash-goal-announce')).toContainText('Tom');
+  // zurück im Spieltag: Filter "E2" wirkt wieder, Tore von E1 melden sich nicht mehr
+  await v.getByTestId('spielseite-zurueck').click();
+  await expect(tafel(v, 'E1')).toHaveCount(0);
 });

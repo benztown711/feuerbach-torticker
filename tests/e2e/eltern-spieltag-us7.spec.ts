@@ -4,6 +4,8 @@ import {
   blockStorage,
   e2Running,
   height,
+  inView,
+  iphoneSe,
   noHorizontalScroll,
   openViewerWith,
   planGame,
@@ -44,11 +46,39 @@ test('026 US7-S1 US7-S4 erster Hinweis zwischen Kopf und Filter, "OK" mindestens
     )
     .evaluateAll((l) => l.map((e) => e.getAttribute('data-testid')));
   expect(order).toEqual(['spieltag-kopf', 'hinweis', 'filter', 'abschnitt-jetzt']);
-  // keine Warnung: kein Alarm, keine Ansage
-  await expect(hinweis).not.toHaveAttribute('role', /.+/);
+  // keine Warnung: Dialog ohne Alarm, nicht modal, keine Ansage; unten angedockt über dem Inhalt
+  await expect(hinweis).toHaveAttribute('role', 'dialog');
+  await expect(hinweis).toHaveAccessibleName('Hinweis');
+  await expect(hinweis).not.toHaveAttribute('aria-modal', /.+/);
+  expect(await hinweis.evaluate((e) => getComputedStyle(e).position)).toBe('fixed');
+  const box = await hinweis.boundingBox();
+  const vh = v.viewportSize()?.height ?? 0;
+  expect(vh - ((box?.y ?? 0) + (box?.height ?? 0))).toBeLessThan(24);
   expect(await hinweis.evaluate((e) => e.closest('[role="alert"], [role="status"], [aria-live]') === null)).toBe(true);
   await expect(v.getByRole('alert')).toHaveCount(0);
   await expect(v.getByTestId('dash-goal-announce')).toHaveText('');
+});
+
+test('026 US7-S1 SC-026-03 der Hinweis liegt über dem Inhalt: "Gleich" auf dem iPhone SE steht mit und ohne Hinweis an derselben Stelle', async ({
+  page,
+  recorded,
+  relay,
+  newDevice,
+}) => {
+  const links = await createLive(page, recorded, { teams: ['E1', 'E2'] });
+  onMatchday(relay);
+  await sendAs(relay, links.trainer, e2Running(T));
+  await sendPlan(relay, links.trainer, [planGame({ id: 'p1', team: 'E1', time: '10:51' })]);
+  const v = await openViewer(newDevice, relay, links);
+  await iphoneSe(v);
+  const gleich = v.getByTestId('abschnitt-gleich').getByRole('heading');
+  await expect(v.getByTestId('hinweis')).toBeVisible();
+  const withHint = (await gleich.boundingBox())?.y ?? -1;
+  expect(await inView(v, gleich)).toBe(true);
+  await v.getByTestId('hinweis-ok').click();
+  await expect(v.getByTestId('hinweis')).toHaveCount(0);
+  expect((await gleich.boundingBox())?.y ?? -2).toBe(withHint);
+  expect(await inView(v, gleich)).toBe(true);
 });
 
 test('026 US7-S2 "OK" bestätigt, auch nach Neuladen; ein Tipp auf "Alle Tore" bestätigt ebenfalls', async ({

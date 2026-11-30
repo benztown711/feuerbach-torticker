@@ -22,10 +22,13 @@ export function saveHinweis(): void {
   }
 }
 
-/** Keine Warnung: kein Alarm, keine Ansage (US7-S4); für Screenreader vor dem Filter. */
+/**
+ * Unten angedocktes Blatt über dem Inhalt (schiebt nichts nach unten). Nicht modal und keine Ansage (kein Alarm,
+ * `role="dialog"` statt `status`, US7-S4); im Quelltext zwischen Kopf und Filter, also vor dem Filter lesbar.
+ */
 export function ErsterHinweis({ onOk }: { onOk: () => void }) {
   return (
-    <div class="hinweis" data-testid="hinweis">
+    <div class="hinweis" role="dialog" aria-label="Hinweis" data-testid="hinweis">
       <p class="hinweis__text">Hier siehst du alle Spiele von heute, live. Tippe auf „Alle Tore“ für Torschützen.</p>
       <button type="button" class="hinweis__ok" data-testid="hinweis-ok" onClick={onOk}>
         OK

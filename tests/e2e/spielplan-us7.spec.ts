@@ -45,7 +45,9 @@ test('015 US7-S1 US7-S2 026 US5-S7 Spielplan ab morgen nach Datum, zugeklappt, j
   const v = await openViewer(newDevice, relay, links);
   await expect(v.getByTestId('spielplan')).toBeVisible();
   // heutiges Spiel steht als Zeile unter "Gleich" darüber (026 US1-S7), nicht noch einmal im Plan
-  await expect(v.locator('[data-testid="zeile"][data-team="E1"]')).toContainText('12:00');
+  await expect(v.getByTestId('abschnitt-gleich').locator('[data-testid="zeile"][data-team="E1"]')).toContainText(
+    '12:00',
+  );
   // 026 US5-S7: der Abschnitt ist beim Öffnen zugeklappt
   const toggle = v.getByTestId('spielplan-toggle');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -67,7 +69,7 @@ test('015 US7-S1 US7-S2 026 US5-S7 Spielplan ab morgen nach Datum, zugeklappt, j
   await expect(v.getByTestId('spielplan-zeile-d')).toContainText('abgesagt');
 });
 
-test('015 US7-S3 026 F17 vergangene Spiele: in der App eingeklappt mit Endstand, im Spieltag der Eltern nicht mehr', async ({
+test('015 US7-S3 026 F17 US5-S10 vergangene Spiele: in der App eingeklappt mit Endstand, im Spieltag der Eltern nicht mehr', async ({
   page,
   recorded,
   relay,
@@ -81,6 +83,10 @@ test('015 US7-S3 026 F17 vergangene Spiele: in der App eingeklappt mit Endstand,
   await v.getByTestId('spielplan-toggle').click();
   await expect(v.getByTestId('dash-plan-past')).toHaveCount(0);
   await expect(v.getByText('Vergangene Spiele')).toHaveCount(0);
+  // 026 US5-S10: Ergebnis und Absage aus dem Spielplan stehen stattdessen unter "Vorbei"
+  const vorbei = v.getByTestId('abschnitt-vorbei').getByTestId('zeile');
+  await expect(vorbei.filter({ hasText: 'FC Kirchberg' })).toContainText('3:1');
+  await expect(vorbei.filter({ hasText: 'SV Regen' })).toContainText('abgesagt');
 
   // Bildschirm "Spiele verfolgen" der Trainer (026 F1 unverändert): eingeklappt, neueste zuerst, Heim zuerst
   await page.goto('./#/live-spieltag/dashboard');

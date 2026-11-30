@@ -18,6 +18,13 @@ export function useTon() {
     setOn(next);
     saveGoalSound(next);
   };
+  /** Probeton, der zugleich freischaltet; lehnt der Browser ab, wird "aus" gemerkt (Anzeige und Wahl bleiben gleich). */
+  const trial = (): void =>
+    settle(
+      playGoalSignal().then(() => {
+        if (!audioReady()) set(false);
+      }),
+    );
   return {
     /** Gemerkte Wahl: steuert den Ton bei Toren. */
     on,
@@ -27,9 +34,9 @@ export function useTon() {
     toggle: (): void => {
       if (!on) {
         set(true);
-        settle(playGoalSignal());
+        trial();
       } else if (audioReady()) set(false);
-      else settle(playGoalSignal());
+      else trial();
     },
     /** US6-S6: Berührung irgendwo auf der Seite schaltet einen gesperrten Ton frei (ohne Probeton). */
     unlock: (): void => {

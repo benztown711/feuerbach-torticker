@@ -229,8 +229,7 @@ test('026 US1-S6 US1-S20 SC-026-03 zwei laufende Spiele kompakt, "Gleich" auf de
   await sendAs(relay, links.trainer, e2Running(T + 70 * SEC));
   await sendPlan(relay, links.trainer, [planGame({ id: 'p2', team: 'E2', time: '12:15', opp: 'SKV Rutesheim' })]);
   const v = await openViewer(newDevice, relay, links);
-  // SC-026-03 gilt nach dem einmaligen Hinweis (026 US7), der beim ersten Öffnen zusätzlich Platz braucht
-  await v.getByTestId('hinweis-ok').click();
+  // beim ersten Öffnen mit dem einmaligen Hinweis (026 US7): er liegt über dem Inhalt und schiebt nichts
   await iphoneSe(v);
   for (const team of ['E1', 'E2']) {
     await expect(tafel(v, team)).toHaveAttribute('data-compact', '1');
@@ -257,8 +256,7 @@ test('026 US1-S6 SC-026-03 ein laufendes Spiel normal, "Gleich" und erste Zeile 
 }) => {
   const links = await scene(page, recorded, relay);
   const v = await openViewer(newDevice, relay, links);
-  // SC-026-03 gilt nach dem einmaligen Hinweis (026 US7), der beim ersten Öffnen zusätzlich Platz braucht
-  await v.getByTestId('hinweis-ok').click();
+  // beim ersten Öffnen mit dem einmaligen Hinweis (026 US7): er liegt über dem Inhalt und schiebt nichts
   await iphoneSe(v);
   await expect(tafel(v, 'E2')).not.toHaveAttribute('data-compact', '1');
   await expect(tafel(v, 'E2').getByTestId('tafel-zuletzt')).toBeVisible();

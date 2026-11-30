@@ -4,6 +4,7 @@ import { expect, test, type Recorded } from './fixtures';
 import { MATCHDAY, openViewer, sendAs, sendPlan, type LiveLinks } from './live-helpers';
 import type { FakeRelay } from './relay';
 import {
+  abschnitt,
   e1Ended,
   e2Running,
   height,
@@ -16,6 +17,8 @@ import {
   schmal,
   settle,
   spieltag,
+  tafel,
+  tickButton,
   zoom200,
 } from './spieltag-helpers';
 
@@ -58,6 +61,11 @@ test('026 SC-026-02 genau 10 Bedienelemente mit den Testdaten; 6 bei einer Manns
   await sendPlan(relay, links.trainer, [planGame({ id: 'p1', team: 'E1', time: '10:51' })]);
   const v = await openViewerWith(newDevice, relay, links, confirmed);
   await settle(v);
+  // erst auf den geladenen Zustand warten (WebKit: Spiele und Plan kommen nach dem Eltern-Paket), dann zählen
+  await expect(tafel(v, 'E2')).toBeVisible();
+  await expect(tickButton(v, 'E1')).toBeVisible();
+  await expect(abschnitt(v, 'vorbei').getByTestId('zeile')).toBeVisible();
+  await expect(v.getByTestId('selbst-tickern')).toBeVisible();
   // Teilen, Hilfe, Ton, Filter "Alle", "E1", "E2", "Alle Tore" (E2), "Ich tickere dieses Spiel" (E1),
   // "Spiel nicht dabei? Selbst tickern", die Zeile unter "Vorbei"
   const ten = await label(operable(v));
@@ -91,6 +99,11 @@ test('026 SC-026-02 eine Mannschaft ohne Filter, Anstoß erst in über 30 Minute
   await sendPlan(relay, links.trainer, [planGame({ id: 'p9', team: 'E2', time: '13:30' })]);
   const v = await openViewerWith(newDevice, relay, links, confirmed);
   await settle(v);
+  // erst auf den geladenen Zustand warten, dann zählen
+  await expect(tafel(v, 'E2')).toBeVisible();
+  await expect(abschnitt(v, 'gleich').getByTestId('zeile')).toBeVisible();
+  await expect(abschnitt(v, 'vorbei').getByTestId('zeile')).toBeVisible();
+  await expect(v.getByTestId('selbst-tickern')).toBeVisible();
   await expect(v.getByTestId('filter')).toHaveCount(0);
   // Teilen, Hilfe, Ton, "Alle Tore", "Spiel nicht dabei? Selbst tickern", die Zeile unter "Vorbei"
   expect((await label(operable(v))).map((s) => s.split('|')[0])).toEqual([

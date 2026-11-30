@@ -54,7 +54,9 @@ export interface SoonRow {
 
 export interface PastRow {
   team: string;
-  gameId: string;
+  /** `null`: nur im Spielplan eingetragenes Ergebnis bzw. Absage, ohne Spielseite (`planId` gesetzt). */
+  gameId: string | null;
+  planId?: string;
   /** Heute die Anpfiffzeit "10:45", früher das Datum "07.11." (FR-W15). */
   lead: string;
   /** "Feuerbach E1"; mit Filter "gegen TSV Weilimdorf" (US5-S5). */
@@ -116,6 +118,8 @@ export interface SpieltagView {
 export interface SpieltagOptions {
   /** Spiele, die dieses Handy sendet (Spec 024). */
   own: readonly string[];
+  /** FR-W25: Spiel der offenen Spielseite; seine Tor-Hinweise gelten auch, wenn der Filter eine andere Mannschaft zeigt. */
+  pinned?: { team: string; gameId: string };
   /** US4: gemerkte Wahl (Kürzel oder `FILTER_ALL`). */
   filter?: string;
   timeZone?: string;
@@ -282,6 +286,24 @@ function pastRow(st: GameState, filtered: boolean, timeZone?: string): PastRow {
   };
 }
 
+/**
+ * US5-S10: Planspiel eines früheren Tages mit eingetragenem Ergebnis bzw. Absage ohne angelegtes Spiel (stand früher
+ * unter "Vergangene Spiele"); ohne Spielseite.
+ */
+function planPastRow(board: Board, e: PlanEntry, filtered: boolean): PastRow {
+  const tail = e.cancelled ? 'abgesagt' : 'Ende';
+  return {
+    team: e.team,
+    gameId: null,
+    planId: e.id,
+    lead: `${e.date.slice(8, 10)}.${e.date.slice(5, 7)}.`,
+    title: filtered ? versus(e) : planTeam(board, e).name,
+    detail: filtered ? tail : `${versus(e)} · ${tail}`,
+    result: e.cancelled || !e.score ? '–' : `${e.score.own}:${e.score.opp}`,
+    today: false,
+  };
+}
+
 /** US5-S1, US5-S2: das früheste kommende, nicht abgesagte Planspiel (ab morgen). */
 function nextPlan(board: Board, today: string, teams: string[], inScope: (team: string) => boolean): PlanEntry | null {
   return (
@@ -348,6 +370,13 @@ export function spieltagView(board: Board, serverNow: number, opts: SpieltagOpti
     teams.indexOf(a.entry.snap.team) - teams.indexOf(b.entry.snap.team) || startOf(a.entry) - startOf(b.entry);
   const tafel = (e: BoardEntry): TafelData =>
     tafelOf(e.snap, { at: e.at, serverNow, own: opts.own.includes(e.snap.gameId), timeZone: tz });
+  // FR-W25: das Spiel der offenen Spielseite meldet auch bei anderem Filter.
+  const pin = opts.pinned;
+  const pinned =
+    pin && !inScope(pin.team) && teams.includes(pin.team)
+      ? board.games.filter((e) => e.snap.team === pin.team && e.snap.gameId === pin.gameId)
+      : [];
+  const alertStates = [...states, ...pinned.map((e) => stateOf(e, serverNow, today, tz))];
   const now = states
     .filter((st) => st.group === 'running')
     .sort(order)
@@ -362,15 +391,44 @@ export function spieltagView(board: Board, serverNow: number, opts: SpieltagOpti
   const soon = soonRows(board, states, teams, inScope, serverNow, opts);
   const newestFirst = (a: GameState, b: GameState): number => startOf(b.entry) - startOf(a.entry);
   const finishedToday = states.filter((st) => st.group === 'finished' && st.today).sort(newestFirst);
-  const earlier = states.filter((st) => st.group === 'finished' && !st.today).sort(newestFirst);
-  // F13: heutige immer vollständig, aufgefüllt mit früheren Spielen auf 10 Zeilen.
-  const past = [...finishedToday, ...earlier.slice(0, Math.max(0, PAST_ROWS - finishedToday.length))].map((st) =>
-    pastRow(st, filter !== FILTER_ALL, tz),
-  );
+  const filtered = filter !== FILTER_ALL;
+  // F13: heutige immer vollständig, aufgefüllt mit früheren Spielen und (US5-S10) nur im Spielplan stehenden
+  // Ergebnissen bzw. Absagen auf 10 Zeilen, neueste zuerst (Tag und Uhrzeit als Schlüssel).
+  const earlier = [
+    ...states
+      .filter((st) => st.group === 'finished' && !st.today)
+      .map((st) => ({
+        at: `${dayKey(startOf(st.entry), tz)} ${formatClockTime(startOf(st.entry), tz)}`,
+        row: pastRow(st, filtered, tz),
+      })),
+    ...board.plan
+      .filter(
+        (e) =>
+          onDashboard(e) &&
+          e.date < today &&
+          teams.includes(e.team) &&
+          inScope(e.team) &&
+          (e.cancelled || e.score) &&
+          !planUsed(board, e),
+      )
+      .map((e) => ({ at: `${e.date} ${e.time ?? '00:00'}`, row: planPastRow(board, e, filtered) })),
+  ]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, Math.max(0, PAST_ROWS - finishedToday.length))
+    .map((x) => x.row);
+  const past = [...finishedToday.map((st) => pastRow(st, filtered, tz)), ...earlier];
   const next = nextPlan(board, today, teams, inScope);
+  const spielplan = spielplanOf(board, today, teams, inScope);
   const empty =
     now.length + soon.length === 0
-      ? emptyState(board, { next, done: finishedToday.length > 0, known: past.length > 0, filter, teams })
+      ? emptyState(board, {
+          next,
+          done: finishedToday.length > 0,
+          // Spielplan und "Vorbei" darunter widersprechen sonst dem Satz "Sobald ein Trainer …"
+          known: past.length > 0 || spielplan.days.length > 0,
+          filter,
+          teams,
+        })
       : null;
   const title = board.config?.title ?? null;
   return {
@@ -383,8 +441,8 @@ export function spieltagView(board: Board, serverNow: number, opts: SpieltagOpti
     past,
     pastTitle: filter === FILTER_ALL ? 'Vorbei' : `Vorbei · ${filter} · letzte ${PAST_ROWS}`,
     empty,
-    spielplan: spielplanOf(board, today, teams, inScope),
-    alerts: states
+    spielplan,
+    alerts: alertStates
       .filter((st) => st.today)
       .map((st) => {
         const t = tafel(st.entry);

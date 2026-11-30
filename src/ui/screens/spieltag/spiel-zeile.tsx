@@ -157,15 +157,24 @@ export function SoonZeile({
   );
 }
 
-export function PastZeile({ row, onOpen }: { row: PastRow; onOpen: () => void }) {
+/** Ohne Spielseite (nur im Spielplan eingetragenes Ergebnis bzw. Absage, US5-S10) ist die Zeile kein Knopf. */
+export function PastZeile({ row, onOpen }: { row: PastRow; onOpen: (() => void) | null }) {
   return (
-    <Row onOpen={onOpen} attrs={{ 'data-testid': 'zeile', 'data-team': row.team, 'data-game': row.gameId }}>
+    <Row
+      onOpen={onOpen}
+      attrs={{
+        'data-testid': 'zeile',
+        'data-team': row.team,
+        'data-game': row.gameId ?? undefined,
+        'data-plan': row.planId,
+      }}
+    >
       <Body
         lead={row.lead}
         title={row.title}
         detail={<Segments parts={row.detail.split(' · ')} />}
         right={row.result}
-        chevron
+        chevron={!!onOpen}
       />
     </Row>
   );

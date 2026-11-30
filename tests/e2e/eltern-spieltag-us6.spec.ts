@@ -259,3 +259,35 @@ test('026 US6-S9 Tab-Titel und Vibration gelten unabhängig von "Ton"; in der Ap
   await expect(page.getByRole('switch')).toHaveCount(0);
   expect(await recorded()).toMatchObject({ sounds: 0, vibrations: 0 });
 });
+
+test('026 US6-S6 scheitert das Freischalten, laufen Anzeige und gemerkte Wahl nicht auseinander', async ({
+  page,
+  recorded,
+  relay,
+  newDevice,
+}) => {
+  const { v } = await open(page, recorded, relay, newDevice, (p) => presetStorage(p, { 'torticker-goal-sound': '1' }));
+  const saved = () => v.evaluate(() => window.localStorage.getItem('torticker-goal-sound'));
+  const block = (on: boolean) =>
+    v.evaluate((b) => ((window as unknown as { __rec: { blockAudio: boolean } }).__rec.blockAudio = b), on);
+  // gemerkt "an", aber gesperrt: "Ton aus"; der Browser lehnt auch den Tipp auf den Knopf ab
+  await expect(ton(v)).toHaveText('Ton aus');
+  expect(await saved()).toBe('1');
+  await block(true);
+  await ton(v).tap();
+  await expect.poll(saved).toBe('0');
+  await expect(ton(v)).toHaveText('Ton aus');
+  await expect(ton(v)).toHaveAttribute('aria-checked', 'false');
+  // später erlaubt der Browser den Ton: ein Tipp schaltet ein, Anzeige und Wahl stimmen überein
+  await block(false);
+  await ton(v).tap();
+  await expect(ton(v)).toHaveText('Ton an');
+  expect(await saved()).toBe('1');
+  // Ausschalten, dann Einschalten bei gesperrtem Browser: bleibt aus, auch gemerkt
+  await ton(v).tap();
+  await expect(ton(v)).toHaveText('Ton aus');
+  await block(true);
+  await ton(v).tap();
+  await expect(ton(v)).toHaveText('Ton aus');
+  await expect.poll(saved).toBe('0');
+});

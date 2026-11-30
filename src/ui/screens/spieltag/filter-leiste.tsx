@@ -5,19 +5,20 @@ import { FILTER_ALL } from '../../../domain/spieltag';
  * ohne Dienst); ohne nutzbaren Speicher (privates Surfen) gilt sie bis zum Neuladen (US4-S3).
  */
 
-const KEY = 'torticker-spieltag-filter';
+/** Je Link getrennt (Thema des Live-Spieltags): Kürzel wie "E2" gelten nur für diesen Spieltag. */
+const key = (topic: string): string => `torticker-spieltag-filter:${topic}`;
 
-export function savedFilter(): string {
+export function savedFilter(topic: string): string {
   try {
-    return window.localStorage.getItem(KEY) ?? FILTER_ALL;
+    return window.localStorage.getItem(key(topic)) ?? FILTER_ALL;
   } catch {
     return FILTER_ALL;
   }
 }
 
-export function saveFilter(key: string): void {
+export function saveFilter(topic: string, team: string): void {
   try {
-    window.localStorage.setItem(KEY, key);
+    window.localStorage.setItem(key(topic), team);
   } catch {
     // Speicher gesperrt: die Wahl gilt nur bis zum Neuladen.
   }

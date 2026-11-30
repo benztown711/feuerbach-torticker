@@ -131,8 +131,16 @@ export function ElternSpieltag({
   onTouch: () => void;
 }) {
   const offline = relay === 'offline';
+  // US7-S1, US7-S3: nur mit mindestens einer Tafel.
+  const showHint = hint.show && v.now.length > 0;
   return (
-    <main class="page spieltag" data-testid="spieltag" hidden={hidden} onClick={onTouch} onTouchEnd={onTouch}>
+    <main
+      class={showHint ? 'page spieltag spieltag--hinweis' : 'page spieltag'}
+      data-testid="spieltag"
+      hidden={hidden}
+      onClick={onTouch}
+      onTouchEnd={onTouch}
+    >
       <SpieltagKopf date={v.head.date} title={v.head.title} helpHref={helpHref} ton={ton} onShare={onShare} />
       <SpieltagStatus relay={relay} liveAt={liveAt} />
       <div class="spieltag__body">
@@ -145,8 +153,8 @@ export function ElternSpieltag({
             „{title}“ wurde neu ausgestellt. Bitte den neuen Link aus der Elterngruppe öffnen.
           </p>
         )}
-        {/* US7-S1, US7-S3: zwischen Kopf und Filter, nur mit mindestens einer Tafel. */}
-        {hint.show && v.now.length > 0 && <ErsterHinweis onOk={hint.onOk} />}
+        {/* US7-S1: im Quelltext zwischen Kopf und Filter, optisch unten angedockt. */}
+        {showHint && <ErsterHinweis onOk={hint.onOk} />}
         <FilterLeiste teams={v.teams} value={v.filter} onPick={onFilter} />
         {v.empty && (
           <section class="spieltag-leer" data-testid="spieltag-leer">
@@ -202,9 +210,16 @@ export function ElternSpieltag({
         {v.past.length > 0 && (
           <Abschnitt id="vorbei" title={v.pastTitle}>
             <div class="abschnitt__list">
-              {v.past.map((r) => (
-                <PastZeile key={`${r.team}/${r.gameId}`} row={r} onOpen={() => onOpen(r.team, r.gameId)} />
-              ))}
+              {v.past.map((r) => {
+                const id = r.gameId;
+                return (
+                  <PastZeile
+                    key={`${r.team}/${id ?? r.planId}`}
+                    row={r}
+                    onOpen={id === null ? null : () => onOpen(r.team, id)}
+                  />
+                );
+              })}
             </div>
           </Abschnitt>
         )}

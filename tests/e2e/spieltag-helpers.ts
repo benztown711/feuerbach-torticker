@@ -109,6 +109,8 @@ export const planGame = (o: {
   c?: boolean;
   /** Wettbewerb (contracts/plan-message.md, Feld `w`). */
   w?: string;
+  /** Ergebnis aus Sicht der Mannschaft, eigene Tore zuerst (Feld `s`). */
+  s?: [number, number];
 }) => ({
   i: o.id,
   k: o.team,
@@ -118,6 +120,7 @@ export const planGame = (o: {
   o: o.opp ?? 'FV Zuffenhausen',
   ...(o.c ? { c: 1 } : {}),
   ...(o.w ? { w: o.w } : {}),
+  ...(o.s ? { s: o.s } : {}),
   u: 1,
 });
 

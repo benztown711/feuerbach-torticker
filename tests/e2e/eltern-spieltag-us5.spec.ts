@@ -311,6 +311,9 @@ test('026 US5-S8 "Spiel nicht dabei? Selbst tickern" steht nach dem Block', asyn
   relay.offsetMs += 4 * DAY;
   const v = await openViewer(newDevice, relay, links);
   await settle(v);
+  // erst auf den geladenen Zustand warten (WebKit: Spiele kommen nach dem Eltern-Paket), dann die Reihenfolge prüfen
+  await expect(abschnitt(v, 'vorbei').getByTestId('zeile')).toBeVisible();
+  await expect(leer(v)).toBeVisible();
   const order = await v
     .locator('[data-testid="spieltag-leer"], [data-testid="selbst-tickern"], [data-testid="abschnitt-vorbei"]')
     .evaluateAll((l) => l.map((e) => e.getAttribute('data-testid')));
@@ -351,4 +354,62 @@ test('026 US5 FR-W29 Block und Zeilen bei 320 pt und 200 % ohne waagrechtes Scro
     await expect(nextGame(v)).toBeVisible();
     await expect(zeile(v, 'E2').first()).toBeVisible();
   }
+});
+
+test('026 US5-S10 nur im Spielplan stehende Ergebnisse und Absagen früherer Tage stehen unter "Vorbei", ohne Spielseite', async ({
+  page,
+  recorded,
+  relay,
+  newDevice,
+}) => {
+  const links = await saturday(page, recorded, relay);
+  await sendPlan(relay, links.trainer, [
+    planGame({ id: 'alt', team: 'E2', date: '2026-10-31', time: '10:00', opp: 'FC Kirchberg', away: true, s: [3, 1] }),
+    planGame({ id: 'ab', team: 'E2', date: '2026-11-01', time: '12:00', opp: 'SV Regen', c: true }),
+    planGame({ id: 'leer', team: 'E2', date: '2026-11-02', time: '12:00', opp: 'FC Ohne' }),
+  ]);
+  const v = await openViewer(newDevice, relay, links);
+  await chip(v, 'E2').click();
+  const rows = abschnitt(v, 'vorbei').getByTestId('zeile');
+  // neueste zuerst: drei Spiele vom Samstag, dann die Absage vom 01.11., dann das Ergebnis vom 31.10.
+  await expect(rows).toHaveCount(5);
+  const absage = rows.nth(3);
+  await expect(absage).toContainText('01.11.');
+  await expect(absage).toContainText('gegen SV Regen');
+  await expect(absage.getByTestId('zeile-detail')).toHaveText('abgesagt');
+  await expect(absage.getByTestId('zeile-ergebnis')).toHaveText('–');
+  const ergebnis = rows.nth(4);
+  await expect(ergebnis).toContainText('31.10.');
+  await expect(ergebnis).toContainText('bei FC Kirchberg');
+  await expect(ergebnis.getByTestId('zeile-ergebnis')).toHaveText('3:1');
+  // ohne Spielseite: kein Knopf, kein Pfeil; ohne Ergebnis und nicht abgesagt gar nicht
+  for (const r of [absage, ergebnis]) {
+    await expect(r).not.toHaveRole('button');
+    await expect(r.locator('.zeile__chev')).toHaveCount(0);
+  }
+  await expect(abschnitt(v, 'vorbei')).not.toContainText('FC Ohne');
+  // "Alle": mit Mannschaftsname
+  await chip(v, 'all').click();
+  await expect(abschnitt(v, 'vorbei').getByTestId('zeile').filter({ hasText: 'FC Kirchberg' })).toContainText(
+    'Feuerbach E2',
+  );
+});
+
+test('026 US5-S2 Leertext "Sobald ein Trainer …" nur, wenn nichts im Spielplan und unter "Vorbei" steht', async ({
+  page,
+  recorded,
+  relay,
+  newDevice,
+}) => {
+  const links = await createLive(page, recorded, { teams: ['E1', 'E2'] });
+  onMatchday(relay);
+  await sendPlan(relay, links.trainer, [
+    planGame({ id: 'ab', team: 'E2', date: '2026-11-14', time: '10:00', c: true }),
+  ]);
+  relay.offsetMs += 4 * DAY;
+  const v = await openViewer(newDevice, relay, links);
+  await expect(leer(v)).toContainText('Kein weiteres Spiel im Spielplan.');
+  await expect(leer(v)).not.toContainText('Sobald ein Trainer');
+  await v.getByTestId('spielplan-toggle').click();
+  await expect(v.getByTestId('spielplan-zeile-ab')).toContainText('abgesagt');
 });
