@@ -1,12 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MIN } from './helpers';
-import { decodeMessage, openViewer, type LiveLinks } from './live-helpers';
+import { openViewer, type LiveLinks } from './live-helpers';
 import { ROSTER, shareTrainerWithSquads } from './paket-helpers';
 import { addGame, openPlan, setupPlan, sync } from './plan-helpers';
 import { seedRoster } from './helpers';
 import type { FakeRelay } from './relay';
 import { tafel, tickButton, zeile } from './spieltag-helpers';
+import { latestState, settle } from './tickern-helpers';
 
 /**
  * Spec 024 Paket A: Eltern tickern über den Zuschauer-Link (US1 bis US3). Trainer-Handy T legt den Live-Spieltag an,
@@ -16,21 +17,6 @@ import { tafel, tickButton, zeile } from './spieltag-helpers';
 test.use({ serviceWorkers: 'block' });
 // Drei Handys (Trainer, zwei Eltern) mit Zeitsprüngen: mehr Zeit als ein Einzeltest.
 test.slow();
-
-type State = Record<string, unknown> & { gameId?: string; h?: number; by?: string; goals?: { who?: string }[] };
-
-/** Jüngster Live-Stand; Meldungen, die der Zuschauer-Schlüssel nicht öffnet (Kader der Trainer), fallen weg. */
-async function latestState(relay: FakeRelay, viewer: string): Promise<State | undefined> {
-  let last: State | undefined;
-  for (const m of relay.all()) {
-    const d = await decodeMessage(viewer, m.message).catch(() => null);
-    if (d?.content) last = d.content as State;
-  }
-  return last;
-}
-
-/** Sender bündelt 5 s; Empfänger brauchen einen Moment. */
-const settle = (p: Page) => p.clock.runFor(6_000);
 
 /**
  * T: Live-Spieltag E1/E2 mit geteiltem Kader und (optional) Planspiel heute 11:00 E2 gegen TSV Musterstadt. Seit
@@ -56,17 +42,18 @@ async function trainer(
   return links;
 }
 
-/** Eltern-Handy tippt "Ich tickere dieses Spiel" und bestätigt (beim ersten Mal mit Namen). */
+/**
+ * Eltern-Handy tippt "Ich tickere dieses Spiel" unter der Zeile, dann auf der Spielseite den Hauptknopf (Spec 027
+ * FR-T06): das Tickern-Blatt öffnet, beim ersten Mal mit Vornamen. "Los geht’s" tippt der Aufrufer.
+ */
 async function tick(p: Page, name: string | null): Promise<void> {
   await tickButton(p, 'E2').click();
-  if (name !== null) {
-    await expect(p.getByTestId('ticker-name-sheet')).toContainText('Die anderen sehen, dass du tickerst.');
-    await p.getByTestId('ticker-name-input').fill(name);
-    await p.getByTestId('ticker-name-ok').click();
-  }
+  await p.getByTestId('free-game-tick').click();
+  await expect(p.getByTestId('ticker-start')).toBeVisible();
+  if (name !== null) await p.getByTestId('ticker-start-name').fill(name);
 }
 
-test('024 US1-S1 US1-S2 US1-S3 US1-S4 US1-S5 US1-S6 026 US1-S11 US3-S1 US3-S8 Paul tickert das Planspiel, alle sehen es', async ({
+test('024 US1-S1 US1-S2 US1-S3 US1-S4 US1-S5 US1-S6 026 US1-S11 US3-S1 US3-S8 027 US1-S3 US2-S3 Paul tickert das Planspiel, alle sehen es', async ({
   page,
   recorded,
   relay,
@@ -82,16 +69,16 @@ test('024 US1-S1 US1-S2 US1-S3 US1-S4 US1-S5 US1-S6 026 US1-S11 US3-S1 US3-S8 Pa
   await expect(btn).toContainText('Ich tickere dieses Spiel');
   expect((await btn.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(64);
 
-  // S2: Name ist Pflicht (mindestens 2 Zeichen)
+  // S2 (027 US1-S3, US2-S2): Spielseite, Hauptknopf, ein Blatt; Name ist Pflicht (mindestens 2 Zeichen)
   await btn.click();
-  await expect(p.getByTestId('ticker-name-ok')).toBeDisabled();
-  await p.getByTestId('ticker-name-input').fill('P');
-  await expect(p.getByTestId('ticker-name-ok')).toBeDisabled();
-  await p.getByTestId('ticker-name-input').fill('Paul');
-  await p.getByTestId('ticker-name-ok').click();
+  await p.getByTestId('free-game-tick').click();
+  await expect(p.getByTestId('ticker-go')).toBeDisabled();
+  await p.getByTestId('ticker-start-name').fill('P');
+  await expect(p.getByTestId('ticker-go')).toBeDisabled();
+  await p.getByTestId('ticker-start-name').fill('Paul');
 
-  // S3: Bestätigung mit Name
-  await expect(p.getByTestId('ticker-confirm')).toContainText('Du tickerst E2 gegen TSV Musterstadt als Paul.');
+  // S3 (027 US2-S3, FR-T07): statt "Du tickerst … als …" nennt das Blatt das Spiel im Titel
+  await expect(p.getByTestId('ticker-start').getByRole('heading')).toHaveText('E2 gegen TSV Musterstadt tickern');
   await p.getByTestId('ticker-go').click();
 
   // S4: Spielbildschirm vor dem Anpfiff, mit "Spiel läuft schon"; alle sehen "Paul tickert" (026 F8)
@@ -141,7 +128,11 @@ test('024 US1-S1 US1-S2 US1-S3 US1-S4 US1-S5 US1-S6 026 US1-S11 US3-S1 US3-S8 Pa
   await expect(p.getByTestId('btn-goal-own')).toBeVisible();
 });
 
-test('024 US1-S3 gespeicherter Name: "Name ändern"; Trainer erscheint als "Trainer tickert" (026 F8)', async ({
+/**
+ * Spec 024 US1-S3 ("Name ändern") entfällt mit Spec 027 FR-T07: Der Name steht im Tickern-Blatt und wird dort
+ * geändert; geprüft in 027 US2-S1 und US2-S4 (`tickern-einfach-us2.spec.ts`). Hier bleibt der Teil "Trainer tickert".
+ */
+test('024 US1-S3 ersetzt durch 027 US2-S4; Trainer erscheint als "Trainer tickert" (026 F8)', async ({
   page,
   recorded,
   relay,
@@ -150,14 +141,6 @@ test('024 US1-S3 gespeicherter Name: "Name ändern"; Trainer erscheint als "Trai
   const links = await trainer(page, recorded, relay, { plan: true });
   const p = await openViewer(newDevice, relay, links);
   await settle(p);
-  await tick(p, 'Paul');
-  await p.getByTestId('ticker-cancel').click();
-  await tick(p, null);
-  await p.getByTestId('ticker-rename').click();
-  await p.getByTestId('ticker-name-input').fill('Pauli');
-  await p.getByTestId('ticker-name-ok').click();
-  await expect(p.getByTestId('ticker-confirm')).toContainText('als Pauli.');
-  await p.getByTestId('ticker-cancel').click();
 
   // E1 tickert ein Trainer-Handy ohne Namen
   await page.goto('./#/neu');
@@ -195,8 +178,8 @@ test('024 US2-S1 US2-S2 US2-S3 US2-S4 US2-S5 026 US2-S12 Anna übernimmt von Pau
   await tafel(a, 'E2').getByTestId('alle-tore').click();
   await a.getByTestId('spielmenue').click();
   await a.getByTestId('spielmenue-uebernehmen').click();
-  await a.getByTestId('ticker-name-input').fill('Anna');
-  await a.getByTestId('ticker-name-ok').click();
+  // Spec 027 US6-S3: ohne gemerkten Namen fragt die Rückfrage ihn mit ab
+  await a.getByTestId('ticker-takeover-name').fill('Anna');
 
   // S3: Rückfrage mit Name und Stand
   await expect(a.getByTestId('ticker-takeover')).toContainText('Paul tickert bereits (1:0');
@@ -226,7 +209,7 @@ test('024 US2-S1 US2-S2 US2-S3 US2-S4 US2-S5 026 US2-S12 Anna übernimmt von Pau
   await expect(p.getByTestId('ticker-status-line1')).toHaveText('Nur noch lokal erfasst');
 });
 
-test('024 US2-S6 zweites Handy startet später: "Paul tickert bereits." mit Zuschauen', async ({
+test('024 US2-S6 027 US2-S8 zweites Handy startet später: "Paul tickert bereits." mit Zuschauen', async ({
   page,
   recorded,
   relay,
@@ -241,17 +224,17 @@ test('024 US2-S6 zweites Handy startet später: "Paul tickert bereits." mit Zusc
   await tick(a, 'Anna');
   await p.getByTestId('ticker-go').click();
   await settle(p);
-  // Erst wenn A Pauls Spiel kennt ("Paul tickert" in der Zeile unter "Gleich"), fragt "Los geht's" nach (sonst flaky).
+  // Spec 027 US2-S8: Kennt A Pauls Spiel, zeigt Annas offenes Blatt im selben Fenster "Paul tickert bereits."
   await settle(a);
-  await expect(zeile(a, 'E2').getByTestId('zeile-detail')).toContainText('Paul tickert');
-  await a.getByTestId('ticker-go').click();
-  await expect(a.getByTestId('ticker-busy')).toContainText('Paul tickert bereits.');
+  await expect(a.getByTestId('ticker-start').getByRole('heading')).toHaveText('Paul tickert bereits.');
   await a.getByTestId('ticker-busy-watch').click();
-  await expect(a.getByTestId('spieltag')).toBeVisible();
+  await expect(a.getByTestId('spielseite')).toBeVisible();
+  await expect(a.getByTestId('spielseite').getByTestId('tafel-zeile')).toContainText('Paul tickert');
+  await a.getByTestId('spielseite-zurueck').click();
   await expect(zeile(a, 'E2').getByTestId('zeile-detail')).toContainText('Paul tickert');
 });
 
-test('024 US3-S1 US3-S2 US3-S4 026 US3-S10 Spiel nicht dabei? Selbst tickern (Nachholspiel)', async ({
+test('024 US3-S1 US3-S2 US3-S4 026 US3-S10 027 US2-S11 Spiel nicht dabei? Selbst tickern (Nachholspiel)', async ({
   page,
   recorded,
   relay,
@@ -261,9 +244,8 @@ test('024 US3-S1 US3-S2 US3-S4 026 US3-S10 Spiel nicht dabei? Selbst tickern (Na
   const p = await openViewer(newDevice, relay, links);
   const z = await openViewer(newDevice, relay, links);
   await settle(p);
+  // 027 US2-S11: ohne Namensfrage vorab
   await p.getByTestId('selbst-tickern').click();
-  await p.getByTestId('ticker-name-input').fill('Paul');
-  await p.getByTestId('ticker-name-ok').click();
 
   // S2: Eltern-Fassung von "Neues Spiel"
   await expect(p.getByTestId('parent-new')).toBeVisible();
@@ -272,8 +254,10 @@ test('024 US3-S1 US3-S2 US3-S4 026 US3-S10 Spiel nicht dabei? Selbst tickern (Na
   await p.getByTestId('parent-opponent').fill('SV Beispielstadt');
   await expect(p.getByTestId('new-live-switch')).toHaveCount(0);
   await expect(p.getByRole('button', { name: 'Zum Spieltag' })).toBeVisible();
-  await expect(p.getByTestId('parent-go-help')).toHaveText('Das Spiel steht gleich live im Spieltag, als Paul.');
+  await expect(p.getByTestId('parent-go-help')).toHaveText('Das Spiel steht gleich live im Spieltag.');
   await p.getByTestId('parent-go').click();
+  await p.getByTestId('ticker-start-name').fill('Paul');
+  await p.getByTestId('ticker-go').click();
 
   // S4: Spiel angelegt, Karte für alle
   await expect(p.getByTestId('team-away')).toHaveText('SV Beispielstadt');
@@ -282,7 +266,7 @@ test('024 US3-S1 US3-S2 US3-S4 026 US3-S10 Spiel nicht dabei? Selbst tickern (Na
   await expect(zeile(z, 'E2').getByTestId('zeile-detail')).toHaveText('gegen SV Beispielstadt · Paul tickert');
 });
 
-test('024 US3-S3 Spiel fehlt, aber die Mannschaft wird schon getickert', async ({
+test('024 US3-S3 027 US2-S11 Spiel fehlt, aber die Mannschaft wird schon getickert', async ({
   page,
   recorded,
   relay,
@@ -293,20 +277,19 @@ test('024 US3-S3 Spiel fehlt, aber die Mannschaft wird schon getickert', async (
   const a = await openViewer(newDevice, relay, links);
   await settle(p);
   await p.getByTestId('selbst-tickern').click();
-  await p.getByTestId('ticker-name-input').fill('Paul');
-  await p.getByTestId('ticker-name-ok').click();
   await p.getByTestId('parent-team-E2').click();
   await p.getByTestId('parent-opponent').fill('SV Beispielstadt');
   await p.getByTestId('parent-go').click();
+  await p.getByTestId('ticker-start-name').fill('Paul');
+  await p.getByTestId('ticker-go').click();
+  await expect(p.getByTestId('btn-kickoff')).toBeVisible();
   await settle(p);
   await settle(a);
   await a.getByTestId('selbst-tickern').click();
-  await a.getByTestId('ticker-name-input').fill('Anna');
-  await a.getByTestId('ticker-name-ok').click();
   await a.getByTestId('parent-team-E2').click();
   await a.getByTestId('parent-opponent').fill('SV Beispielstadt');
   await a.getByTestId('parent-go').click();
-  await expect(a.getByTestId('ticker-busy')).toContainText('Paul tickert bereits.');
+  await expect(a.getByTestId('ticker-start').getByRole('heading')).toHaveText('Paul tickert bereits.');
   await expect(a.getByTestId('ticker-busy-new')).toBeVisible();
   await a.getByTestId('ticker-busy-watch').click();
   await expect(a.getByTestId('spieltag')).toBeVisible();
