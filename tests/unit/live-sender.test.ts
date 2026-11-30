@@ -4,6 +4,7 @@ import { addGoal } from '../../src/domain/goals';
 import type { LiveGameSnapshot, LiveSnapshot } from '../../src/domain/live-snapshot';
 import { setLive, startPrivate } from '../../src/domain/live-snapshot';
 import { handOver } from '../../src/domain/live-takeover';
+import { parseAck, tickerKey } from '../../src/domain/ticker-status';
 import type { Game, LiveSpieltag, Player } from '../../src/domain/types';
 import type { MessageParts } from '../../src/platform/live-crypto';
 import {
@@ -54,14 +55,37 @@ function newGame(ownTeam = 'Sportvg Feuerbach E1', id = 'g1'): Game {
 
 /** Fake-Abhängigkeiten: "Versiegeln" liefert lesbares JSON, Senden zeichnet auf. */
 function setup(
-  o: { online?: boolean; big?: boolean; live?: LiveSpieltag; isRecent?: (game: Game) => Promise<boolean> } = {},
+  o: {
+    online?: boolean;
+    big?: boolean;
+    live?: LiveSpieltag;
+    isRecent?: (game: Game) => Promise<boolean>;
+    acks?: Map<string, string>;
+  } = {},
 ) {
   const sent: { topic: string; parts: MessageParts & { snap: LiveSnapshot } }[] = [];
   const attempts: number[] = [];
   let online = o.online ?? true;
   const hidden = { value: false };
   const visCbs = new Set<() => void>();
+  const netCbs = new Set<() => void>();
+  // Spec 025: Bestätigungs-Einträge wie in `localStorage` (Text je Spiel).
+  const acks = o.acks ?? new Map<string, string>();
+  let failWrites = false;
   const sender = new LiveSender(o.live ?? live, {
+    acks: {
+      read: (id) => acks.get(id) ?? null,
+      write: (id, text) => {
+        if (failWrites) throw new Error('privates Surfen');
+        acks.set(id, text);
+      },
+      remove: (id) => void acks.delete(id),
+      ids: () => [...acks.keys()],
+    },
+    onOnline: (cb) => {
+      netCbs.add(cb);
+      return () => netCbs.delete(cb);
+    },
     now: () => Date.now(),
     getPlayers: async () => players,
     seal: async (_key, parts) => {
@@ -95,6 +119,13 @@ function setup(
     sent,
     attempts,
     snaps,
+    acks,
+    failWrites: () => (failWrites = true),
+    /** Das Handy meldet wieder Netz (Ereignis `online`). */
+    goOnline: () => {
+      online = true;
+      for (const cb of netCbs) cb();
+    },
     setOnline: (v: boolean) => (online = v),
     setHidden: (v: boolean) => {
       hidden.value = v;
@@ -599,6 +630,138 @@ describe('017 Fehlerbehebung: vor der Kopplung angelegt, danach gespielt (R-C7)'
     t.sender.handle({ kind: 'put', game: g });
     await vi.advanceTimersByTimeAsync(MIN_GAP_MS);
     expect(t.sent).toHaveLength(0);
+    t.sender.stop();
+  });
+});
+
+describe('025 US2 US3 Fortschritt und Bestätigungs-Eintrag (research.md R-03, R-05)', () => {
+  const ack = (t: ReturnType<typeof setup>, id = 'g1') => parseAck(t.acks.get(id) ?? null);
+
+  it('progress: offene Sendung mit Inhaltsschlüssel und Beginn, danach der Bestätigungs-Eintrag', async () => {
+    const t = setup();
+    let g = kickoff(newGame(), T0);
+    g = addGoal(g, 'own', T0 + 1000, () => 'tor-1').game;
+    t.sender.handle({ kind: 'put', game: g });
+    expect(t.sender.progress('g1')).toEqual({ pending: { key: tickerKey(g, 'E1'), since: T0 }, ack: null });
+    await vi.advanceTimersByTimeAsync(0);
+    const r = t.sender.progress('g1');
+    expect(r.pending).toBeNull();
+    expect(r.ack).toMatchObject({ key: tickerKey(g, 'E1'), firstAt: T0, ackAt: T0, goals: ['tor-1'], score: [1, 0] });
+    expect(ack(t)).toEqual(r.ack);
+    expect(t.sender.keyFor(g)).toBe(tickerKey(g, 'E1'));
+    expect(t.sender.keyFor(newGame('Sportvg Feuerbach E3'))).toBeNull();
+    expect(t.sender.progress('unbekannt')).toEqual({ pending: null, ack: null });
+    t.sender.stop();
+  });
+
+  it('F16: "firstAt" ändert sich nicht bei Herzschlag oder Wiederholung, wohl aber bei neuem Inhalt', async () => {
+    const t = setup();
+    const g = kickoff(newGame(), T0);
+    t.sender.handle({ kind: 'put', game: g });
+    await vi.advanceTimersByTimeAsync(0);
+    t.sender.seen('g1', T0 + 2000);
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_MS + 1);
+    expect(t.sent).toHaveLength(2);
+    expect(ack(t)).toMatchObject({ firstAt: T0, seenAt: T0 + 2000, at: T0 + HEARTBEAT_MS + 1 });
+    // derselbe Inhalt noch einmal (z. B. gemerktes Signal): kein neuer Inhalt
+    t.sender.handle({ kind: 'put', game: { ...g, signalledThresholds: ['x'] } });
+    expect(t.sender.progress('g1').pending?.key).toBe(ack(t)?.key);
+    await vi.advanceTimersByTimeAsync(MIN_GAP_MS);
+    expect(ack(t)?.firstAt).toBe(T0);
+    const g2 = addGoal(g, 'opp', Date.now(), () => 'tor-2').game;
+    t.sender.handle({ kind: 'put', game: g2 });
+    await vi.advanceTimersByTimeAsync(MIN_GAP_MS);
+    expect(ack(t)).toMatchObject({ key: tickerKey(g2, 'E1'), firstAt: Date.now(), seenAt: null });
+    expect(ack(t)?.seenGoals).toEqual([]);
+    t.sender.stop();
+  });
+
+  it('seen merkt das erste Echo und die gesehenen Tore; ohne Eintrag nichts', async () => {
+    const t = setup();
+    const g = addGoal(kickoff(newGame(), T0), 'own', T0 + 1, () => 'tor-1').game;
+    t.sender.seen('g1', T0);
+    expect(t.acks.size).toBe(0);
+    t.sender.handle({ kind: 'put', game: g });
+    await vi.advanceTimersByTimeAsync(0);
+    t.sender.seen('g1', T0 + 5);
+    t.sender.seen('g1', T0 + 9);
+    expect(ack(t)).toMatchObject({ seenAt: T0 + 5, seenGoals: ['tor-1'] });
+    t.sender.stop();
+  });
+
+  it('Schreibfehler (privates Surfen) werden ignoriert, der Fortschritt bleibt in dieser Sitzung', async () => {
+    const t = setup();
+    t.failWrites();
+    t.sender.handle({ kind: 'put', game: kickoff(newGame(), T0) });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.sent).toHaveLength(1);
+    expect(t.sender.progress('g1').ack?.firstAt).toBe(T0);
+    t.sender.seen('g1', T0 + 1);
+    expect(t.sender.progress('g1').ack?.seenAt).toBe(T0 + 1);
+    t.sender.stop();
+  });
+
+  it('nach einem Neustart steht der Eintrag wieder bereit; kaputte Einträge zählen nicht', async () => {
+    const acks = new Map<string, string>();
+    const t = setup({ acks });
+    t.sender.handle({ kind: 'put', game: kickoff(newGame(), T0) });
+    await vi.advanceTimersByTimeAsync(0);
+    t.sender.stop();
+    acks.set('kaputt', '{');
+    const again = setup({ acks });
+    expect(again.sender.progress('g1').ack?.firstAt).toBe(T0);
+    expect(again.sender.progress('kaputt').ack).toBeNull();
+    again.sender.stop();
+  });
+
+  it('Löschen und Grabsteine: Eintrag weg bzw. kein Eintrag für Grabsteine', async () => {
+    const t = setup();
+    const g = kickoff(newGame(), T0);
+    t.sender.handle({ kind: 'put', game: g });
+    await vi.advanceTimersByTimeAsync(0);
+    t.sender.handle({ kind: 'delete', id: 'g1', game: g });
+    await vi.advanceTimersByTimeAsync(MIN_GAP_MS);
+    expect(t.snaps().at(-1)?.state).toBe('deleted');
+    expect(t.acks.has('g1')).toBe(false);
+    t.sender.stop();
+  });
+
+  it('SC-025-04: das Ereignis "online" löst sofort einen Versuch aus, nicht erst nach der Wartezeit', async () => {
+    const t = setup({ online: false });
+    t.sender.handle({ kind: 'put', game: kickoff(newGame(), T0) });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.attempts).toEqual([0]);
+    await vi.advanceTimersByTimeAsync(2000);
+    t.goOnline();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.attempts).toEqual([0, 2000]);
+    expect(t.sent).toHaveLength(1);
+    // nichts offen: "online" sendet nichts
+    t.goOnline();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.attempts).toHaveLength(2);
+    t.sender.stop();
+  });
+
+  it('R-03 Start: sendet heute gesendete Spiele mit abweichendem Inhalt nach, auch beendete; räumt alte Einträge weg', async () => {
+    const acks = new Map<string, string>();
+    const first = setup({ acks, isRecent: async () => true });
+    const g = kickoff(newGame(E1_NAME, 'beendet'), T0);
+    first.sender.handle({ kind: 'put', game: g });
+    await vi.advanceTimersByTimeAsync(0);
+    const same = kickoff(newGame(E1_NAME, 'gleich'), T0);
+    first.sender.handle({ kind: 'put', game: same });
+    await vi.advanceTimersByTimeAsync(MIN_GAP_MS);
+    first.sender.stop();
+    // Endstand ging vor dem Neustart nicht mehr hinaus
+    const done = endSection(kickoff(endSection(g, T0 + 1000), T0 + 2000), T0 + 3000);
+    acks.set('weg', JSON.stringify({ ...parseAck(acks.get('gleich') ?? null), at: T0 }));
+    acks.set('alt', JSON.stringify({ ...parseAck(acks.get('gleich') ?? null), at: T0 - 49 * 60 * 60_000 }));
+    const t = setup({ acks, isRecent: async () => true });
+    t.sender.resume([done, same, { ...same, id: 'alt' }]);
+    await vi.advanceTimersByTimeAsync(MIN_GAP_MS);
+    expect(t.snaps().map((s) => s.gameId)).toEqual(['beendet']);
+    expect([...acks.keys()].sort()).toEqual(['beendet', 'gleich']);
     t.sender.stop();
   });
 });
