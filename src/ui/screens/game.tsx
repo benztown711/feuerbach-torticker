@@ -101,6 +101,23 @@ const base = import.meta.env.BASE_URL;
 type ShareSheetModule = typeof import('../components/share-sheet');
 type TickerUiModule = typeof import('../components/ticker-ui');
 type ShootoutModule = typeof import('../components/shootout');
+
+/**
+ * Spec 025 R-13: Elfmeterschießen nachladen. Der erste Versuch ist der normale Import (Precache, offline). Ein
+ * fehlgeschlagener Import bleibt in WebKit unter seiner Adresse gemerkt (auch über Neuladen); jeder weitere Versuch
+ * lädt den gebauten Teil darum unter neuer Adresse (`?r=<n>`). Die Adresse steht in `chunk-map.json` (Build).
+ */
+async function loadShootout(attempt: number): Promise<ShootoutModule> {
+  if (attempt === 0) return import('../components/shootout');
+  try {
+    const res = await fetch(`${base}chunk-map.json`, { cache: 'no-store' });
+    const file = ((await res.json()) as { shootout?: string }).shootout;
+    if (file) return (await import(/* @vite-ignore */ `${base}${file}?r=${attempt}`)) as ShootoutModule;
+  } catch {
+    // ohne Liste (Entwicklung) bzw. ohne Netz: wie beim ersten Versuch
+  }
+  return import('../components/shootout');
+}
 const UNDO_MS = 10_000;
 const FLASH_MS = 3_000;
 const HINT_MS = 1_500;
@@ -206,7 +223,7 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
     if (shootoutUi) return;
     let alive = true;
     let retry: ReturnType<typeof setTimeout> | undefined;
-    import('../components/shootout').then(
+    loadShootout(shootoutTry).then(
       (m) => alive && setShootoutUi(m),
       // Fehlt der Teil (z. B. kurz kein Netz ohne Precache), im Elfmeterschießen weiter versuchen.
       () => {
@@ -931,7 +948,7 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
                   type="button"
                   class="btn btn--secondary btn--tall"
                   data-testid="shootout-reload"
-                  onClick={() => location.reload()}
+                  onClick={() => setShootoutTry((n) => n + 1)}
                 >
                   Neu laden
                 </button>

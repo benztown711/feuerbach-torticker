@@ -12,11 +12,17 @@ test('025 R-09 Elfmeterschießen: fällt der nachgeladene Teil aus, steht ein La
   page,
 }) => {
   let blocked = true;
-  // Wie ein echter Ausfall (Dienst bzw. Netz liefert den Teil nicht): Fehlerantwort ohne Zwischenspeicher. Ein
-  // abgebrochener Abruf (route.abort) bleibt in WebKit als "Blocked by Web Inspector" auch über ein Neuladen gemerkt.
-  await page.route(/\/assets\/shootout-[^/]*\.js$/, (r) =>
-    blocked ? r.fulfill({ status: 503, headers: { 'cache-control': 'no-store' }, body: '' }) : r.continue(),
-  );
+  // Wie ein echter Ausfall: Fehlerantwort ohne Zwischenspeicher. Die erste Adresse bleibt gesperrt, wie WebKit einen
+  // fehlgeschlagenen Import unter seiner Adresse merkt (R-13); nur ein Versuch unter neuer Adresse kann gelingen.
+  const tried: string[] = [];
+  await page.route(/\/assets\/shootout-[^/?]*\.js(\?.*)?$/, (r) => {
+    const url = r.request().url();
+    tried.push(url);
+    const fresh = url.includes('?r=');
+    return !fresh || blocked
+      ? r.fulfill({ status: 503, headers: { 'cache-control': 'no-store' }, body: '' })
+      : r.continue();
+  });
   await startGame(page, { sections: 1, minutes: 12 });
   await forward(page, 2 * MIN);
   await page.getByTestId('btn-goal-own').click();
@@ -29,7 +35,7 @@ test('025 R-09 Elfmeterschießen: fällt der nachgeladene Teil aus, steht ein La
   await page.getByTestId('first-own').click();
   await expect(page.getByTestId('section-label')).toHaveText('Elfmeterschießen');
   await expect(page.getByTestId('shootout-loading')).toHaveText('Elfmeterschießen wird geladen …');
-  // nach dem ersten Fehlschlag: neuer Versuch und "Neu laden" (WebKit merkt sich einen fehlgeschlagenen Import)
+  // nach dem ersten Fehlschlag: neue Versuche und "Neu laden" (neuer Versuch unter neuer Adresse)
   await page.clock.runFor(2_500);
   const reload = page.getByTestId('shootout-reload');
   await expect(reload).toHaveText('Neu laden');
@@ -38,4 +44,6 @@ test('025 R-09 Elfmeterschießen: fällt der nachgeladene Teil aus, steht ein La
   await reload.click();
   await expect(page.getByTestId('pen-score')).toHaveText('0 : 0');
   await expect(page.getByTestId('shootout-loading')).toHaveCount(0);
+  // der gelungene Versuch kam unter neuer Adresse
+  expect(tried.at(-1)).toMatch(/\?r=\d+$/);
 });
