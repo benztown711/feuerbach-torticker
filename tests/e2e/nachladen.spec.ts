@@ -12,7 +12,11 @@ test('025 R-09 Elfmeterschießen: fällt der nachgeladene Teil aus, steht ein La
   page,
 }) => {
   let blocked = true;
-  await page.route(/\/assets\/shootout-[^/]*\.js$/, (r) => (blocked ? r.abort() : r.continue()));
+  // Wie ein echter Ausfall (Dienst bzw. Netz liefert den Teil nicht): Fehlerantwort ohne Zwischenspeicher. Ein
+  // abgebrochener Abruf (route.abort) bleibt in WebKit als "Blocked by Web Inspector" auch über ein Neuladen gemerkt.
+  await page.route(/\/assets\/shootout-[^/]*\.js$/, (r) =>
+    blocked ? r.fulfill({ status: 503, headers: { 'cache-control': 'no-store' }, body: '' }) : r.continue(),
+  );
   await startGame(page, { sections: 1, minutes: 12 });
   await forward(page, 2 * MIN);
   await page.getByTestId('btn-goal-own').click();

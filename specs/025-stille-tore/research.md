@@ -138,3 +138,10 @@ Heute nutzt der Spielbildschirm die Konfiguration aus der Verbindung schon für 
 ## R-12 Kein Bedarf an neuen Abhängigkeiten
 
 Alles mit Bordmitteln (Preact, Web-APIs `navigator.onLine`, `localStorage`). Keine neue Laufzeit-Abhängigkeit, kein Eintrag nötig.
+
+## R-13 Nachgeladene Teile nach einem Fehlschlag (Review PR #113)
+
+**Befund** (CI WebKit, Trace): Schlägt der dynamische Import eines nachgeladenen Teils fehl, merkt sich WebKit den Fehlschlag für das Dokument; ein erneutes `import()` fragt nicht neu an. Chromium fragt beim nächsten `import()` erneut an. Ein neues Dokument (Neuladen) fragt in beiden neu an. Im Betrieb liegen alle Teile im Precache des Service Workers (R-09), ein Fehlschlag ist also selten (z. B. Update unterbrochen).
+
+**Entscheidung**: Der Spielbildschirm zeigt den Ladehinweis „Elfmeterschießen wird geladen …“, versucht es alle 2 Sekunden erneut (wirkt in Chromium) und bietet nach dem ersten Fehlschlag „Neu laden“, das die Seite tatsächlich neu lädt (`location.reload()`, wirkt in WebKit). Kein Cache-Buster: die Chunk-Adresse kennt nur der Bundler, und das Spiel liegt im Gerätespeicher, Neuladen verliert nichts. Der E2E-Test simuliert den Ausfall mit einer Fehlerantwort (503, `no-store`), nicht mit `route.abort`, das WebKit über das Neuladen hinweg blockiert.
+
