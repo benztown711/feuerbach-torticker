@@ -7,16 +7,16 @@ import { ErsterHinweis } from './erster-hinweis';
 import { FilterLeiste } from './filter-leiste';
 import { PastZeile, SoonZeile } from './spiel-zeile';
 import { SpielplanAbschnitt } from './spielplan-abschnitt';
-import { SpieltagKopf } from './spieltag-kopf';
 import type { useTicker } from './use-ticker';
 
 /**
  * Spec 026 FR-W01: Eltern-Spieltag mit Kopf (Ton, Teilen, Hilfe), optionalem Hinweis (US7) und Filter (US4),
  * Statuszeile (nur ohne Verbindung), Zustand ohne Spiel (US5), "Jetzt" (Tafeln), "Gleich", fester Platz "Spiel nicht
- * dabei? Selbst tickern", "Vorbei", "Spielplan" und Fußzeile.
+ * dabei? Selbst tickern", "Vorbei", "Spielplan" und Fußzeile. Spec 028 US3: derselbe Aufbau in der App der Trainer
+ * (`trainer-spieltag.tsx`) mit eigenem Kopf und eigenen Ticker-Wegen.
  */
 
-type Ticker = ReturnType<typeof useTicker>;
+type Ticker = Pick<ReturnType<typeof useTicker>, 'resume' | 'tick' | 'selfTick'>;
 
 /** Funkloch-Symbol, nur Schmuck: der Text daneben trägt die Aussage (Spec 020 FR-E34). */
 function NoSignal() {
@@ -102,11 +102,10 @@ export function ElternSpieltag({
   hidden,
   flash,
   ticker,
-  ton,
+  kopf,
+  retiredText,
   onFilter,
   hint,
-  helpHref,
-  onShare,
   onOpen,
   onTouch,
 }: {
@@ -118,17 +117,17 @@ export function ElternSpieltag({
   hidden: boolean;
   flash: Set<string>;
   ticker: Ticker;
-  /** US6: Knopf "Ton" im Kopf. */
-  ton: { shown: boolean; onToggle: () => void };
+  /** Kopf: bei Eltern mit Ton, Teilen und Hilfe (`SpieltagKopf`), bei Trainern mit "‹ Start" (Spec 028 US3). */
+  kopf: ComponentChildren;
+  /** Hinweis bei "neu ausgestellt"; ohne Angabe der Satz für Eltern. */
+  retiredText?: string;
   /** US4: Mannschaft wählen ("all" oder Kürzel). */
   onFilter: (key: string) => void;
   /** US7: Hinweis beim ersten Öffnen noch zu zeigen; `onOk` bestätigt ihn. */
   hint: { show: boolean; onOk: () => void };
-  helpHref: string;
-  onShare: () => void;
   onOpen: (team: string, id: string) => void;
   /** FR-E26: Berührung irgendwo schaltet einen gesperrten Ton frei. */
-  onTouch: () => void;
+  onTouch?: () => void;
 }) {
   const offline = relay === 'offline';
   // US7-S1, US7-S3: nur mit mindestens einer Tafel.
@@ -141,7 +140,7 @@ export function ElternSpieltag({
       onClick={onTouch}
       onTouchEnd={onTouch}
     >
-      <SpieltagKopf date={v.head.date} title={v.head.title} helpHref={helpHref} ton={ton} onShare={onShare} />
+      {kopf}
       <SpieltagStatus relay={relay} liveAt={liveAt} />
       <div class="spieltag__body">
         {v.retired && (
@@ -150,7 +149,7 @@ export function ElternSpieltag({
             role="status"
             data-testid="spieltag-retired"
           >
-            „{title}“ wurde neu ausgestellt. Bitte den neuen Link aus der Elterngruppe öffnen.
+            {retiredText ?? `„${title}“ wurde neu ausgestellt. Bitte den neuen Link aus der Elterngruppe öffnen.`}
           </p>
         )}
         {/* US7-S1: im Quelltext zwischen Kopf und Filter, optisch unten angedockt. */}

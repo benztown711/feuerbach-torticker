@@ -684,21 +684,21 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie sehe ich während des Spiels, wie es bei den anderen steht?',
     answer:
-      "Ist dein Handy mit einem Live-Spieltag gekoppelt, steht im Spiel unter der Kopfzeile eine Zeile wie „E2 2:1 · 31'“ mit den heutigen Spielen der anderen Mannschaften. Fällt dort ein Tor, leuchtet die Zeile kurz auf, ohne Ton. Ein Tipp auf die Zeile oder auf „Live“ öffnet den Spieltag; mit „Spiel“ unten kommst du zurück, die Uhr läuft weiter.",
+      "Ist dein Handy mit einem Live-Spieltag gekoppelt, steht im Spiel unter der Kopfzeile eine Zeile wie „E2 2:1 · 31'“ mit den heutigen Spielen der anderen Mannschaften. Fällt dort ein Tor, leuchtet die Zeile kurz auf, ohne Ton. Ein Tipp auf die Zeile öffnet den Spieltag; mit „Spiel“ unten kommst du zurück, die Uhr läuft weiter.",
     keywords:
       'andere spiele mannschaften stand zwischenstand parallel gleichzeitig nebenan platz dashboard zuschauer-link',
-    sources: ['006 US4', '028 US6'],
-    related: ['live-senden', 'eltern-dashboard'],
+    sources: ['006 US4', '028 US3', '028 US6'],
+    related: ['live-senden', 'spiele-verfolgen'],
   },
   {
     id: 'spiele-verfolgen',
     topic: 'live',
-    title: 'Wie verfolge ich die Spiele, wenn ein anderer Trainer tickert?',
+    title: 'Wie verfolge ich die Spiele eines Spieltags?',
     answer:
-      'Auf dem Startbildschirm „Spiele verfolgen“ antippen. Du siehst den Spieltag wie die Eltern: laufende Spiele mit Stand und Minute, die nächsten Spiele und „Letzte Spiele“. Hinter den Mannschaften steht, wie viele Spiele gerade laufen („· 1 läuft“). Mit „Spiel“ unten kommst du zurück. Links teilen, Mannschaften und Spielplan verwaltest du weiter unter „Mehr“, „Live für Eltern“ und „Für Trainer“.',
+      'Auf dem Startbildschirm „Spiele verfolgen“ antippen (dahinter steht, wie viele Spiele laufen, etwa „· 1 läuft“). Du siehst den Spieltag wie die Eltern: „Jetzt“, „Gleich“ und „Vorbei“. „Alle Tore“ öffnet ein Spiel zum Zuschauen; dein eigenes Spiel steht mit „Du tickerst“ und „Weiter tickern“. Ein fehlendes Spiel legst du mit „Spiel nicht dabei? Selbst tickern“ an. Zurück geht es mit „‹ Start“ oder „Spiel“ unten.',
     keywords:
-      'zusehen zuschauen verfolgen ergebnisse dashboard spielstand nicht tickern kollege trainer startbildschirm zuschauer-link',
-    sources: ['018 US1', '028 US1', '028 US6'],
+      'zusehen zuschauen verfolgen ergebnisse dashboard spielstand nicht tickern kollege trainer startbildschirm zuschauer-link spieltag alle tore weiter tickern selbst tickern',
+    sources: ['018 US1', '028 US1', '028 US3', '028 US6'],
     related: ['spiel-zuschauen', 'spiel-uebernehmen', 'andere-spiele'],
   },
   {

@@ -1,6 +1,24 @@
 import { useState } from 'preact/hooks';
 import { audioReady, playGoalSignal, unlockAudio } from '../../../platform/signal';
-import { saveGoalSound, savedGoalSound } from '../live-dashboard';
+
+/** Spec 020 FR-E25: "Ton bei Toren" auf diesem Gerät merken (nur Eltern-Ansicht); Fehler (privates Surfen) egal. */
+const GOAL_SOUND = 'torticker-goal-sound';
+
+export function savedGoalSound(): boolean {
+  try {
+    return window.localStorage.getItem(GOAL_SOUND) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveGoalSound(on: boolean): void {
+  try {
+    window.localStorage.setItem(GOAL_SOUND, on ? '1' : '0');
+  } catch {
+    // Speicher gesperrt: der Schalter gilt nur bis zum Neuladen.
+  }
+}
 
 /**
  * Spec 026 US6, FR-W27, R-W6: Knopf "Ton" im Kopf statt des Schalters "Ton bei Toren". Gleicher Speicherschlüssel wie
