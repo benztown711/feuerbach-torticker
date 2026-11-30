@@ -1,9 +1,7 @@
 import { formatClockTime } from '../../domain/live-board';
 import type { StartGame } from '../../domain/start-board';
-import type { TafelTicker } from '../../domain/tafel';
 import type { StartView } from '../../platform/live-watch';
 import type { LiveSpieltag } from '../../domain/types';
-import '../../styles/start-head.css';
 import { navigate } from '../router';
 import { EyeIcon } from './eye-icon';
 import { NoSignal, Tafel, type TafelLine } from './tafel';
@@ -14,31 +12,14 @@ import { useStartWatch } from './use-start-watch';
  * anderer Handys die Tafel (ein Spiel) bzw. die Sammeltafel (ab zwei) mit "Zuschauen" bzw. "Zum Spieltag"; sonst bleibt
  * das Wappen stehen, das `start.tsx` unverändert darunter zeigt. Nachgeladen (Hauptbundle, R-B1).
  *
- * Feste Höhe (FR-C02, R-S1): Der Behälter `.start__head` ist ein Grid mit einer Zelle. Hier liegen zwei unsichtbare
- * Platzhalter mit dem längsten Beispielinhalt in derselben Zelle; die Zelle ist so hoch wie das höchste Kind und wächst
+ * Feste Höhe (FR-C02, R-S1): Der Behälter `.start__head` ist ein Grid mit einer Zelle. Dort liegen zwei unsichtbare
+ * Platzhalter (`start-ghosts.tsx`, im Hauptbundle, schon vor dem Nachladen dieser Komponente) mit dem längsten Beispielinhalt in derselben Zelle; die Zelle ist so hoch wie das höchste Kind und wächst
  * von selbst mit Schrift, Breite und Umbruch. Wappen, Tafel und Sammeltafel stehen in jeder Lage gleich hoch.
  */
 
-const noop = (): void => undefined;
-
-/** Längstes Beispiel der einzelnen Tafel: lange Namen, zweistelliger Stand, zweizeilige Warnzeile. */
-const GHOST_TICKER: TafelTicker = { before: 'Trainer ', tag: 'Jonas', after: ' tickert' };
-
-function GhostTafel() {
-  return (
-    <Tafel
-      ghost
-      compact
-      home={{ name: 'Feuerbach E1 Mädchen', color: 'rot' }}
-      away={{ name: 'FV Zuffenhausen II', color: 'schwarz' }}
-      score="10:9"
-      mark={{ kind: 'live' }}
-      phase="2. Halbzeit · 14'"
-      line={{ kind: 'ticker', ticker: GHOST_TICKER, fresh: { kind: 'silent', minutes: 35 } }}
-      foot={{ kind: 'secondary', label: 'Zuschauen', icon: <EyeIcon class="tafel__foot-icon" />, onClick: noop }}
-    />
-  );
-}
+/** `view.liveAt` ist `null`, wenn noch nie eine Verbindung bestand; dann steht nur "Keine Verbindung". */
+const offlineText = (liveAt: number | null): string =>
+  liveAt === null ? 'Keine Verbindung' : `Keine Verbindung · Stand von ${formatClockTime(liveAt)} Uhr`;
 
 /** Zeile der Sammeltafel; `id` ist die Spiel-Kennung (Schlüssel), `text` "<Heim> <Stand> <Gast> · <Minute>". */
 interface SammelRow {
@@ -46,53 +27,28 @@ interface SammelRow {
   text: string;
 }
 
-/** Längstes Beispiel der Sammeltafel: zwei lange Zeilen. */
-const GHOST_ROWS: SammelRow[] = [
-  { id: 'a', text: "Feuerbach E1 Mädchen 10:9 FV Zuffenhausen II · 14'" },
-  { id: 'b', text: "Feuerbach E2 Mädchen 10:9 TSV Musterstadt II · 14'" },
-];
-
-/** `view.liveAt` ist `null`, wenn noch nie eine Verbindung bestand; dann steht nur "Keine Verbindung". */
-const offlineText = (liveAt: number | null): string =>
-  liveAt === null ? 'Keine Verbindung' : `Keine Verbindung · Stand von ${formatClockTime(liveAt)} Uhr`;
-
 /** Sammeltafel (FR-C05): Marke "Live", "<n> Spiele laufen", höchstens zwei Zeilen, "Zum Spieltag". */
-function Sammeltafel({
-  count,
-  rows,
-  note,
-  ghost = false,
-}: {
-  count: number;
-  rows: SammelRow[];
-  note: string | null;
-  ghost?: boolean;
-}) {
-  const id = (testId: string): string | undefined => (ghost ? undefined : testId);
+function Sammeltafel({ count, rows, note }: { count: number; rows: SammelRow[]; note: string | null }) {
   return (
-    <section
-      class="tafel tafel--compact tafel--sammel"
-      aria-label={ghost ? undefined : 'Läuft gerade'}
-      data-testid={id('start-sammeltafel')}
-    >
+    <section class="tafel tafel--compact tafel--sammel" aria-label="Läuft gerade" data-testid="start-sammeltafel">
       <div class="tafel__body">
         <div class="tafel__head">
           <span class="tafel__mark tafel__mark--live">
             <span class="tafel__dot" aria-hidden="true" />
             Live
           </span>
-          <span class="tafel__phase sammel__count" data-testid={id('start-sammel-kopf')}>
+          <span class="tafel__phase sammel__count" data-testid="start-sammel-kopf">
             {count} Spiele laufen
           </span>
         </div>
-        {note && !ghost ? (
+        {note ? (
           <p class="tafel__line tafel__line--alert" data-testid="tafel-zeile">
             <NoSignal />
             <span>{note}</span>
           </p>
         ) : (
-          <ul class="sammel__rows" data-testid={id('start-sammel-zeilen')}>
-            {(ghost ? GHOST_ROWS : rows).map((r) => (
+          <ul class="sammel__rows" data-testid="start-sammel-zeilen">
+            {rows.map((r) => (
               <li key={r.id}>{r.text}</li>
             ))}
           </ul>
@@ -101,8 +57,7 @@ function Sammeltafel({
       <button
         type="button"
         class="tafel__foot tafel__foot--secondary tafel__foot--icon"
-        data-testid={id('start-zum-spieltag')}
-        tabIndex={ghost ? -1 : undefined}
+        data-testid="start-zum-spieltag"
         onClick={() => navigate('/live-spieltag/dashboard')}
       >
         <EyeIcon class="tafel__foot-icon" />
@@ -144,16 +99,6 @@ function SingleTafel({ game, view }: { game: StartGame; view: StartView }) {
   );
 }
 
-/** Platzhalter: nur das Maß der Höhe, nie sichtbar, nie bedienbar (FR-C12). */
-function Ghosts() {
-  return (
-    <div class="start__ghost" aria-hidden="true" inert>
-      <GhostTafel />
-      <Sammeltafel ghost count={3} rows={[]} note={null} />
-    </div>
-  );
-}
-
 export function StartHead({ live }: { live: LiveSpieltag }) {
   const { watch, localIds } = useStartWatch(live);
   const view = watch && localIds ? watch.view(localIds) : null;
@@ -174,7 +119,6 @@ export function StartHead({ live }: { live: LiveSpieltag }) {
           />
         </div>
       )}
-      <Ghosts />
     </>
   );
 }

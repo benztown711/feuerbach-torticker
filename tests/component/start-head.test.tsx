@@ -4,6 +4,7 @@ import type { StartBoard, StartGame } from '../../src/domain/start-board';
 import type { LiveSpieltag } from '../../src/domain/types';
 import type { StartView } from '../../src/platform/live-watch';
 import { StartHead } from '../../src/ui/components/start-head';
+import { Ghosts } from '../../src/ui/components/start-ghosts';
 
 /** Der Hook liefert, was der Test vorgibt (der echte Empfänger ist in tests/unit/live-watch.test.ts geprüft). */
 let view: StartView | null = null;
@@ -52,7 +53,12 @@ const group: StartBoard = {
 
 const show = (board: StartBoard, o: Partial<StartView> = {}) => {
   view = { board, offline: false, liveAt: null, ...o };
-  return render(<StartHead live={live} />);
+  return render(
+    <>
+      <Ghosts />
+      <StartHead live={live} />
+    </>,
+  );
 };
 
 beforeEach(() => {
@@ -62,7 +68,12 @@ beforeEach(() => {
 
 describe('028 US1-S16 FR-C12 Platzhalter für die feste Höhe', () => {
   it('die Platzhalter sind verborgen und inaktiv und tragen weder id noch data-testid (auch ohne Tafel)', () => {
-    const { container } = render(<StartHead live={live} />);
+    const { container } = render(
+      <>
+        <Ghosts />
+        <StartHead live={live} />
+      </>,
+    );
     const ghost = container.querySelector('.start__ghost');
     expect(ghost?.getAttribute('aria-hidden')).toBe('true');
     expect(ghost?.hasAttribute('inert')).toBe(true);
@@ -75,7 +86,12 @@ describe('028 US1-S16 FR-C12 Platzhalter für die feste Höhe', () => {
   });
 
   it('ohne Empfang (view null) zeigt der Kopfbereich nur die Platzhalter, keine Tafel', () => {
-    render(<StartHead live={live} />);
+    render(
+      <>
+        <Ghosts />
+        <StartHead live={live} />
+      </>,
+    );
     expect(screen.queryByTestId('tafel')).toBeNull();
     expect(screen.queryByTestId('start-sammeltafel')).toBeNull();
   });

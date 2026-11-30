@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, flushWrites, test } from './fixtures';
 import { forward, MIN, startGame } from './helpers';
 import { asPath, createLive, pasteLink, type LiveLinks } from './live-helpers';
 import { inView, iphoneSe, noHorizontalScroll, zoom200 } from './spieltag-helpers';
@@ -59,7 +59,8 @@ test('028 US1-S1 US1-S17 ohne laufendes Spiel stehen Wappen und Vereinsname, die
   await expectWappen(b);
   await expect(b.getByText('Sportvg Feuerbach', { exact: true })).toBeVisible();
   // Tabelle "Start-Angebote": Neues Spiel, Spiele verfolgen, Eltern live zuschauen lassen, Installationshinweis (Browser)
-  expect(await order(b)).toEqual(['btn-new-game', 'start-follow', 'start-live-quick', 'start-install-hint']);
+  // Die Angebote werden nachgeladen: auf den vollständigen Endzustand warten, nicht auf einen Zwischenstand.
+  await expect.poll(() => order(b)).toEqual(['btn-new-game', 'start-follow', 'start-live-quick', 'start-install-hint']);
   await expect(b.getByTestId('start-follow-line')).toHaveText('Unser Spieltag · E1, E2, E3');
   // FR-C07: nirgends ein "<Mannschaft> übernehmen"
   await expect(b.locator('[data-testid^="start-take-"]')).toHaveCount(0);
@@ -238,6 +239,45 @@ test('028 US1-S10 FR-C08 endet das Spiel, verschwindet die Tafel ohne Neuladen u
   expect(buttonsOf(await startLayout(b))).toEqual(before);
   await expect(b.getByTestId('start-follow-line')).toHaveText('Unser Spieltag · E1, E2, E3');
 });
+
+for (const { name, size } of [
+  { name: 'Standardschrift', size: iphoneSe },
+  { name: '200 % Schrift', size: zoom200 },
+]) {
+  test(`028 US1-S10b FR-C02 ${name}: lädt der Live-Teil langsam nach, springt "Neues Spiel" nicht`, async ({
+    page,
+    recorded,
+    newDevice,
+  }) => {
+    const links = await createLive(page, recorded, { teams: ['E1', 'E2', 'E3'] });
+    // Gerät 1 wird nur gekoppelt; sein Zustand (auch IndexedDB) wandert auf Gerät 2. Dort wurde `live-start` nie geladen
+    // (WebKit behält Module sonst über Neuladen hinweg, auch trotz Sperre): ein frischer Kontext hat keinen Speicher.
+    const setup = await newDevice();
+    await pasteLink(setup, links.trainer);
+    await flushWrites(setup);
+    const state = await setup.context().storageState({ indexedDB: true });
+    const b = await newDevice(state);
+    await size(b);
+    // Die Sperre steht vor der ersten Navigation von Gerät 2.
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    await b.context().route(/live-start-.*\.js/, async (route) => {
+      await gate;
+      await route.continue();
+    });
+    // Nicht auf "load" warten: WebKit zählt das vorab geladene, hier zurückgehaltene Modul zum Laden der Seite.
+    await b.goto('./', { waitUntil: 'commit' });
+    await expect(b.getByTestId('btn-new-game')).toBeVisible();
+    // Platzhalter stehen schon, der Live-Teil (Knopf "Spiele verfolgen") fehlt noch
+    await expect(b.locator('.start__ghost')).toHaveCount(1);
+    await expect(b.getByTestId('start-follow')).toHaveCount(0);
+    const early = await b.getByTestId('btn-new-game').boundingBox();
+    release();
+    await expect(b.getByTestId('start-follow')).toBeVisible();
+    const late = await b.getByTestId('btn-new-game').boundingBox();
+    expect(late?.y).toBe(early?.y);
+  });
+}
 
 test('028 US1-S11 FR-C09 Netz weg: die Tafel bleibt mit "Keine Verbindung · Stand von …", "Zuschauen" bedienbar; Netz zurück', async ({
   page,

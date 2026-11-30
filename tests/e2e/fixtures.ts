@@ -56,10 +56,16 @@ function wrapNavigation(page: Page): void {
  * Service Worker sind blockiert: WebKit leitet Anfragen, die über den Service Worker laufen, nicht durch
  * `context.route` (Playwright-Doku "Service Workers"), sie gingen sonst am Relay-Nachbau vorbei.
  */
-async function newDeviceContext(browser: Browser, testInfo: TestInfo, baseURL?: string): Promise<BrowserContext> {
+async function newDeviceContext(
+  browser: Browser,
+  testInfo: TestInfo,
+  baseURL?: string,
+  storageState?: Awaited<ReturnType<BrowserContext['storageState']>>,
+): Promise<BrowserContext> {
   const u = testInfo.project.use;
   return browser.newContext({
     baseURL,
+    storageState,
     serviceWorkers: 'block',
     viewport: u.viewport,
     userAgent: u.userAgent,
@@ -201,7 +207,7 @@ export const test = base.extend<{
   allowedOrigins: Set<string>;
   recorded: () => Promise<Recorded>;
   relay: FakeRelay;
-  newDevice: () => Promise<Page>;
+  newDevice: (storageState?: Awaited<ReturnType<BrowserContext['storageState']>>) => Promise<Page>;
 }>({
   midday: [false, { option: true }],
   clockShift: async ({ midday }, use) => {
@@ -238,8 +244,8 @@ export const test = base.extend<{
     const contexts: BrowserContext[] = [];
     const foreign: string[] = [];
     const origin = new URL(baseURL ?? 'http://localhost').origin;
-    await use(async () => {
-      const context = await newDeviceContext(browser, testInfo, baseURL);
+    await use(async (storageState) => {
+      const context = await newDeviceContext(browser, testInfo, baseURL, storageState);
       contexts.push(context);
       await relay.attach(context);
       const page = await context.newPage();

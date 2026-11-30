@@ -1,5 +1,5 @@
 import { correction, generate } from 'lean-qr';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { integerModuleWidth, qrPathData } from '../../domain/qr-path';
 
 /**
@@ -38,10 +38,12 @@ export function QrSheet({ url, onClose }: Props) {
     return () => ro?.disconnect();
   }, []);
 
-  // Dialog: Fokus ins Blatt, Escape schließt (der Fokus kehrt zum Knopf zurück, das übernimmt die Karte).
+  // Dialog: Fokus ins Blatt, Escape schließt (der Fokus kehrt zum Knopf zurück, das übernimmt die Karte). Im Layout-Effekt,
+  // damit beides schon steht, wenn das Blatt zu sehen ist: ein sofortiges Escape (oder Schließen) geht sonst unter Last
+  // ins Leere, solange der Effekt nach dem ersten Bild noch aussteht.
   const closer = useRef(onClose);
   closer.current = onClose;
-  useEffect(() => {
+  useLayoutEffect(() => {
     dialog.current?.focus();
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') closer.current();

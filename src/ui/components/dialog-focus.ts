@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 
 /**
  * Ein Dialog (Blatt, Rückfrage): Beim Öffnen liegt der Fokus im Dialog (Screenreader lesen den Titel vor), beim
@@ -7,7 +7,9 @@ import { useEffect, useRef } from 'preact/hooks';
  */
 export function useDialogFocus() {
   const dialog = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // Layout-Effekt: Der Fokus liegt schon im Dialog, wenn er zu sehen ist (Screenreader lesen den Titel sofort vor);
+  // ein passiver Effekt käme erst nach dem ersten Bild, unter Last deutlich später.
+  useLayoutEffect(() => {
     const el = dialog.current;
     const before = document.activeElement;
     // Liegt der Fokus schon im Dialog (Eingabefeld mit Vorauswahl), bleibt er dort.
