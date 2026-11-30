@@ -109,10 +109,16 @@ function personName(who: EventPerson, players: Player[]): string | null {
   return who.kind === 'text' ? nameOrNull(who.text) : playerName(players, who.playerId);
 }
 
-/** FR-L09: "Nicht live senden" (false) bzw. wieder senden (true); Einschalten hebt "nie gesendet" auf. */
+/**
+ * FR-L09: "Nicht live senden" (false) bzw. wieder senden (true); Einschalten hebt "nie gesendet" und "Nur auf diesem
+ * Handy lassen" (Spec 025 FR-F06) auf.
+ */
 export function setLive(game: Game, on: boolean): Game {
   const next: Game = { ...game, live: on };
-  if (on) delete next.livePrivate;
+  if (on) {
+    delete next.livePrivate;
+    delete next.localOnly;
+  }
   return next;
 }
 

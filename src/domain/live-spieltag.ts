@@ -414,6 +414,6 @@ export function isRecentGame(games: Game[], game: Game, live: LiveSpieltag | nul
   return newer.length < KEEP_PER_GROUP;
 }
 
-/** FR-L06, FR-L09: Mannschaft, für die dieses Gerät das Spiel sendet, sonst null. */
+/** FR-L06, FR-L09, Spec 025 FR-F06 ("Nur auf diesem Handy lassen"): Mannschaft, für die dieses Gerät das Spiel sendet. */
 export const sendingTeamFor = (game: Game, live: LiveSpieltag | null): LiveTeamCred | null =>
-  game.live === false ? null : liveTeamFor(game.ownTeam, live);
+  game.live === false || game.localOnly === true ? null : liveTeamFor(game.ownTeam, live);

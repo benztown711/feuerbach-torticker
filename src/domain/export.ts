@@ -184,6 +184,7 @@ const isGame = (v: unknown): boolean =>
   (v.livePrivate === undefined || typeof v.livePrivate === 'boolean') &&
   (v.liveTakeover === undefined || isInt(v.liveTakeover, 0, 100)) &&
   (v.liveHandedOver === undefined || typeof v.liveHandedOver === 'boolean') &&
+  (v.localOnly === undefined || v.localOnly === true) &&
   (v.sharedAt === undefined || isTime(v.sharedAt)) &&
   (v.shootout === undefined || isShootout(v.shootout)) &&
   isStr(v.ownColor, 1, 40) &&

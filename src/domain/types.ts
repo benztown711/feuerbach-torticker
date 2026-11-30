@@ -162,6 +162,11 @@ export interface Game {
   sharedAt?: number;
   /** Spec 024 FR-E21: aus einem Eltern-Spiel übernommen ("Getickert von …"). */
   tickedBy?: string;
+  /**
+   * Spec 025 FR-F06, FR-F14: "Nur auf diesem Handy lassen", bewusst lokal, nur für dieses Spiel. Der Sender sendet es
+   * nie (auch keinen Grabstein); "Live schalten" entfernt es.
+   */
+  localOnly?: true;
 }
 
 export interface Player {
