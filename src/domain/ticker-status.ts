@@ -19,8 +19,11 @@ export const LOCAL_SENTENCE = 'Nur auf diesem Handy.';
 /** Wortlaut des Bands (fett, Rest) und der kleinen Kennzeichnung; gemeinsam für Band und Rückfall-Band. */
 export const LOCAL_BAND = { lead: LOCAL_SENTENCE, rest: ' Eltern sehen dieses Spiel nicht.' };
 export const LOCAL_TAG = 'Nur auf diesem Handy';
-/** Bis US5: Zweitknopf im Band öffnet die Hilfe; US5 ersetzt ihn durch "Eltern-Link einfügen" (FR-F03). */
-export const LOCAL_HELP = { label: 'Was kann ich tun?', href: '#/hilfe/nur-auf-diesem-handy' };
+/**
+ * FR-F03 (US5): Knopf im Band. Ohne Trainer-Kopplung öffnet er das Blatt "Eltern-Link einfügen", auf einem
+ * gekoppelten Trainer-Handy den bestehenden Weg "Live-Link für Eltern" (Spec 020 FR-E60).
+ */
+export const LOCAL_ACTION = { paste: 'Eltern-Link einfügen', share: 'Live-Link für Eltern' } as const;
 
 export interface LocalInput {
   game: Game;
@@ -40,6 +43,8 @@ export function localKind({ game, sends }: LocalInput): LocalKind {
   const shootoutOpen = game.shootout !== undefined && !game.shootout.done;
   if (game.status === 'finished' && !shootoutOpen) return 'none';
   if (game.liveHandedOver && game.live === false) return 'none';
+  // FR-F06: "Nur auf diesem Handy lassen" (US5) gilt für dieses Spiel, auch wenn das Handy es senden könnte.
+  if (game.localOnly === true) return 'localChosen';
   if (sends) return 'none';
   return game.live === false ? 'localChosen' : 'local';
 }
