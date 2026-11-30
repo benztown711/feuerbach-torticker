@@ -118,6 +118,11 @@ export interface SpieltagView {
 export interface SpieltagOptions {
   /** Spiele, die dieses Handy sendet (Spec 024). */
   own: readonly string[];
+  /**
+   * Spec 027 FR-T31: Spiele im Abschnitt "Dein Spiel" (Kennungen); sie stehen nicht zusätzlich unter "Jetzt" oder
+   * "Gleich", auch nicht als Planspiel derselben Kennung. Mit ihnen ist der Spieltag nicht leer.
+   */
+  mine?: readonly string[];
   /** FR-W25: Spiel der offenen Spielseite; seine Tor-Hinweise gelten auch, wenn der Filter eine andere Mannschaft zeigt. */
   pinned?: { team: string; gameId: string };
   /** US4: gemerkte Wahl (Kürzel oder `FILTER_ALL`). */
@@ -363,9 +368,12 @@ export function spieltagView(board: Board, serverNow: number, opts: SpieltagOpti
   const filter =
     opts.filter !== undefined && teams.length >= 2 && teams.includes(opts.filter) ? opts.filter : FILTER_ALL;
   const inScope = (team: string): boolean => filter === FILTER_ALL || team === filter;
+  const mine = new Set(opts.mine ?? []);
   const states = board.games
     .filter((e) => teams.includes(e.snap.team) && inScope(e.snap.team))
     .map((e) => stateOf(e, serverNow, today, tz));
+  // FR-T31: eigene Spiele nur unter "Dein Spiel"; Tor-Hinweise und "Vorbei" bleiben unberührt.
+  const shown = states.filter((st) => !mine.has(st.entry.snap.gameId));
   const order = (a: GameState, b: GameState): number =>
     teams.indexOf(a.entry.snap.team) - teams.indexOf(b.entry.snap.team) || startOf(a.entry) - startOf(b.entry);
   const tafel = (e: BoardEntry): TafelData =>
@@ -377,7 +385,7 @@ export function spieltagView(board: Board, serverNow: number, opts: SpieltagOpti
       ? board.games.filter((e) => e.snap.team === pin.team && e.snap.gameId === pin.gameId)
       : [];
   const alertStates = [...states, ...pinned.map((e) => stateOf(e, serverNow, today, tz))];
-  const now = states
+  const now = shown
     .filter((st) => st.group === 'running')
     .sort(order)
     .map((st): NowGame => {
@@ -388,7 +396,9 @@ export function spieltagView(board: Board, serverNow: number, opts: SpieltagOpti
         staleMinutes: silent >= 5 * MINUTE_MS ? Math.floor(silent / MINUTE_MS) : null,
       };
     });
-  const soon = soonRows(board, states, teams, inScope, serverNow, opts);
+  const soon = soonRows(board, shown, teams, inScope, serverNow, opts).filter(
+    (r) => r.planId === null || !mine.has(r.planId),
+  );
   const newestFirst = (a: GameState, b: GameState): number => startOf(b.entry) - startOf(a.entry);
   const finishedToday = states.filter((st) => st.group === 'finished' && st.today).sort(newestFirst);
   const filtered = filter !== FILTER_ALL;
@@ -420,7 +430,7 @@ export function spieltagView(board: Board, serverNow: number, opts: SpieltagOpti
   const next = nextPlan(board, today, teams, inScope);
   const spielplan = spielplanOf(board, today, teams, inScope);
   const empty =
-    now.length + soon.length === 0
+    now.length + soon.length + mine.size === 0
       ? emptyState(board, {
           next,
           done: finishedToday.length > 0,
