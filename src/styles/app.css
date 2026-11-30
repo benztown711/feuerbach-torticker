@@ -4389,11 +4389,15 @@ button.plan__row {
   margin: 0;
 }
 
-/* Neben dem Text (Band höchstens 88 px, iPhone SE); bei großer Schrift darunter, volle Breite. Ab US5 tauscht dort nur der Knopf (FR-F03). */
+/*
+ * FR-F03: neben dem Text (Band höchstens 88 px, iPhone SE), der Knopftext bricht dort zwischen den Wörtern um
+ * ("Eltern-Link / einfügen"); bei großer Schrift darunter, volle Breite.
+ */
 .local-band__action {
-  flex: 1 1 auto;
+  flex: 1 1 9rem;
   min-width: 9rem;
   padding: 0 var(--space-2);
+  overflow-wrap: normal;
 }
 
 .local-band__icon {
@@ -4552,4 +4556,38 @@ button.plan__row {
 
 .shootout-loading p {
   margin: 0;
+}
+
+/* ---------- Spec 025 PR 3: Blatt "Eltern-Link einfügen" (US5) ---------- */
+
+/* FR-F36, US5-S21: Knöpfe (btn--tall, 64 pt) stehen im Blatt untereinander über die volle Breite (Flex-Spalte). */
+.eltern-link__msg {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-tonal);
+  color: var(--color-ink);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.eltern-link__msg--alert {
+  border: 2px solid var(--color-rot-text);
+  background: var(--color-rot-hell);
+}
+
+.eltern-link__erkannt {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.eltern-link__question {
+  margin: var(--space-2) 0 0;
+}
+
+.eltern-link__teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--space-2);
 }

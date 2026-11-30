@@ -27,8 +27,8 @@ import {
 } from '../../domain/events';
 import { addGoal, homeAway, score, undoGoal } from '../../domain/goals';
 import {
+  LOCAL_ACTION,
   LOCAL_BAND,
-  LOCAL_HELP,
   LOCAL_TAG,
   goalFlash,
   localView,
@@ -215,6 +215,8 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   /** Spec 025 R-09: Band und Kennzeichnung für lokale Spiele, beim Öffnen vorab nachgeladen (liegt im Precache). */
   const [tickerUi, setTickerUi] = useState<TickerUiModule | null>(null);
   useEffect(() => void import('../components/ticker-ui').then(setTickerUi, () => undefined), []);
+  /** Spec 025 US5: Blatt "Eltern-Link einfügen" (im nachgeladenen Teil `ticker-ui`). */
+  const [linkSheet, setLinkSheet] = useState(false);
   /** Spec 025 R-09: Elfmeterschießen nachgeladen (Bundle-Budget), beim Öffnen vorab; im Precache, also offline da. */
   const [shootoutUi, setShootoutUi] = useState<ShootoutModule | null>(null);
   const shootoutWanted = !!game?.shootout && !game.shootout.done;
@@ -541,6 +543,19 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   const showMsg = (text: string): void => {
     setShareMsg(text);
     setShareUntil(Date.now() + SHARE_MSG_MS);
+  };
+  /** Spec 020 FR-E60: Weg "Live-Link für Eltern" (Blatt "Teilen" und Knopf im Band, Spec 025 FR-F03). */
+  const quickHost = (s: Settings) => ({
+    settings: s,
+    game: cur(),
+    onGameLive: goLive,
+    onMsg: showMsg,
+    onStart: () => setQuickSheet(true),
+  });
+  /** FR-F03: Knopf im Band, ohne Trainer-Kopplung "Eltern-Link einfügen", sonst "Live-Link für Eltern". */
+  const bandTap = (): void => {
+    if (!settings?.live) setLinkSheet(true);
+    else if (quick) quick.quickTap(quickHost(settings));
   };
   const showShareResult = (r: string): void =>
     showMsg(r === 'copied' ? 'Text in die Zwischenablage kopiert.' : r === 'failed' ? 'Teilen nicht möglich.' : '');
@@ -894,7 +909,7 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
       {/* Spec 025: Lädt der nachgeladene Teil nicht (oder noch nicht), steht dasselbe Band ohne Symbol: nie still. */}
       {local === 'local' &&
         (tickerUi ? (
-          <tickerUi.LocalBand />
+          <tickerUi.LocalBand trainer={!!settings?.live} onTap={bandTap} />
         ) : (
           <div class="local-band" data-testid="local-band">
             <p class="local-band__text">
@@ -903,13 +918,14 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
                 {LOCAL_BAND.rest}
               </span>
             </p>
-            <a
+            <button
+              type="button"
               class="btn btn--secondary btn--tall local-band__action"
-              href={LOCAL_HELP.href}
-              data-testid="local-band-help"
+              data-testid="local-band-action"
+              onClick={bandTap}
             >
-              {LOCAL_HELP.label}
-            </a>
+              {settings?.live ? LOCAL_ACTION.share : LOCAL_ACTION.paste}
+            </button>
           </div>
         ))}
       {local === 'localChosen' &&
@@ -1162,11 +1178,7 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
 
       {shareSheet && quick && settings && (
         <quick.ShareSheet
-          settings={settings}
-          game={cur()}
-          onGameLive={goLive}
-          onMsg={showMsg}
-          onStart={() => setQuickSheet(true)}
+          {...quickHost(settings)}
           onText={() => void doShareInterim()}
           onClose={() => setShareSheet(false)}
         />
@@ -1179,6 +1191,10 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
           onSettings={setSettings}
           onClose={() => setQuickSheet(false)}
         />
+      )}
+
+      {linkSheet && tickerUi && settings && (
+        <tickerUi.LinkSheet game={cur()} settings={settings} onSave={update} onClose={() => setLinkSheet(false)} />
       )}
 
       {menu && (
@@ -1270,6 +1286,20 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
               onClick={() => navigate(`/spiel/${game.id}/details`)}
             >
               Spieldetails
+            </button>
+          )}
+          {/* Spec 025 US1-S10: bewusst lokal ("Nur auf diesem Handy lassen") ohne Trainer-Kopplung zurücknehmen. */}
+          {game.localOnly === true && local === 'localChosen' && !settings?.live && (
+            <button
+              type="button"
+              class="btn btn--secondary"
+              data-testid="menu-eltern-link"
+              onClick={() => {
+                setMenu(false);
+                setLinkSheet(true);
+              }}
+            >
+              {LOCAL_ACTION.paste}
             </button>
           )}
           {/* Spec 020 FR-E61: ganz unten; "Nicht live senden" in Gefahr-Farbe wie "Live beenden …". */}
