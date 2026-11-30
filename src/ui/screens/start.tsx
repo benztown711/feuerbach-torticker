@@ -27,6 +27,7 @@ async function viewerToOpen(): Promise<string | null> {
 }
 
 type StartLiveModule = typeof import('../components/live-start');
+type StartHeadModule = typeof import('../components/start-head');
 
 /**
  * Spec 015 US6-S5 FR-P28: "Heute tickerst du" mit den eigenen Vormerkungen von heute; ein Tipp öffnet "Neues Spiel"
@@ -82,6 +83,14 @@ export function StartScreen() {
   const [open, setOpen] = useState<Game | undefined>();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [liveMod, setLiveMod] = useState<StartLiveModule | null>(null);
+  const [headMod, setHeadMod] = useState<StartHeadModule | null>(null);
+  // Spec 028 FR-C01, FR-C10: Die Tafel gibt es nur auf gekoppelten Handys (nicht neu ausgestellt); nur dort wird
+  // nachgeladen und mitgehört.
+  const live = settings?.live;
+  const coupled = live && !isRetired(live) ? live : null;
+  useEffect(() => {
+    if (coupled) void import('../components/start-head').then(setHeadMod, () => undefined);
+  }, [!!coupled]);
   useEffect(() => {
     // Spec 012, 018, 020: Live-Teil nachgeladen (Hauptbundle, R-E10).
     void import('../components/live-start').then(setLiveMod, () => undefined);
@@ -99,14 +108,19 @@ export function StartScreen() {
   return (
     <main class="start">
       <h1 class="start__bar t-kopfzeile">TORTICKER</h1>
-      <img
-        class="start__wappen"
-        src={`${base}brand/wappen.svg`}
-        alt="Wappen der Sportvg Feuerbach"
-        width={84}
-        height={100}
-      />
-      <p class="start__verein t-zwischentitel">Sportvg Feuerbach</p>
+      <div class="start__head" data-testid="start-head">
+        <div class="start__brand">
+          <img
+            class="start__wappen"
+            src={`${base}brand/wappen.svg`}
+            alt="Wappen der Sportvg Feuerbach"
+            width={84}
+            height={100}
+          />
+          <p class="start__verein t-zwischentitel">Sportvg Feuerbach</p>
+        </div>
+        {coupled && headMod && <headMod.StartHead live={coupled} />}
+      </div>
       <div class="start__actions">
         {settings && <TodayClaims settings={settings} />}
         {open && (

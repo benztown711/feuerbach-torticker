@@ -1,0 +1,78 @@
+/*
+ * Spec 028 US1: Tafel und Sammeltafel im Kopfbereich des Starts (src/ui/components/start-head.tsx). Nur Tokens aus
+ * tokens.css. Geladen mit der nachgeladenen Komponente, nicht mit dem Einstieg (research.md R-B1). Der Behälter
+ * `.start__head` und das Wappen stehen in base.css (Hauptbundle).
+ */
+
+/* Unsichtbare Platzhalter mit dem längsten Beispielinhalt: sie halten die Höhe der Zelle in jedem Zustand (R-S1). */
+.start__ghost {
+  display: grid;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.start__ghost > * {
+  grid-area: 1 / 1;
+  align-self: start;
+}
+
+/*
+ * Dichter als im Spieltag (R-S1): Der Kopfbereich ist so hoch wie die höchste Tafel (zweizeilige Warnzeile, lange Namen),
+ * und jeder Punkt Höhe schiebt alle Knöpfe darunter nach unten. Der Knopf bleibt 64 pt hoch (FR-C03).
+ */
+.start__head .tafel--compact .tafel__body {
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+}
+
+.start__head .tafel__mark--live {
+  padding-block: 0;
+}
+
+.start__head .tafel__team {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.start__head .tafel__line {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.start__head .tafel__line--warn,
+.start__head .tafel__line--alert {
+  padding-block: 2px;
+}
+
+/* Zeilen der Sammeltafel (FR-C05): "<Heim> <Stand> <Gast> · <Minute>", Umbruch nur zwischen Wörtern. */
+.sammel__rows {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 20px;
+  list-style: none;
+}
+
+.sammel__rows li {
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+
+.sammel__count {
+  color: var(--color-ink);
+}
+
+/*
+ * Große Schrift (schmale Tafel, Grenze wie die Tafel, R-W4): Die Phasenzeile der gestapelten Tafel und die Stand-Zeilen
+ * der Sammeltafel entfallen (US1-S14, FR-C05); Marke, Mannschaften, Stand, Name und Knopf bleiben.
+ */
+@container tafel (max-width: 320px) {
+  .start__head .tafel__phase:not(.sammel__count),
+  .start__head .sammel__rows {
+    display: none;
+  }
+}

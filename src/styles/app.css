@@ -119,7 +119,7 @@
   color: var(--color-ink);
 }
 
-/* Spec 018: "E2 übernehmen" und "Spiele verfolgen" unter "Neues Spiel". */
+/* Spec 018: "Spiele verfolgen" und "Eltern live zuschauen lassen" unter "Neues Spiel". */
 .start__opt {
   display: flex;
   gap: var(--space-2);
@@ -133,10 +133,6 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-
-.start__opt--take {
-  border-color: var(--color-rot-tief);
 }
 
 .start__opt-icon {
@@ -159,16 +155,24 @@
   font-size: 17px;
 }
 
-.start__opt-warn {
-  color: var(--color-rot-text);
-  font-weight: 700;
+/*
+ * Spec 028 SC-028-01: Zusatz "· n läuft" hinter den Mannschaften. Der unsichtbare Text aus `data-reserve` (der breiteste
+ * Zusatz) liegt in derselben Zelle und bestimmt die Breite; der sichtbare Zusatz überlagert ihn und bricht nie um.
+ */
+.start__run {
+  display: inline-grid;
+  vertical-align: top;
+  white-space: pre;
 }
 
-.start__opt-dot {
-  display: inline-block;
-  margin-right: 6px;
-  vertical-align: 1px;
-  color: var(--color-rot-text);
+.start__run::after {
+  content: attr(data-reserve);
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.start__run > span {
+  grid-area: 1 / 1;
 }
 
 .start__opt-chevron {
@@ -3745,6 +3749,11 @@ body:has(.page:not(.dash, .lead-link)) {
 .sheet,
 .dialog {
   --color-surface: var(--color-card);
+}
+
+/* Der Fokus liegt beim Öffnen im Blatt (Dialog), das Blatt selbst ist kein Bedienelement. */
+.sheet:focus {
+  outline: none;
 }
 
 .card {
