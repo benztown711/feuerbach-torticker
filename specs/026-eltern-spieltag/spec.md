@@ -8,6 +8,8 @@
 
 **Input**: Konzept `docs/redesign-spieltag/konzept.md`, Abschnitt "026 Welle 1: Eltern-Spieltag zum Lesen", dazu die Entscheidungen "Eltern-Navigation", "Ticker-Einstieg Eltern", "Spiel fehlt", "Bedienung", "Begriffe" und "Datenschutz". Anlass: Hallenturnier am 28.11.2026, Nutzertest 29.11.2026 (Mama und Oma mit 200 % scheitern am heutigen Eltern-Bildschirm: 8 bis 9 Bedienelemente, große Ticker-Knöpfe auf jeder Karte, Torschützen erst nach Aufklappen, vier Namen für dieselbe Sache).
 
+**Nachträge durch Spec 027 (30.11.2026, Inhalt dieser Spec sonst unverändert, siehe 027 FR-T06)**: FR-W21 (der Ticker-Knopf startet nicht mehr den Ablauf aus Spec 024 US1, sondern öffnet die Spielseite des Planspiels mit "Noch niemand tickert" und "Ich tickere dieses Spiel"), US3-S8 (statt "Wie heißt du?" bzw. "Du tickerst … als …" folgen Spielseite und Tickern-Blatt), US3-S10 ("Selbst tickern" öffnet "Neues Spiel" ohne Namensfrage, dann das Blatt), US2-S9 (die Spielseite öffnet auch für ein Planspiel ohne angelegtes Spiel, die Gleich-Zeile selbst bleibt ohne Ziel), FR-W34 (ohne Netz kein Spielmenü, 027 US6-S4) und FR-W23 ("Weiter tickern" als Fuß der Tafel gilt mit 027 PR 2 für "Dein Spiel").
+
 ## Ausgangslage
 
 Gesichtet am 29.11.2026 in Specs und Code:

@@ -249,8 +249,8 @@ test('025 FR-F35 Zeile 2 026 US2-S12 US2-S15 Spielmenü: "Paul tickert bereits (
   await paulTicks(p);
   await settle(a);
   await openTakeover(a);
-  await a.getByTestId('ticker-name-input').fill('Anna');
-  await a.getByTestId('ticker-name-ok').click();
+  // Spec 027 US6-S3: ohne gemerkten Namen fragt die Rückfrage ihn mit ab
+  await a.getByTestId('ticker-takeover-name').fill('Anna');
   const sheet = a.getByTestId('ticker-takeover');
   await expect(sheet).toContainText('Paul tickert bereits (1:0');
   await expect(sheet).toContainText('Bei Paul steht danach „Anna tickert jetzt E2“, von dort kommt nichts mehr.');
@@ -262,6 +262,8 @@ test('025 FR-F35 Zeile 2 026 US2-S12 US2-S15 Spielmenü: "Paul tickert bereits (
   await a.getByTestId('spielmenue').click();
   await a.getByTestId('spielmenue-uebernehmen').click();
   await expect(sheet).toContainText(/Von Paul kommt seit \d+ Min nichts\. Übernehmen\?/);
+  // Spec 027 FR-T09: abgebrochen, also kein gemerkter Name; die Rückfrage fragt ihn wieder mit ab
+  await a.getByTestId('ticker-takeover-name').fill('Anna');
   await expect(sheet).toContainText('Bei Paul steht danach „Anna tickert jetzt E2“');
   await neutral(sheet);
 });
