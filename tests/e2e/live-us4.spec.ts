@@ -82,8 +82,10 @@ test('006 US4-S2 028 US3-S13 FR-C33b Zeile mit den anderen Spielen unter der Kop
   const teams = await page.getByTestId('team-home').boundingBox();
   expect(line?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0) - 1);
   expect((line?.y ?? 0) + (line?.height ?? 0)).toBeLessThanOrEqual(teams?.y ?? 0);
-  // 028 FR-C33b: Projektmaß 64 pt, Schrift 16 px, sichtbares Ziel "Spieltag"
-  expect(line?.height ?? 0).toBeGreaterThanOrEqual(64);
+  // 028 FR-C33b: Projektmaß 64 pt, auf niedrigen Bildschirmen (Höhe ≤ 700 pt, iPhone SE) 44 pt; Schrift 16 px,
+  // sichtbares Ziel "Spieltag"
+  const low = (page.viewportSize()?.height ?? 844) <= 700;
+  expect(line?.height ?? 0).toBeGreaterThanOrEqual(low ? 44 : 64);
   expect(await others.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
   await expect(others).toContainText('Spieltag');
 
