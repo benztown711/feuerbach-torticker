@@ -74,7 +74,7 @@ Budget zu Beginn: 59,8 KB (61 2xx Byte) von 60 KB; nach PR 1: 59,9 KB (61 296 By
 | `parent-back`, `Zum Spieltag` | Testkennung `parent-back` bleibt für den Pfeil; "Zum Spieltag" nur noch `parent-back-end` und Bänder (025) |
 | Wackler `ticker-start-saved` | Ursache: der Spieltag schrieb beim Öffnen den Link mit `getSettings`/`putSettings`; ein dazwischen gemerkter Vorname ging verloren. Jetzt `updateSettings` in einer Transaktion |
 
-Budget PR 2: vorher 55,8 KB, nachher 56,0 KB.
+Budget PR 2: vorher 55,8 KB, nachher 56,0 KB; nach dem Merge von `main` (#118, #119) 56,2 KB.
 
 ## Constitution Check
 

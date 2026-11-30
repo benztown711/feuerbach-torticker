@@ -3831,6 +3831,9 @@ button.plan__row {
 .game--parent .game__header > .icon-btn {
   width: 64px;
   height: 64px;
+
+  /* Ein Rahmen über die volle Kopfhöhe stieße an die Linie darunter. */
+  border-color: transparent;
 }
 
 /* Spec 024 US5: Frage "In deine Spiele übernehmen?" auf dem Startbildschirm. */

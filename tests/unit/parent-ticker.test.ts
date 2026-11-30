@@ -11,6 +11,10 @@ const store = vi.hoisted(() => ({ settings: null as unknown as Settings }));
 vi.mock('../../src/platform/db', () => ({
   getSettings: vi.fn(async () => store.settings),
   putSettings: vi.fn(async (s: Settings) => void (store.settings = s)),
+  updateSettings: vi.fn(async (change: (s: Settings) => Settings | null) => {
+    const next = change(store.settings);
+    if (next) store.settings = next;
+  }),
   getGame: vi.fn(),
   getPlayers: vi.fn(),
   listGames: vi.fn(async () => []),
