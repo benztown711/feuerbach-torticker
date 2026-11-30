@@ -226,6 +226,11 @@
   padding-bottom: var(--space-4);
 }
 
+/* Spec 027 R-T1: Spielbildschirm der Eltern ohne Navigationsleiste, ihre Höhe wird nicht reserviert. */
+body:has(.game--parent) {
+  --nav-h: 0px;
+}
+
 /*
  * Spec 011 FR-G01: Seiten außerhalb von Start und Spiel liegen auf der getönten Grundfläche. Ausgenommen ist
  * die Seite des Trainer-Links (wie der Startbildschirm); der Spieltag (Spec 026, 028 US3) liegt auf der Grundfläche.
@@ -3816,12 +3821,8 @@ button.plan__row {
 
 /*
  * Spielbildschirm der Eltern: Kopf 64 pt mit Zurück-Pfeil links und Menü 64 × 64 pt; es gibt keine
- * Navigationsleiste, also wird ihre Höhe nicht reserviert (027 R-T1).
+ * Navigationsleiste, also wird ihre Höhe nicht reserviert (027 R-T1, Regel `body:has(.game--parent)` oben).
  */
-body:has(.game--parent) {
-  --nav-h: 0px;
-}
-
 .game--parent .game__header {
   height: 64px;
   padding-left: 0;
