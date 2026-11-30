@@ -101,9 +101,35 @@ test('028 US2-S1 US1-S6 FR-C13 Spielseite "Zuschauen": Pfeil, Tafel, Zeile, Torl
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(64);
   await expect(b.getByTestId('spielseite-hinweis')).toHaveText('Du schaust zu. Eingreifen nur über „…“.');
   await expect(seite(b).getByText('Tore kommen von selbst.')).toHaveCount(0);
-  // US2-S15: kein "Fehler melden", die Tore sind nicht antippbar
+});
+
+test('028 US2-S15 FR-C22 Spielseite "Zuschauen": kein "Fehler melden", Torliste nicht antippbar, kein Bearbeiten fremder Tore', async ({
+  page,
+  recorded,
+  relay,
+  newDevice,
+}) => {
+  const { links, b } = await phones(page, recorded, newDevice, { name: 'Jonas' });
+  await transmit(relay, links, e2Live(relay));
+  await watch(b);
+  const url = b.url();
+  const liste = b.getByTestId('torliste');
+  await expect(liste.locator('li').first()).toBeVisible();
+  // kein Eintrag "Fehler melden", weder auf der Seite noch im Spielmenü
   await expect(seite(b).getByText('Fehler melden')).toHaveCount(0);
-  await expect(b.getByTestId('torliste').locator('button, a, [role="button"]')).toHaveCount(0);
+  await expect(seite(b).getByRole('button', { name: /Fehler melden/ })).toHaveCount(0);
+  await menu(b).click();
+  await expect(sheet(b)).toBeVisible();
+  await expect(sheet(b).getByText(/Fehler melden|Tor(e)? bearbeiten/)).toHaveCount(0);
+  await sheet(b).getByRole('button', { name: 'Schließen' }).click();
+  await expect(sheet(b)).toHaveCount(0);
+  // die Torliste ist nicht antippbar: keine Bedienelemente, ein Tipp auf ein Tor ändert nichts
+  await expect(liste.locator('button, a, input, [role="button"], [tabindex]')).toHaveCount(0);
+  const before = await liste.innerText();
+  await liste.locator('li').first().click();
+  await expect(b.getByRole('dialog')).toHaveCount(0);
+  expect(b.url()).toBe(url);
+  expect(await liste.innerText()).toBe(before);
 });
 
 test('028 US2-S2 FR-C14 der Pfeil führt dorthin zurück, woher die Seite geöffnet wurde; ebenso die Zurück-Taste', async ({

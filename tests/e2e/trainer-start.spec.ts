@@ -248,14 +248,22 @@ for (const { name, size } of [
     recorded,
     newDevice,
   }) => {
-    const { b } = await phones(page, recorded, newDevice);
+    const links = await createLive(page, recorded, { teams: ['E1', 'E2', 'E3'] });
+    const b = await newDevice();
     await size(b);
+    // Die Sperre steht vor dem ersten Laden und liefert nie aus dem Zwischenspeicher (WebKit hält ein schon geladenes
+    // Modul sonst vor, ohne die Anfrage zu stellen): so fehlt der Live-Teil in allen Profilen sicher, bis `release()`.
     let release!: () => void;
+    let hold = false;
     const gate = new Promise<void>((r) => (release = r));
     await b.context().route(/live-start-.*\.js/, async (route) => {
-      await gate;
-      await route.continue();
+      if (hold) await gate;
+      const response = await route.fetch();
+      await route.fulfill({ response, headers: { ...response.headers(), 'cache-control': 'no-store' } });
     });
+    await pasteLink(b, links.trainer);
+    await b.goto('about:blank');
+    hold = true;
     await b.goto('./');
     await expect(b.getByTestId('btn-new-game')).toBeVisible();
     // Platzhalter stehen schon, der Live-Teil (Knopf "Spiele verfolgen") fehlt noch
