@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { DEFAULT_LIVE_TITLE, viewerOf } from '../../../domain/live-spieltag';
 import { spieltagView } from '../../../domain/spieltag';
 import type { BoardEntry } from '../../../domain/live-board';
 import type { LiveSpieltag, ViewerLink } from '../../../domain/types';
 import { getSettings, listGames } from '../../../platform/db';
 import { newReceiver, type LiveReceiver, type ReceiverState } from '../../../platform/live-receiver';
-import { receiverFor } from '../../../platform/live-watch';
 import { useGoalFlash, useNow } from '../../hooks';
 import { navigate } from '../../router';
 import { useGoalAlert } from '../../use-goal-alert';
@@ -91,20 +90,23 @@ function Spieltag({
   const now = useNow(1000);
   const serverNow = now + state.skew;
 
-  // US3-S6: Spiele, die dieses Handy selbst sendet ("Du tickerst"); abgegebene zählen nicht (wie US2-S14).
-  const [own, setOwn] = useState<string[]>([]);
+  // US3-S6: Spiele, die dieses Handy selbst sendet ("Du tickerst"); abgegebene zählen nicht (wie US2-S14, dieselbe
+  // Regel wie `trainer-watch.tsx`). `null`: noch nicht geladen; bis dahin keine Tafeln, damit das eigene Spiel nie kurz
+  // als fremdes mit "Alle Tore" erscheint. Neu gelesen nur, wenn sich die Spiele des Spieltags ändern.
+  const [own, setOwn] = useState<string[] | null>(null);
+  const boardIds = state.board.games.map((e) => e.snap.gameId).join('|');
   useEffect(() => {
     let alive = true;
-    void listGames()
-      .then((gs) => alive && setOwn(gs.filter((g) => g.live !== false && !g.liveHandedOver).map((g) => g.id)))
-      .catch(() => undefined);
+    listGames()
+      .then((gs) => alive && setOwn(gs.filter((g) => !g.liveHandedOver).map((g) => g.id)))
+      .catch(() => alive && setOwn([]));
     return () => {
       alive = false;
     };
-  }, [state.board]);
+  }, [boardIds]);
 
   const [filter, setFilter] = useState(() => savedFilter(topic));
-  const v = spieltagView(state.board, serverNow, { own, filter });
+  const v = spieltagView(state.board, serverNow, { own: own ?? [], filter });
   const flash = useGoalFlash(v.alerts, now, serverNow);
   // Spec 020 US3, FR-E27: Tab-Titel und Ansage auch in der App, aber weder Vibration noch Ton (US3-S12).
   const announcement = useGoalAlert(v.alerts, serverNow, { feedback: false, sound: false, ready: state.loaded });
@@ -112,7 +114,7 @@ function Spieltag({
   const ticker = {
     // US3-S6: eigenes laufendes Spiel mit "Weiter tickern" (Spielbildschirm dieses Spiels), ohne "Alle Tore".
     resume: (e: BoardEntry): (() => void) | null =>
-      own.includes(e.snap.gameId) ? () => navigate(`/spiel/${e.snap.gameId}`) : null,
+      own?.includes(e.snap.gameId) ? () => navigate(`/spiel/${e.snap.gameId}`) : null,
     // US3-S3: kein "Ich tickere dieses Spiel" auf Trainer-Handys.
     tick: noTick,
     // US3-S4: "Spiel nicht dabei? Selbst tickern" öffnet "Neues Spiel" der Trainer.
@@ -127,6 +129,7 @@ function Spieltag({
   };
 
   const title = state.board.config?.title ?? fallbackTitle;
+  if (own === null) return <main class="page spieltag" aria-busy="true" />;
   return (
     <>
       <ElternSpieltag
@@ -138,7 +141,7 @@ function Spieltag({
         flash={flash}
         ticker={ticker}
         kopf={<TrainerKopf date={v.head.date} title={v.head.title} />}
-        retiredText={retiredText(title)}
+        retiredText={coupled ? retiredText(title) : undefined}
         onFilter={(key) => {
           setFilter(key);
           saveFilter(topic, key);
@@ -168,11 +171,21 @@ export function TrainerSpieltagScreen() {
       )
       .catch(() => setSrc({ kind: 'none' }));
   }, []);
-  const receiver = useMemo(
-    () => (src?.kind === 'live' ? receiverFor(src.live) : src?.kind === 'view' ? newReceiver(src.view, {}) : undefined),
-    [src],
-  );
-  if (src === undefined) return <main class="page" aria-busy="true" />;
+  // Der Empfänger der Trainer (übernimmt Konfiguration und Spielplan) wird nachgeladen: dieses Modul liegt im Chunk des
+  // Eltern-Spieltags, der den Code zum Übernehmen nicht braucht.
+  const [receiver, setReceiver] = useState<LiveReceiver | undefined>(undefined);
+  useEffect(() => {
+    if (src?.kind === 'view') setReceiver(newReceiver(src.view, {}));
+    if (src?.kind !== 'live') return;
+    let alive = true;
+    import('../../../platform/live-watch')
+      .then((m) => alive && setReceiver(m.receiverFor(src.live)))
+      .catch(() => alive && setReceiver(newReceiver(viewerOf(src.live), {})));
+    return () => {
+      alive = false;
+    };
+  }, [src]);
+  if (src === undefined || (src.kind !== 'none' && !receiver)) return <main class="page" aria-busy="true" />;
   if (src.kind === 'none' || !receiver) {
     return (
       <main class="page spieltag" data-testid="spieltag-none">

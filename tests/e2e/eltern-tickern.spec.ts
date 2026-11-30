@@ -427,8 +427,10 @@ test('024 US4-S5 US2-S7 028 US3-S5 Trainer holt das Spiel aus dem Spieltag über
   await t.getByTestId('alle-tore').click();
   await page.getByRole('button', { name: 'Spielmenü' }).click();
   await page.getByTestId('spielmenue-uebernehmen').click();
-  await expect(page.getByTestId('watch-take-text')).toContainText('1:0');
-  await expect(page.getByTestId('watch-take-text')).toContainText('Paul');
+  // Rückfrage nach 025 FR-F35 Zeile 1 (ersetzt "Paul tickert bereits (1:0, …)" der Karte)
+  await expect(page.getByTestId('watch-take-text')).toHaveText(
+    /^Feuerbach E2 1:0 TSV Musterstadt · .+\. Ab dann sendet nur noch dieses Handy\. Paul erfasst nur noch für sich\.$/,
+  );
   await page.getByTestId('watch-take-yes').click();
   await expect(page).toHaveURL(/#\/spiel\/[\w-]+$/);
   await expect(page.getByTestId('score')).toContainText('1');

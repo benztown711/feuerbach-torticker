@@ -94,13 +94,21 @@ test('015 US7-S3 026 F17 US5-S10 028 US3-S12 vergangene Spiele mit Endstand unte
   await page.clock.runFor(5_000);
   await expect(page.getByText('Vergangene Spiele')).toHaveCount(0);
   const past = page.getByTestId('abschnitt-vorbei').getByTestId('zeile');
-  await expect(past.filter({ hasText: 'SV Regen' })).toContainText('abgesagt');
-  await expect(past.filter({ hasText: 'FC Kirchberg' })).toContainText('3:1');
+  const regen = past.filter({ hasText: 'SV Regen' });
+  const kirchberg = past.filter({ hasText: 'FC Kirchberg' });
+  // Datum je Zeile, Gegner, Ergebnis bzw. "abgesagt"
+  await expect(regen).toContainText('01.11.');
+  await expect(regen).toContainText('E2');
+  await expect(regen).toContainText('abgesagt');
+  await expect(kirchberg).toContainText('31.10.');
+  await expect(kirchberg).toContainText('E1');
+  await expect(kirchberg.getByTestId('zeile-ergebnis')).toHaveText('3:1');
+  // neueste zuerst
   const order = await past.allInnerTexts();
-  const regen = order.findIndex((t) => t.includes('SV Regen'));
-  const kirchberg = order.findIndex((t) => t.includes('FC Kirchberg'));
-  expect(regen).toBeGreaterThanOrEqual(0);
-  expect(regen).toBeLessThan(kirchberg);
+  const iRegen = order.findIndex((t) => t.includes('SV Regen'));
+  const iKirchberg = order.findIndex((t) => t.includes('FC Kirchberg'));
+  expect(iRegen).toBeGreaterThanOrEqual(0);
+  expect(iRegen).toBeLessThan(iKirchberg);
 });
 
 test('015 US7-S4 Planspiele ohne Gegner erscheinen nicht', async ({ page, recorded, relay, newDevice }) => {
