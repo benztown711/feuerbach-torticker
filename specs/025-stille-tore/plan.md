@@ -24,7 +24,7 @@ Ein reines Domain-Modul `src/domain/ticker-status.ts` berechnet aus Spiel, Handy
 
 **Performance Goals**: „Kein Netz …“ binnen 1 Sekunde nach dem Netz-Ereignis (SC-025-04); Nachsenden spätestens 30 Sekunden nach der Rückkehr; Rang 2 binnen 10 Sekunden (SC-025-03); zweites Handy zeigt das live geschaltete Spiel binnen 10 Sekunden (SC-025-05)
 
-**Constraints**: keine Änderung an `relay/` und am Nachrichtenformat; Hauptbundle < 60 KB gzip (gemessen 59,8 KB, R-09); iPhone SE 375 × 667 mit Band ≤ 88 px und Statuszeile ≤ 56 px (R-08); Tippen auf die Tor-Flächen nie blockiert (Constitution I)
+**Constraints**: keine Änderung an `relay/` und am Nachrichtenformat; Hauptbundle < 60 KB gzip (gemessen 59,8 KB, R-09); iPhone SE 375 × 667 mit Band ≤ 88 px und Statuszeile ≤ 64 pt (F23, vorher 56) (R-08); Tippen auf die Tor-Flächen nie blockiert (Constitution I)
 
 **Scale/Scope**: 6 User Stories, 40 FRs, 3 PRs; betrifft Spielbildschirm, Sender, Spielbildschirm-Verbindung, Startbildschirm-Rückfrage, „Neues Spiel“, Spielplan-Rückfrage, Karten-Rückfrage der Eltern
 
@@ -216,7 +216,7 @@ tests/
 | Flackern der Statuszeile bei Herzschlag | Inhaltsschlüssel statt Sendezeit (F16, R-03) |
 | Echo vor Konfiguration nach Neustart | „sichtbar“ nur mit `loaded` (R-01, SC-025-02) |
 | Endstand nach Neustart nicht gesendet | Start sendet abweichende Spiele nach (R-03) |
-| Layout iPhone SE | Band ≤ 88 px, Statuszeile ≤ 56 px, Experiment R-08; bestehende Layout-Tests unverändert |
+| Layout iPhone SE | Band ≤ 88 px, Statuszeile ≤ 64 pt (F23, vorher 56), Experiment R-08; bestehende Layout-Tests unverändert |
 | Planspiel-Zeile neben live geschaltetem Spiel | keine doppelte Karte; Hinweis an 026 (R-02) |
 | Parallele Arbeit 026/027/028 | Brennpunkte oben; 025 ändert `live-dashboard.tsx` nur an 2 Zeilen |
 

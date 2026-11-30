@@ -59,6 +59,8 @@ test('010 US2-S7 FR-H16 026 US1-S16 Eltern-Hilfe nur mit Eltern-Einträgen, Such
     // Spec 024 US1, US2
     'Wie tickere ich ein Spiel als Elternteil?',
     'Wie sehe ich, ob schon jemand tickert?',
+    // Spec 025 US2 bis US4
+    'Was bedeuten „Gesendet“ und „Im Spieltag sichtbar“?',
     'Wo sehe ich frühere Ergebnisse?',
     'Wie lege ich den Spieltag auf den Home-Bildschirm?',
     'Wie teile ich den Spieltag mit Familie und Freunden?',

@@ -154,7 +154,10 @@ test('007 US1-S5 FR-N10 Dienst nicht erreichbar: Erfassung unberührt, "Keine Ve
   await expect(status).toHaveAttribute('data-state', 'offline');
   await expect(status).toContainText(/Keine Verbindung · Stand von \d\d:\d\d Uhr/);
   await page.clock.runFor(35_000);
-  await expect(page.getByTestId('live-pill')).toHaveText('Wartet auf Netz');
+  // Spec 025 US3-S6: Rang 4 statt "Wartet auf Netz"
+  await expect(page.getByTestId('ticker-status-line1')).toHaveText(
+    'Senden klappt gerade nicht. Im Spieltag steht noch 0:0',
+  );
 
   relay.fail = false;
   await page.clock.runFor(35_000);

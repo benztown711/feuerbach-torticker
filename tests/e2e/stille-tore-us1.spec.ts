@@ -300,7 +300,8 @@ test('025 US1-S12 abgelöstes Eltern-Handy: kein Band, sondern "Nur noch lokal e
   await settle(a);
   await settle(p);
   await expect(p.getByTestId('live-handed-over')).toContainText('Anna tickert jetzt E2.');
-  await expect(p.getByTestId('parent-as')).toContainText('Nur noch lokal erfasst');
+  // PR 2 (Analyse A-02): Statuszeile Rang 1 statt des Blocks parent-as
+  await expect(p.getByTestId('ticker-status-line1')).toHaveText('Nur noch lokal erfasst');
   await expect(band(p)).toHaveCount(0);
   await expect(p.getByTestId('local-tag')).toHaveCount(0);
   // auch ein Eltern-Handy, das noch tickert, trägt kein Band

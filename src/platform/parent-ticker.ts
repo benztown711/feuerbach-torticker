@@ -2,7 +2,8 @@ import { createGame } from '../domain/game';
 import { runningElsewhere, type Board, type BoardEntry } from '../domain/live-board';
 import { checkTickerName, parentAllowed } from '../domain/live-parent';
 import { takeoverGame } from '../domain/live-takeover';
-import type { Game, PlanEntry, Schema, Venue, ViewerLink } from '../domain/types';
+import { configOf } from '../domain/live-spieltag';
+import type { Game, PlanEntry, Schema, SignedData, Venue, ViewerLink } from '../domain/types';
 import { getGame, getPlayers, getSettings, listGames, putGame, putSettings } from './db';
 import { startLiveSender } from './live-sender';
 
@@ -71,6 +72,24 @@ async function becomeTicker(view: View, board: Board): Promise<void> {
   };
   await putSettings(next);
   await startLiveSender(next);
+}
+
+/**
+ * Spec 025 R-06 (US4, FR-F29): Hat der Spielbildschirm eine jüngere Konfiguration desselben Spieltags erhalten, die
+ * Mannschaften ausschaltet, übernimmt das Eltern-Handy sie und sendet für diese Mannschaften nicht weiter (ohne
+ * Grabstein: der letzte Stand bleibt im Spieltag). Eine Konfiguration, die nur einschaltet, nie (Spec 024 US4-S4).
+ */
+export async function adoptTickerConfig(signed: SignedData): Promise<boolean> {
+  const s = await getSettings();
+  const t = s.liveTicker;
+  const cur = t ? configOf(t.config) : null;
+  const next = configOf(signed);
+  if (s.live || !t || !cur || !next || next.iat <= cur.iat) return false;
+  if (!cur.teams.some((team) => parentAllowed(cur, team) && !parentAllowed(next, team))) return false;
+  const updated = { ...s, liveTicker: { ...t, config: signed } };
+  await putSettings(updated);
+  await startLiveSender(updated);
+  return true;
 }
 
 /** US2-S6, US3-S3: Tickert gerade ein anderes Handy die Mannschaft? */

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { Recorded } from './fixtures';
 import { MIN, newGame, seedRoster, startGame, type NewGameOptions } from './helpers';
 import { openViewer, type LiveLinks } from './live-helpers';
@@ -91,4 +91,61 @@ export function countSockets(p: Page): () => number {
   let n = 0;
   p.on('websocket', () => (n += 1));
   return () => n;
+}
+
+/* ---------- PR 2: Statuszeile, Marken, Bänder (US2 bis US4) ---------- */
+
+/** Statuszeile unter der Kopfzeile (Rang in `data-rank`). */
+export const statusLine = (p: Page) => p.getByTestId('ticker-status');
+export const line1 = (p: Page) => p.getByTestId('ticker-status-line1');
+export const line2 = (p: Page) => p.getByTestId('ticker-status-line2');
+/** Band über den Tor-Flächen ("<n> Tor wartet", "Eltern-Tickern … ist aus"). */
+export const tickerBand = (p: Page) => p.getByTestId('ticker-band');
+
+/** Marken der Torliste in Reihenfolge der Liste (neueste oben), als Wort ("wartet", "sichtbar", …). */
+export async function marks(p: Page): Promise<string[]> {
+  return p.locator('.goal-mark').evaluateAll((els) => els.map((e) => e.getAttribute('data-mark') ?? ''));
+}
+
+/** Zuschauer-Handy: Stand der Karte einer Mannschaft. */
+export const cardScore = (z: Page, team = 'E2') =>
+  // Spec 026: laufend auf der Tafel unter "Jetzt", beendet in der Zeile unter "Vorbei"
+  z
+    .locator(`[data-testid="tafel"][data-team="${team}"] [data-testid="tafel-stand"]`)
+    .or(z.locator(`[data-testid="zeile"][data-team="${team}"] [data-testid="zeile-ergebnis"]`));
+
+/** Tor für Feuerbach ohne Torschützen (mit Kader-Auswahl) bzw. ohne Auswahl, falls keine erscheint. */
+export async function ownGoal(p: Page): Promise<void> {
+  await p.getByTestId('btn-goal-own').click();
+  const picker = p.getByTestId('scorer-picker');
+  if (await picker.isVisible().catch(() => false)) await picker.getByRole('button', { name: /Ohne/ }).click();
+}
+
+/** Paul tickert das Planspiel E2: Name, "Los geht's", Anpfiff (ohne Tor). */
+export async function paulKicksOff(p: Page): Promise<void> {
+  await settle(p);
+  await tickAs(p, 'Paul');
+  await p.getByTestId('ticker-go').click();
+  await p.getByTestId('btn-kickoff').click();
+  await p.clock.runFor(MIN);
+}
+
+/** Schlusspfiff eines Spiels mit zwei Halbzeiten (laufend in Halbzeit 1). */
+export async function finish(p: Page): Promise<void> {
+  await p.getByTestId('btn-section-end').click();
+  await p.getByTestId('confirm-yes').click();
+  await p.getByTestId('btn-kickoff').click();
+  await p.clock.runFor(MIN);
+  await p.getByTestId('btn-section-end').click();
+  await p.getByTestId('confirm-yes').click();
+}
+
+/** Setzt den Namen des Trainers in den Einstellungen und lädt neu (der Sender übernimmt ihn beim Start). */
+export async function nameTrainer(p: Page, name: string): Promise<void> {
+  await p.goto('./#/einstellungen');
+  const input = p.getByTestId('settings-trainer-name');
+  await input.fill(name);
+  await input.blur();
+  await p.reload();
+  await expect(input).toHaveValue(name);
 }

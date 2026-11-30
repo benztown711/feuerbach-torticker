@@ -154,7 +154,7 @@ test('006 US5-S2 Live beenden (bis Spec 020 "Kopplung beenden"): das Handy sende
   await expect(page.getByTestId('live-empty')).toBeVisible();
   const before = relay.all().length;
   await page.getByTestId('nav-game').click();
-  await expect(page.getByTestId('live-pill')).toHaveCount(0);
+  await expect(page.getByTestId('ticker-status')).toHaveCount(0);
   await page.getByTestId('btn-goal-own').click();
   await settle(page);
   expect(relay.all().length).toBe(before);
