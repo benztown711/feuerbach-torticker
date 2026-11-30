@@ -1,8 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { BoardEntry } from '../../../domain/live-board';
+import { dayKey, stateOf, type BoardEntry } from '../../../domain/live-board';
 import { allowedTeams, tickerWho } from '../../../domain/live-parent';
 import type { SoonRow } from '../../../domain/spieltag';
+import { tafelOf } from '../../../domain/tafel';
 import type { PlanEntry, ViewerLink } from '../../../domain/types';
 import {
   canTick,
@@ -100,12 +101,37 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
     return me && t?.name === me && !t.trainer ? 'lost' : null;
   };
 
+  /** Rückfrage vor dem Übernehmen (025 FR-F35 Zeile 2) mit Stand und Minute wie auf der Spielseite. */
+  const askTakeover = (e: BoardEntry, info?: { state: string; staleMinutes: number | null }): void => {
+    let game = info;
+    if (!game) {
+      const t = tafelOf(e.snap, { at: e.at, serverNow, own: false });
+      const silent = serverNow - e.at;
+      game = {
+        state: `${t.score ?? '0:0'}, ${stateOf(e, serverNow, dayKey(serverNow)).phase}`,
+        staleMinutes: silent >= 5 * 60_000 ? Math.floor(silent / 60_000) : null,
+      };
+    }
+    setError('');
+    setSheet({
+      kind: 'takeover',
+      entry: e,
+      who: tickerWho(tickerOfSnap(e)),
+      state: game.state,
+      staleMinutes: game.staleMinutes,
+      name: me,
+      ask: !me,
+    });
+  };
+
   /** US1-S11, FR-W23: "Weiter tickern" als Fuß der Tafel des eigenen laufenden Spiels. */
   const resume = (e: BoardEntry): (() => void) | null => {
     if (!parent || !canTick(board, e.snap.team)) return null;
     const mine = ownGame(e);
     if (mine === 'own') return () => go(e.snap.gameId);
-    return mine === 'lost' ? () => takeOverNow(e) : null;
+    // Spec 027 US4-S8 (Entscheidung zu #122): Nur am Vornamen erkannt, kann es auch das Spiel eines anderen Handys
+    // mit gleichem Vornamen sein. Darum die Rückfrage aus 025 FR-F35 Zeile 2, kein stilles Übernehmen.
+    return mine === 'lost' ? () => askTakeover(e) : null;
   };
 
   /**
@@ -134,19 +160,7 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
   ): SpielmenueItem[] => {
     // Spec 027 US6-S4: ohne Netz kein Menü (Übernehmen braucht den Dienst).
     if (!parent || !game.running || state.relay !== 'live' || !canTick(board, e.snap.team) || ownGame(e)) return [];
-    const ask = (): void => {
-      setError('');
-      setSheet({
-        kind: 'takeover',
-        entry: e,
-        who: tickerWho(tickerOfSnap(e)),
-        state: game.state,
-        staleMinutes: game.staleMinutes,
-        name: me,
-        ask: !me,
-      });
-    };
-    return [{ label: 'Spiel übernehmen', testId: 'spielmenue-uebernehmen', onSelect: ask }];
+    return [{ label: 'Spiel übernehmen', testId: 'spielmenue-uebernehmen', onSelect: () => askTakeover(e, game) }];
   };
 
   const teams = allowedTeams(board.config).filter((t) => canTick(board, t));

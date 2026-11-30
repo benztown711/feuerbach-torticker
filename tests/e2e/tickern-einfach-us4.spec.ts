@@ -7,6 +7,7 @@ import { finish, gameIdOf, ownGoal, parentPhone, parentsTrainer, paulKicksOff } 
 import {
   bg,
   expectTouchTarget,
+  localGames,
   noMidWordBreak,
   now,
   rememberName,
@@ -112,6 +113,7 @@ test('027 US4-S1 US4-S2 US4-S3 US4-S4 SC-027-08 FR-T36 zurück zum Spieltag und 
   await expect(p.getByTestId('score')).toHaveText(score);
   await expect(p.getByTestId('btn-goal-own')).toBeVisible();
   await expect(p.getByTestId('ticker-start')).toHaveCount(0);
+  await expect(p.getByTestId('ticker-takeover')).toHaveCount(0);
 
   // S1: ein Tipp auf den Pfeil führt zum Spieltag, die Zurück-Taste aus dem Spiel ebenso
   await back(p).click();
@@ -123,7 +125,7 @@ test('027 US4-S1 US4-S2 US4-S3 US4-S4 SC-027-08 FR-T36 zurück zum Spieltag und 
   await expect(ownTafel(p, id).getByTestId('tafel-stand')).toHaveText('1:0');
 });
 
-test('027 US4-S5 US4-S10 US4-S9 SC-027-06 vor dem Anpfiff nach 026 FR-W17; zwei Spiele kompakt, neuestes zuerst; 200 %', async ({
+test('027 US4-S5 US4-S10 US4-S9 SC-027-06 FR-T35 vor dem Anpfiff nach 026 FR-W17; zwei Spiele kompakt, laufendes zuerst; 200 %', async ({
   page,
   recorded,
   relay,
@@ -148,14 +150,19 @@ test('027 US4-S5 US4-S10 US4-S9 SC-027-06 vor dem Anpfiff nach 026 FR-W17; zwei 
   await expect(zeile(p, 'E1')).toHaveCount(0);
   await expect(p.getByTestId('tick-p1')).toHaveCount(0);
 
-  // S10: zweites Spiel (andere Mannschaft): beide unter "Dein Spiel", neuestes zuerst, kompakt, je "Weiter tickern"
+  // S10, FR-T35: E1 angepfiffen, dann ein zweites Spiel (E2, noch nicht angepfiffen): beide unter "Dein Spiel",
+  // das laufende zuerst, obwohl das andere neuer ist; kompakt, je "Weiter tickern"
+  await resume(p, 'p1').click();
+  await p.getByTestId('btn-kickoff').click();
+  await p.clock.runFor(MIN);
+  await back(p).click();
   await startAsParent(p, 'p2', null);
   await back(p).click();
   await expect(own(p).getByTestId('tafel')).toHaveCount(2);
   const ids = await own(p)
     .getByTestId('tafel')
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-game')));
-  expect(ids).toEqual(['p2', 'p1']);
+  expect(ids).toEqual(['p1', 'p2']);
   for (const id of ['p1', 'p2']) {
     await expect(ownTafel(p, id)).toHaveAttribute('data-compact', '1');
     await expect(resume(p, id)).toHaveText('Weiter tickern');
@@ -231,13 +238,14 @@ test('027 US4-S7 FR-T34 nach dem Schlusspfiff: kein "Dein Spiel", das Spiel steh
   await expect(p.getByTestId('abschnitt-vorbei').locator('[data-testid="zeile"][data-team="E2"]')).toBeVisible();
 });
 
-test('027 US4-S8 FR-T34 lokales Spiel verloren, gemerkter Name im Dienst: "Dein Spiel", Weiter tickern ohne Rückfrage', async ({
+test('027 US4-S8 FR-T34 nur am Vornamen erkannt (gleicher Vorname, anderes Handy): "Dein Spiel", "Weiter tickern" fragt nach (025 FR-F35 Zeile 2), "Abbrechen" übernimmt nicht', async ({
   page,
   recorded,
   relay,
   newDevice,
 }) => {
   const links = await tickerTrainer(page, recorded, relay);
+  // Ein anderes Handy tickert E2 als "Paul"; dieses Handy hat sich ebenfalls "Paul" gemerkt.
   await sendAs(relay, links.trainer, e2Running(now(relay)));
   const p = await openViewer(newDevice, relay, links);
   await rememberName(p, 'Paul');
@@ -247,9 +255,25 @@ test('027 US4-S8 FR-T34 lokales Spiel verloren, gemerkter Name im Dienst: "Dein 
   await expect(t.getByTestId('tafel-marke')).toHaveText('Du tickerst');
   await expect(t.getByTestId('tafel-stand')).toHaveText('2:1');
   await expect(p.getByTestId('abschnitt-jetzt')).toHaveCount(0);
+
+  // Rückfrage statt stillem Übernehmen; "Abbrechen" lässt alles, wie es ist
+  const sent = (await statesOf(relay, links.viewer)).length;
   await resume(p, 'spiel-e2').click();
+  const ask = p.getByTestId('ticker-takeover');
+  await expect(ask).toBeVisible();
+  await expect(ask.getByRole('heading')).toContainText('Paul tickert bereits (2:1,');
+  await expect(ask).toContainText('Übernehmen?');
+  await p.getByTestId('ticker-takeover-no').click();
+  await expect(ask).toHaveCount(0);
+  await expect(p).toHaveURL(/#\/live\/[A-Za-z0-9_-]+$/);
+  await settle(p);
+  expect((await statesOf(relay, links.viewer)).length).toBe(sent);
+  expect(await localGames(p)).toBe(0);
+
+  // "Übernehmen" setzt am zuletzt gesendeten Stand fort (Spec 024 FR-E14)
+  await resume(p, 'spiel-e2').click();
+  await p.getByTestId('ticker-takeover-yes').click();
   await expect(p).toHaveURL(/\/spiel\/spiel-e2$/);
-  await expect(p.getByTestId('ticker-takeover')).toHaveCount(0);
   await expect(p.getByTestId('score')).toHaveText(/2\D+1/);
 });
 

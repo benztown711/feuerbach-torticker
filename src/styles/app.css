@@ -3799,11 +3799,13 @@ button.plan__row {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: var(--space-1);
   min-width: 64px;
   min-height: 64px;
-  padding: 0 var(--space-2);
+
+  /* Bedienfläche bis zum Rand, das Symbol auf der Inhaltskante (Design-Check #122). */
+  padding: 0 var(--space-2) 0 var(--space-4);
   border: 0;
   background: none;
   color: var(--color-ink);
@@ -3832,8 +3834,9 @@ button.plan__row {
   width: 64px;
   height: 64px;
 
-  /* Ein Rahmen über die volle Kopfhöhe stieße an die Linie darunter. */
+  /* Rahmen und Fläche über die volle Kopfhöhe verdeckten die Linie darunter. */
   border-color: transparent;
+  background: none;
 }
 
 /* ---------- Spec 027 US3: Torschütze und Vorlage auf Eltern-Handys (R-T1, R-T3, R-T4) ---------- */
@@ -4119,7 +4122,7 @@ button.plan__row {
 
 /* ---------- Spec 025 PR 2: Statuszeile und Bänder ---------- */
 
-/* FR-F19: unter der Kopfzeile, Symbol und zwei Zeilen; bei Standardschrift höchstens 56 px, wächst mit der Schrift. */
+/* FR-F19: unter der Kopfzeile, Symbol und zwei Zeilen; bei Standardschrift höchstens 64 px, wächst mit der Schrift. */
 .ticker-status {
   display: flex;
   flex: none;

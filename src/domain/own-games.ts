@@ -41,7 +41,8 @@ export function ownTafel(
 }
 
 /**
- * FR-T30, FR-T34, FR-T35: nicht beendete Spiele dieses Handys, neuestes zuerst. `sends` nennt die Mannschaft
+ * FR-T30, FR-T34, FR-T35: nicht beendete Spiele dieses Handys, laufende vor noch nicht angepfiffenen, je neuestes
+ * zuerst. `sends` nennt die Mannschaft
  * (Kürzel), für die dieses Handy das Spiel sendet, sonst `null` (Eltern: Mannschaft des Eltern-Pakets; Trainer:
  * gekoppelte Mannschaft; nie bei "Nicht live senden"). Abgegebene Spiele zählen nicht. Dazu Spiele im Dienst, die den
  * gemerkten Namen tragen, hier aber fehlen ("lokal verloren", FR-T34).
@@ -78,5 +79,7 @@ export function ownGames(
       out.push({ kind: 'lost', id: s.gameId, team: s.team, createdAt: s.createdAt, entry, tafel });
     }
   }
-  return out.sort((a, b) => b.createdAt - a.createdAt);
+  // FR-T35 (Design-Check #122): laufende vor noch nicht angepfiffenen, in jeder Gruppe neuestes zuerst.
+  const waiting = (o: OwnGame): number => (o.tafel.mark.kind === 'begins' ? 1 : 0);
+  return out.sort((a, b) => waiting(a) - waiting(b) || b.createdAt - a.createdAt);
 }

@@ -196,7 +196,7 @@ test('025 US5-S2 US5-S3 US5-S5 Link aus der Nachricht erkannt, Vorname abgefragt
   await expect(btn(p, 'local')).toHaveText('Nur auf diesem Handy lassen');
 });
 
-test('025 US5-S6 US5-S7 SC-025-05 "Live schalten": Stand, Uhr und Tore bleiben, ein Spiel, Z sieht "Paul tickert" mit 1:0', async ({
+test('025 US5-S6 US5-S7 SC-025-05 027 US4-S1 "Live schalten": Stand, Uhr und Tore bleiben, ein Spiel, Z sieht "Paul tickert" mit 1:0', async ({
   page,
   recorded,
   relay,
@@ -218,7 +218,9 @@ test('025 US5-S6 US5-S7 SC-025-05 "Live schalten": Stand, Uhr und Tore bleiben, 
   await expect(band(p)).toHaveCount(0);
   await expect(p.getByTestId('local-tag')).toHaveCount(0);
   await expect(statusLine(p)).toBeVisible();
-  await expect(p.getByTestId('parent-back')).toHaveText('Zum Spieltag');
+  // 027 US4-S1: Zurück-Pfeil "‹ Spieltag" statt "Zum Spieltag" in der Kopfzeile
+  await expect(p.getByTestId('parent-back')).toHaveText('‹Spieltag');
+  await expect(p.getByTestId('parent-back')).toHaveAccessibleName('Zurück zum Spieltag');
   // Stand, Uhr (höchstens 1 s Sprung), Tore unverändert
   await expect(p.getByTestId('score')).toContainText('1');
   const clockAfter = await p.getByTestId('clock').textContent();

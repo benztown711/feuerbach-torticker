@@ -404,6 +404,20 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
+test('025 US2-S17 FR-F19 Statuszeile (zweizeilige Fassung) höchstens 64 pt bei 390 × 844', async ({
+  page,
+  recorded,
+  relay,
+  newDevice,
+}) => {
+  const links = await parentsTrainer(page, recorded, relay, { plan: true });
+  const p = await parentPhone(newDevice, relay, links);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await paulTicks(p);
+  await expect(line1(p)).toHaveText('Im Spieltag sichtbar: 1:0');
+  expect((await box(statusLine(p))).height).toBeLessThanOrEqual(64);
+});
+
 test('025 US2-S13 F15 ein altes beendetes Spiel öffnet keine Verbindung: nach dem Schlusspfiff nur lauschen, solange etwas zu bestätigen ist', async ({
   page,
   recorded,
