@@ -26,3 +26,25 @@ export function addGoalStep(game: Game, now: number): EditStep | null {
   const d = defaultOption(game, now);
   return d ? { kind: 'add', side: 'own', label: d.label } : null;
 }
+
+/** Spec 019 FR-A04: so lange lässt sich ein Tor (bzw. ein Eintrag) zurücknehmen. */
+export const UNDO_MS = 10_000;
+
+export interface UndoWindow {
+  goalId: string;
+  until: number;
+}
+
+/**
+ * Spec 027 FR-T18, R-T6: Schließt das Feld nach einem Tor auf einem Eltern-Handy, beginnt das Rückgängig-Fenster für
+ * dieses Tor neu (das Meldeband zeigt "Rückgängig" dann 10 s). Nicht, wenn das Tor entfernt oder durch ein neues
+ * ersetzt ist; Trainer-Handys bleiben beim Fenster ab dem Tor.
+ */
+export function undoAfterClose(
+  undo: UndoWindow | null,
+  closed: string,
+  o: { parent: boolean; exists: boolean; now: number },
+): UndoWindow | null {
+  if (!o.parent || !o.exists || undo?.goalId !== closed) return undo;
+  return { goalId: closed, until: o.now + UNDO_MS };
+}

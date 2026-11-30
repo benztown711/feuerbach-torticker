@@ -72,7 +72,7 @@ export async function paulTicks(p: Page): Promise<void> {
   await p.getByTestId('btn-kickoff').click();
   await p.clock.runFor(MIN);
   await p.getByTestId('btn-goal-own').click();
-  await p.getByTestId('scorer-picker').getByRole('button', { name: /Ohne/ }).click();
+  await p.getByTestId('scorer-skip').click();
   await settle(p);
 }
 
@@ -119,7 +119,7 @@ export const cardScore = (z: Page, team = 'E2') =>
 export async function ownGoal(p: Page): Promise<void> {
   await p.getByTestId('btn-goal-own').click();
   const picker = p.getByTestId('scorer-picker');
-  if (await picker.isVisible().catch(() => false)) await picker.getByRole('button', { name: /Ohne/ }).click();
+  if (await picker.isVisible().catch(() => false)) await picker.getByTestId('scorer-skip').click();
 }
 
 /** Paul tickert das Planspiel E2: Name, "Los geht's", Anpfiff (ohne Tor). */

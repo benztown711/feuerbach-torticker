@@ -102,6 +102,8 @@ test('024 US1-S1 US1-S2 US1-S3 US1-S4 US1-S5 US1-S6 026 US1-S11 US3-S1 US3-S8 02
     .getByTestId('scorer-picker')
     .getByRole('button', { name: /^\d*\s*Max$/ })
     .click();
+  // Spec 027 FR-T22: Eltern werden immer nach der Vorlage gefragt
+  await p.getByTestId('assist-skip').click();
   await p.getByTestId('btn-menu').click();
   await expect(p.getByTestId('menu-live-toggle')).toHaveCount(0);
   await p.getByTestId('game-menu').getByRole('button', { name: 'Schließen' }).click();
@@ -172,7 +174,7 @@ test('024 US2-S1 US2-S2 US2-S3 US2-S4 US2-S5 026 US2-S12 Anna übernimmt von Pau
   await p.getByTestId('btn-kickoff').click();
   await p.clock.runFor(MIN);
   await p.getByTestId('btn-goal-own').click();
-  await p.getByTestId('scorer-picker').getByRole('button', { name: /Ohne/ }).click();
+  await p.getByTestId('scorer-skip').click();
   await settle(p);
   await settle(a);
 
@@ -196,7 +198,7 @@ test('024 US2-S1 US2-S2 US2-S3 US2-S4 US2-S5 026 US2-S12 Anna übernimmt von Pau
   await expect(a).toHaveURL(/#\/live\/[A-Za-z0-9_-]+\/spiel\/[\w-]+$/);
   await expect(a.getByTestId('score')).toContainText('1');
   await a.getByTestId('btn-goal-own').click();
-  await a.getByTestId('scorer-picker').getByRole('button', { name: /Ohne/ }).click();
+  await a.getByTestId('scorer-skip').click();
   await settle(a);
   await expect
     .poll(async () => {
@@ -308,7 +310,7 @@ async function paulTicks(p: Page): Promise<void> {
   await p.getByTestId('btn-kickoff').click();
   await p.clock.runFor(MIN);
   await p.getByTestId('btn-goal-own').click();
-  await p.getByTestId('scorer-picker').getByRole('button', { name: /Ohne/ }).click();
+  await p.getByTestId('scorer-skip').click();
   await settle(p);
 }
 

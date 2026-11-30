@@ -147,6 +147,8 @@ test('025 US2-S4 US2-S9 Meldeband "Tor <Wer>, <Stand>. Im Spieltag sichtbar." mi
     .getByTestId('scorer-picker')
     .getByRole('button', { name: /^\d*\s*Max$/ })
     .click();
+  // Spec 027 FR-T22: Eltern werden immer nach der Vorlage gefragt
+  await p.getByTestId('assist-skip').click();
   await expect(p.getByTestId('undo-bar')).toContainText('Tor Max, 2:0. Wird gesendet.');
   relay.fail = false;
   await p.clock.runFor(6_000);

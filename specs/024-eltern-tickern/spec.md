@@ -45,7 +45,7 @@ Gesichtet am 26.11.2026 in Specs und Code:
 ### Festlegungen bei der Umsetzung (26.11.2026)
 
 - **Startbildschirm (US5-S1)**: Die Frage "In deine Spiele übernehmen?" steht im Bereich der Live-Angebote direkt unter "Neues Spiel" (dort, wo auch "E2 übernehmen" steht, Spec 018), damit der Code nachgeladen bleibt (Bundle-Budget). Sie ist damit auf dem iPhone SE ohne Scrollen sichtbar.
-- **Eltern-Fassung des Spielbildschirms**: ohne Vorlagen und Wechsel (beides bräuchte Kader-Kennungen auf dem Eltern-Handy); Karten, Lesezeichen und Torschützen wie bei Trainern. "Spieldetails" entfällt (führt in die Trainer-App), "Teilen" teilt den Stand als Text.
+- **Eltern-Fassung des Spielbildschirms**: ohne Vorlagen und Wechsel (beides bräuchte Kader-Kennungen auf dem Eltern-Handy; Nachtrag Spec 027 FR-T22: die Vorlage fragt sie jetzt immer ab, als Text); Karten, Lesezeichen und Torschützen wie bei Trainern. "Spieldetails" entfällt (führt in die Trainer-App), "Teilen" teilt den Stand als Text.
 - **Hinweis beim Abgeben (FR-E12)** gilt auch zwischen Trainer-Handys: "Trainer tickert jetzt E2. Hier wird nur noch lokal erfasst." statt bisher "E2 überträgt jetzt ein anderes Handy." (Spec 006 US6-S3), sobald der neue Stand einen Ticker nennt.
 - **Übernommenes Eltern-Spiel (US5)** geht vom Trainer-Handy nicht erneut an den Dienst; die Karte bleibt beim Stand der Eltern ("Getickert von Paul").
 - **Nach dem Ausschalten (US4-S2)** bekommt das tickernde Eltern-Handy keinen Kader mehr; Tore gehen ohne Torschützen-Auswahl.

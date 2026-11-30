@@ -2,7 +2,7 @@ import { isPaletteColor } from './jersey-colors';
 import { isObj, isText, isTime, MAX_KEY, MAX_TITLE, type Obj } from './live-validate';
 import { shortTeamName } from './team-name';
 import { assistLabel } from './goals';
-import type { ClockEventType, EventPerson, Game, Player, Schema, Scorer, Side, Venue } from './types';
+import type { ClockEventType, EventPerson, Game, Goal, Player, Schema, Scorer, Side, Venue } from './types';
 
 /** Spec 006 FR-L06, FR-L10: Live-Stand eines Spiels (contracts/live-message.md). */
 
@@ -98,9 +98,14 @@ function scorerName(scorer: Scorer, players: Player[]): string | null {
   return scorer.kind === 'text' ? nameOrNull(scorer.text) : playerName(players, scorer.playerId);
 }
 
-/** Spec 009 FR-V08: nur mit bekanntem Spieler, sonst kein Feld (ältere Dashboards ignorieren es ohnehin). */
-function assistOf(assist: string | null | undefined, players: Player[]): { assist?: string } {
-  const name = assist == null ? null : playerName(players, assist);
+/**
+ * Spec 009 FR-V08: nur mit bekanntem Spieler, sonst kein Feld (ältere Dashboards ignorieren es ohnehin). Spec 027
+ * R-T2: eine Vorlage als Text geht als Name in dasselbe Feld.
+ */
+function assistOf(goal: Goal, players: Player[]): { assist?: string } {
+  const label = assistLabel(goal, players);
+  if (!label) return {};
+  const name = goal.assistText != null ? nameOrNull(label) : playerName(players, goal.assist!);
   return name === null ? {} : { assist: name };
 }
 
@@ -171,7 +176,7 @@ export function buildSnapshot(
         who: scorerName(g.scorer, players),
         penalty: g.penalty === true,
         ownGoal: g.scorer?.kind === 'ownGoal',
-        ...assistOf(assistLabel(g, players) ? g.assist : null, players),
+        ...assistOf(g, players),
         ...(g.beforeTicker ? { pre: true as const } : {}),
       })),
     shootout: game.shootout

@@ -169,7 +169,8 @@ export const isKaderId = (id: string): boolean => id.startsWith('kader:');
 
 /**
  * R-E5: Auf dem Eltern-Handy werden Kinder aus der Kader-Kopie als Freitext gespeichert, damit nichts in den Kader
- * des Handys gelangt. Vorlagen mit Kopie-Kennung entfallen.
+ * des Handys gelangt. Spec 027 R-T2: eine Vorlage mit Kopie-Kennung wird `assistText` (null ohne Kopie-Eintrag oder
+ * gleich dem Torschützen).
  */
 export function kaderAsText(game: Game, players: Player[]): Game {
   const name = (id: string): string | null => players.find((p) => p.id === id)?.name ?? null;
@@ -180,10 +181,13 @@ export function kaderAsText(game: Game, players: Player[]): Game {
   };
   const goals = game.goals.map((g) => {
     const scorer = g.scorer?.kind === 'player' ? (person(g.scorer) as Scorer) : g.scorer;
-    const assist = g.assist && isKaderId(g.assist) ? null : g.assist;
-    return scorer === g.scorer && assist === g.assist
-      ? g
-      : { ...g, scorer, ...(g.assist !== undefined ? { assist } : {}) };
+    // Eine Vorlage als Text gleich dem (neuen) Torschützen passt nicht mehr (Spec 009 FR-V05).
+    const stale = g.assistText != null && scorer?.kind === 'text' && scorer.text === g.assistText;
+    if (!(g.assist && isKaderId(g.assist)))
+      return scorer === g.scorer && !stale ? g : { ...g, scorer, ...(stale ? { assistText: null } : {}) };
+    const text = name(g.assist);
+    const assistText = text !== null && !(scorer?.kind === 'text' && scorer.text === text) ? text : null;
+    return { ...g, scorer, assist: null, assistText };
   });
   const events = game.events?.map((e) => (e.kind === 'card' ? { ...e, who: person(e.who) } : e));
   const shootout = game.shootout && {

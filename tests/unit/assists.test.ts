@@ -193,3 +193,62 @@ describe('009 FR-V01 Schalter "Vorlagen"', () => {
     expect(anyEventFeature({ ...s, features: { ...s.features, assists: true } })).toBe(false);
   });
 });
+
+describe('027 R-T2 Vorlage als Text (Eltern-Handy)', () => {
+  /** Eigenes Tor mit Torschütze als Text (wie nach `kaderAsText`). */
+  const textMax = (extra: Partial<Game['goals'][number]> = {}): Game => {
+    const g = game();
+    return {
+      ...g,
+      goals: g.goals.map((x, i) => (i === 0 ? { ...x, scorer: { kind: 'text', text: 'Max' }, ...extra } : x)),
+    };
+  };
+
+  it('canHaveAssist mit Freitext-Torschützen eigener Tore nur auf Eltern-Handys, nicht bei Gegentor und Elfmeter', () => {
+    expect(canHaveAssist(own(textMax()), true)).toBe(true);
+    expect(canHaveAssist(own(textMax()))).toBe(false);
+    expect(canHaveAssist(own(textMax({ penalty: true })), true)).toBe(false);
+    const g = setScorer(game(), opp(game()).id, { kind: 'text', text: 'Nr. 9' });
+    expect(canHaveAssist(opp(g), true)).toBe(false);
+  });
+
+  it('Trainer-Handy: Vorlage mit Kennung an Freitext-Torschützen bleibt verborgen und lässt sich nicht setzen', () => {
+    const g = textMax({ assist: 'ben' });
+    expect(assistLabel(own(g), players)).toBe('');
+    const g0 = textMax();
+    expect(setAssist(g0, own(g0).id, 'ben')).toBe(g0);
+  });
+
+  it('setAssist mit Kennung bei Freitext-Torschützen; ersetzt und entfernt auch eine Vorlage als Text', () => {
+    const g = textMax({ assistText: 'Ben' });
+    const set = setAssist(g, own(g).id, 'kader:e1:1');
+    expect(own(set)).toMatchObject({ assist: 'kader:e1:1', assistText: null });
+    const cleared = setAssist(g, own(g).id, null);
+    expect(own(cleared)).toMatchObject({ assist: null, assistText: null });
+    // ohne Feld bleibt es ohne Feld
+    expect(own(setAssist(textMax(), own(textMax()).id, null))).not.toHaveProperty('assistText');
+  });
+
+  it('assistLabel liefert assistText; ungültig (gleich Torschütze, Gegentor, Elfmeter) ist leer', () => {
+    expect(assistLabel(own(textMax({ assistText: 'Ben' })), players)).toBe('Ben');
+    expect(assistSuffix(own(textMax({ assistText: 'Ben' })), players)).toBe(' (Vorlage: Ben)');
+    expect(assistLabel(own(textMax({ assistText: 'Max' })), players)).toBe('');
+    expect(assistLabel(own(textMax({ assistText: 'Ben', penalty: true })), players)).toBe('');
+    expect(assistLabel({ ...opp(game()), assistText: 'Ben' }, players)).toBe('');
+    expect(assistLabel(own(textMax({ assistText: null })), players)).toBe('');
+  });
+
+  it('withValidAssist: Elfmeter bzw. Torschütze gleich Vorlage entfernt die Vorlage als Text', () => {
+    const g = textMax({ assistText: 'Ben' });
+    expect(own(setPenalty(g, own(g).id, true)).assistText).toBeNull();
+    const same = setScorer(g, own(g).id, null);
+    expect(own(same).assistText).toBeNull();
+    // eine gültige Vorlage als Text bleibt beim Ändern anderer Felder
+    expect(own(setPenalty(g, own(g).id, false)).assistText).toBe('Ben');
+  });
+
+  it('goalWho zeigt "Max (Vorlage: Ben)"', () => {
+    const g = textMax({ assistText: 'Ben' });
+    expect(goalWho(g, own(g), players)).toBe('Max (Vorlage: Ben)');
+  });
+});

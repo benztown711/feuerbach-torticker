@@ -220,3 +220,44 @@ export { settle };
 
 /** Uhr des Dienstes (wie die der Geräte, Sa 07.11.2026). */
 export const now = (relay: { offsetMs: number }): number => Date.now() + relay.offsetMs;
+
+/**
+ * Szene für Bilder und axe (027 US3): wie `freeGameScene`, Paul tickert (12 Kinder), angepfiffen, Minute 4, Tor für
+ * Feuerbach: das angedockte Feld "Wer hat getroffen?" ist offen. iPhone SE (375 × 667).
+ */
+export async function fieldScene(
+  page: Page,
+  recorded: () => Promise<Recorded>,
+  relay: FakeRelay,
+  newDevice: () => Promise<Page>,
+  scheme: 'light' | 'dark' = 'light',
+): Promise<Page> {
+  const { v } = await freeGameScene(page, recorded, relay, newDevice, scheme);
+  await v.getByTestId('free-game-tick').click();
+  await v.getByTestId('ticker-go').click();
+  await v.getByTestId('btn-kickoff').click();
+  await v.clock.runFor(3 * 60_000 + 10_000);
+  await v.setViewportSize({ width: 375, height: 667 });
+  await v.getByTestId('btn-goal-own').click();
+  await expect(v.getByTestId('scorer-picker')).toBeVisible();
+  return v;
+}
+
+/**
+ * SC-027-01, SC-027-02: zählt Tipps auf Bedienelemente (Knöpfe, Links) ab jetzt; Texteingaben zählen nicht.
+ * Liefert eine Funktion, die die bisherige Zahl liest.
+ */
+export async function countTaps(p: Page): Promise<() => Promise<number>> {
+  await p.evaluate(() => {
+    const w = window as unknown as { __taps: number };
+    w.__taps = 0;
+    document.addEventListener(
+      'click',
+      (e) => {
+        if ((e.target as Element | null)?.closest('button, a, [role="button"], [role="switch"]')) w.__taps += 1;
+      },
+      true,
+    );
+  });
+  return () => p.evaluate(() => (window as unknown as { __taps: number }).__taps);
+}

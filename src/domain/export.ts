@@ -106,6 +106,7 @@ const isGoal = (v: unknown): boolean =>
   (v.penalty === undefined || typeof v.penalty === 'boolean') &&
   optBool(v.beforeTicker) &&
   (v.assist === undefined || nullOr(v.assist, (x) => isStr(x, 1, 200))) &&
+  (v.assistText === undefined || nullOr(v.assistText, (x) => isStr(x, 1, 30))) &&
   isScorer(v.scorer);
 
 /** Spec 003: Lesezeichen, Karten und Wechsel (optional in älteren Sicherungen). */

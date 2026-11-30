@@ -76,6 +76,20 @@ Budget zu Beginn: 59,8 KB (61 2xx Byte) von 60 KB; nach PR 1: 59,9 KB (61 296 By
 
 Budget PR 2: vorher 55,8 KB, nachher 56,0 KB; nach dem Merge von `main` (#118, #119) 56,2 KB.
 
+### Abgleich PR 3 (T201, 30.11.2026, Zweig auf 027 PR 2 `claude/redesign-027-us4-dein-spiel`)
+
+| Annahme | Befund |
+|---|---|
+| A5 | stimmt: Statuszeile `ticker-status` unter dem 64-pt-Kopf, auf dem SE einzeilig (33 pt); Navigationsleiste nicht reserviert |
+| A6 | stimmt: Fenster ab dem Tor (`UNDO_MS`, jetzt in `goal-steps.ts`); Eltern-Ausnahme `undoAfterClose` umgesetzt |
+| `game.tsx` | Zeilen verschoben: `adjust` (Vorlage für Eltern an), `flat` neben `docked`, Effekt nach `pickerExpired`, `goal-zone--flat`, Prop `parent` an `GoalEditor` |
+| Testdaten | "Nr. 1" usw. aus dem Independent Test liest "Liste einfügen" als Rückennummer; die Tests nehmen fiktive Vornamen mit Kürzel ("Max K.") |
+| Hilfe | eigener Eltern-Eintrag `torschuetze-eltern` ("Wie trage ich als Elternteil den Torschützen ein?", Quelle `027 US3`) statt Ergänzung von `torschuetze`/`vorlage`: beide wären über 600 Zeichen gekommen, und die Eltern-Hilfe zeigt nur Einträge mit `parents` |
+
+Budget PR 3: vorher 56,2 KB (Luft 3,8 KB, kein Rückfall T202), nachher 56,5 KB.
+
+**G1 (30.11.2026)**: 12 Namen bestätigt im Profil `iphone-se` (WebKit, CI `61c7a6b`), ohne Sparmaßnahmen; FR-T25, US3-S2 und SC-027-04 bleiben bei 12. Messwerte in `research.md` R-T1.
+
 ## Constitution Check
 
 | Prinzip | Prüfung | Status |

@@ -2,6 +2,7 @@ import { addGoalAt, minuteOptions, setGoalMinute } from '../../domain/correction
 import { formatTime } from '../../domain/format';
 import {
   canHaveAssist,
+  goalRows,
   goalWho,
   removeGoal,
   restoreGoal,
@@ -17,6 +18,7 @@ import { shortTeamName } from '../../domain/team-name';
 import type { Game, Player, Scorer, Settings, Side } from '../../domain/types';
 import { Confirm } from './confirm';
 import { ASSIST_MS, PICKER_MS, type EditStep } from './goal-steps';
+import { ParentPicker } from './parent-picker';
 import { ScorerPicker } from './scorer-picker';
 import { Sheet } from './sheet';
 import { TeamMark } from './team-mark';
@@ -63,6 +65,8 @@ interface Props {
    * Elfmeterschießen ohne Tor-Knöpfe) erscheint sie als Blatt mit Abdunkler, Countdown bleibt.
    */
   docked?: boolean;
+  /** Spec 027 US3: Eltern-Handy, Torschütze und Vorlage im Eltern-Raster (`ParentPicker`). */
+  parent?: boolean;
 }
 
 export function GoalEditor({
@@ -77,6 +81,7 @@ export function GoalEditor({
   undoGoalId,
   onUndo,
   docked = false,
+  parent = false,
 }: Props) {
   if (!step) return null;
   const goalOf = (id: string) => game.goals.find((g) => g.id === id);
@@ -197,7 +202,7 @@ export function GoalEditor({
             Minute ändern
           </button>
         )}
-        {settings?.features.assists && goal.deletedAt === null && canHaveAssist(goal) && (
+        {settings?.features.assists && goal.deletedAt === null && canHaveAssist(goal, parent) && (
           <button
             type="button"
             class="btn btn--secondary"
@@ -232,7 +237,10 @@ export function GoalEditor({
     if (until !== undefined && now >= until) return null;
     // Spec 013 FR-K05: Reihenfolge aus den Einstellungen; Spec 009 FR-V02: bei der Vorlage ohne den Torschützen.
     const sort = settings?.rosterSort ?? 'name';
-    const notScorer = (p: { id: string }): boolean => step.kind !== 'assist' || scorerPlayerId(goal) !== p.id;
+    // Spec 027 R-T2: Auf Eltern-Handys steht der Torschütze als Text (Name aus der Kader-Kopie).
+    const notScorer = (p: Player): boolean =>
+      step.kind !== 'assist' ||
+      (scorerPlayerId(goal) !== p.id && !(goal.scorer?.kind === 'text' && goal.scorer.text === p.name));
     const pick = (scorer: Scorer): void => {
       if (step.kind === 'assist') {
         update(setAssist(cur(), goal.id, scorer?.kind === 'player' ? scorer.playerId : null));
@@ -243,10 +251,41 @@ export function GoalEditor({
       update(next);
       // Spec 009 FR-V02, FR-V03: in der Schnellauswahl mit Schalter "Vorlagen" folgt "Vorlage von?".
       const g = next.goals.find((x) => x.id === goal.id);
-      if (until !== undefined && settings?.features.assists && g && canHaveAssist(g))
+      if (until !== undefined && settings?.features.assists && g && canHaveAssist(g, parent))
         onStep({ kind: 'assist', goalId: goal.id, until: Date.now() + ASSIST_MS });
       else close();
     };
+    const countdown =
+      until !== undefined
+        ? // `now` läuft im 250-ms-Takt bis zu einem Takt nach: nie mehr als 8 bzw. 5 s anzeigen.
+          Math.min(
+            (step.kind === 'scorer' ? PICKER_MS : ASSIST_MS) / 1000,
+            Math.max(1, Math.ceil((until - now) / 1000)),
+          )
+        : undefined;
+    const undoProp = until !== undefined && onUndo && undoGoalId === goal.id ? { onUndo: () => onUndo(goal.id) } : {};
+    if (parent) {
+      const at = goalRows(game).find((r) => r.goal.id === goal.id)?.score ?? '';
+      return (
+        <ParentPicker
+          key={`${step.kind}-${goal.id}`}
+          kind={step.kind}
+          head={`Tor für ${shortTeamName(game.ownTeam)}${at ? ` · ${at}` : ''}`}
+          minute={goal.beforeTicker ? '' : formatMinute(goal.minute, goal.stoppage)}
+          question={
+            step.kind === 'assist'
+              ? `Torschütze: ${scorerLabel(goal, players)} · Wer hat vorgelegt?`
+              : 'Wer hat getroffen?'
+          }
+          players={squadPlayers(players, game.squad, sort)}
+          blocked={(p) => !notScorer(p)}
+          onPick={pick}
+          onClose={close}
+          docked={docked && until !== undefined}
+          {...(countdown !== undefined ? { countdown, ...undoProp } : {})}
+        />
+      );
+    }
     return (
       <ScorerPicker
         // Neuer Schritt oder neues Tor (Spec 021 FR-W11), neuer Zustand ("Andere …" wieder zu).
@@ -260,16 +299,7 @@ export function GoalEditor({
         onPick={pick}
         onClose={close}
         docked={docked && until !== undefined}
-        {...(until !== undefined
-          ? {
-              // `now` läuft im 250-ms-Takt bis zu einem Takt nach: nie mehr als 8 bzw. 5 s anzeigen.
-              countdown: Math.min(
-                (step.kind === 'scorer' ? PICKER_MS : ASSIST_MS) / 1000,
-                Math.max(1, Math.ceil((until - now) / 1000)),
-              ),
-              ...(onUndo && undoGoalId === goal.id ? { onUndo: () => onUndo(goal.id) } : {}),
-            }
-          : {})}
+        {...(countdown !== undefined ? { countdown, ...undoProp } : {})}
       />
     );
   }

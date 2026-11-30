@@ -3,11 +3,14 @@ import { expect, test } from './fixtures';
 import { liveSnap, openTrainerSection, openViewer, sendAs, sendPlan } from './live-helpers';
 import { inView, planGame, settle, spieltag, zeile, zoom200 } from './spieltag-helpers';
 import {
+  countTaps,
   expectTouchTarget,
   noMidWordBreak,
   now,
   openFreeGame,
+  rememberName,
   ROSTER12,
+  startAsParent,
   seite,
   sheet,
   tickerTrainer,
@@ -343,4 +346,36 @@ test('027 US2-S12 SC-027-05 SC-027-06 iPhone SE ohne Scrollen, mit Tastatur, 64 
   // Design-Check P1: das Blatt scrollt, "Los geht’s" bleibt am Blattende sichtbar
   await p.getByTestId('ticker-start-name').focus();
   expect(await inView(p, p.getByTestId('ticker-go'))).toBe(true);
+});
+
+test('027 SC-027-01 SC-027-02 Tipps bis zum Spielbildschirm: Planspiel 3, "Selbst tickern" 4 (Name gemerkt)', async ({
+  page,
+  recorded,
+  relay,
+  newDevice,
+}) => {
+  const links = await tickerTrainer(page, recorded, relay);
+  await sendPlan(relay, links.trainer, [planGame({ id: 'p1', team: 'E1', time: '10:51' })]);
+  const p = await openViewer(newDevice, relay, links);
+  await rememberName(p, 'Paul');
+  await settle(p);
+
+  // SC-027-01: Ticker-Knopf, "Ich tickere dieses Spiel", "Los geht’s"
+  let taps = await countTaps(p);
+  await startAsParent(p, 'p1', null);
+  expect(await taps()).toBe(3);
+
+  // SC-027-02: zweites Handy, "Spiel nicht dabei? Selbst tickern", Mannschaft (zwei Mannschaften), Gegner tippen,
+  // "Weiter zum Anpfiff", "Los geht’s"
+  const a = await openViewer(newDevice, relay, links);
+  await rememberName(a, 'Ben');
+  await settle(a);
+  taps = await countTaps(a);
+  await a.getByTestId('selbst-tickern').click();
+  await a.getByTestId('parent-team-E2').click();
+  await a.getByTestId('parent-opponent').fill('SV Beispielstadt');
+  await a.getByTestId('parent-go').click();
+  await a.getByTestId('ticker-go').click();
+  await expect(a.getByTestId('team-away')).toHaveText('SV Beispielstadt');
+  expect(await taps()).toBe(4);
 });

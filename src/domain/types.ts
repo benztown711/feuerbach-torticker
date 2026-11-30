@@ -53,6 +53,8 @@ export interface Goal {
   penalty?: boolean;
   /** Spec 009: Kaderspieler-ID des Vorlagengebers (fehlt bzw. null = keine Vorlage). */
   assist?: string | null;
+  /** Spec 027 R-T2: Vorlagengeber als Text (Eltern-Handy, Name aus der Kader-Kopie); fehlt bzw. null = keine. */
+  assistText?: string | null;
   /** Spec 023 FR-J11: Tor vor Tickerbeginn, ohne bekannte Minute (fehlt = nein). */
   beforeTicker?: boolean;
 }
