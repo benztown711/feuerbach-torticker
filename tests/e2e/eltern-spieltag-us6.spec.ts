@@ -250,11 +250,12 @@ test('026 US6-S9 Tab-Titel und Vibration gelten unabhängig von "Ton"; in der Ap
   await expect.poll(async () => (await rec()).vibrations).toBe(1);
   expect((await rec()).sounds).toBe(0);
 
-  // App-Ansicht der Trainer: weiter kein Ton, auch wenn die Eltern-Ansicht auf diesem Gerät "Ton" an gemerkt hat
+  // Spieltag der Trainer in der App (028 US3): weiter kein Ton, auch wenn die Eltern-Ansicht auf diesem Gerät "Ton"
+  // an gemerkt hat
   await page.clock.setSystemTime(Date.now() + relay.offsetMs);
   await page.evaluate(() => window.localStorage.setItem('torticker-goal-sound', '1'));
   await page.goto('./#/live-spieltag/dashboard');
-  await expect(page.getByTestId('dash-score-E1')).toHaveText('3:1');
+  await expect(page.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-stand')).toHaveText('3:1');
   await expect(page.getByTestId('ton')).toHaveCount(0);
   await expect(page.getByRole('switch')).toHaveCount(0);
   expect(await recorded()).toMatchObject({ sounds: 0, vibrations: 0 });

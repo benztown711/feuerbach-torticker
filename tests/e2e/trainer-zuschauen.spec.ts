@@ -154,7 +154,7 @@ test('028 US2-S2 FR-C14 der Pfeil führt dorthin zurück, woher die Seite geöff
   await b.goto('./#/live-spieltag/tore/E2/spiel-e2/spieltag');
   await expect(b.getByTestId('spielseite-zurueck').first()).toHaveText('‹ Spieltag');
   await b.getByTestId('spielseite-zurueck').first().click();
-  await expect(b.getByTestId('dashboard')).toBeVisible();
+  await expect(b.getByTestId('spieltag-titel')).toHaveText('Spieltag');
   await b.goto('./#/live-spieltag/tore/E2/spiel-e2/start');
   await b.reload();
   await expect(b.getByTestId('spielseite-zurueck').first()).toHaveText('‹ Start');

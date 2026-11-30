@@ -393,7 +393,7 @@ test('024 US5-S1 US5-S2 US5-S3 Trainer übernimmt das Eltern-Spiel in die Histor
   await expect(page.getByTestId('start-parent-E2')).toHaveCount(0);
 });
 
-test('024 US4-S5 US2-S7 Trainer holt das Spiel auf "Live für Eltern" zurück', async ({
+test('024 US4-S5 US2-S7 028 US3-S5 Trainer holt das Spiel aus dem Spieltag über "Alle Tore", "…" und "Spiel übernehmen" zurück', async ({
   page,
   recorded,
   relay,
@@ -404,11 +404,17 @@ test('024 US4-S5 US2-S7 Trainer holt das Spiel auf "Live für Eltern" zurück', 
   await paulTicks(p);
   await page.goto('./#/live-spieltag/dashboard');
   await page.clock.runFor(5_000);
-  await expect(page.getByTestId('dash-ticker-E2')).toHaveText('Paul tickert bereits');
-  await page.getByTestId('dash-toggle-E2').click();
-  await page.getByTestId('dash-takeover-E2').click();
-  await expect(page.getByTestId('ticker-takeover')).toContainText('Paul tickert bereits (1:0');
-  await page.getByTestId('ticker-takeover-yes').click();
+  // 028 US3-S5: Tafel mit "Paul tickert"; der Zweitknopf auf der Karte entfällt zugunsten des Menüs (026 FR-W34)
+  const t = page.locator('[data-testid="tafel"][data-team="E2"]');
+  await expect(t.getByTestId('tafel-zeile')).toContainText('Paul tickert');
+  await t.getByTestId('alle-tore').click();
+  await page.getByRole('button', { name: 'Spielmenü' }).click();
+  await page.getByTestId('spielmenue-uebernehmen').click();
+  // Rückfrage nach 025 FR-F35 Zeile 1 (ersetzt "Paul tickert bereits (1:0, …)" der Karte)
+  await expect(page.getByTestId('watch-take-text')).toHaveText(
+    /^Feuerbach E2 1:0 TSV Musterstadt · .+\. Ab dann sendet nur noch dieses Handy\. Paul erfasst nur noch für sich\.$/,
+  );
+  await page.getByTestId('watch-take-yes').click();
   await expect(page).toHaveURL(/#\/spiel\/[\w-]+$/);
   await expect(page.getByTestId('score')).toContainText('1');
   await page.getByTestId('btn-goal-own').click();

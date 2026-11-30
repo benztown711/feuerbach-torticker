@@ -185,9 +185,10 @@ test('028 US1-S7 US1-S8 FR-C05 mehrere Spiele: Sammeltafel mit Zählung, zwei Ze
   await expect(b.getByTestId('start-sammel-zeilen').locator('li')).toHaveCount(2);
   await expect(b.getByTestId('start-follow-line')).toHaveText('Unser Spieltag · E1, E2, E3 · 3 laufen');
 
-  // "Zum Spieltag" öffnet den Spieltag (bis US3 der Bildschirm "Spiele verfolgen")
+  // "Zum Spieltag" öffnet den Spieltag in der App (028 US3)
   await go.click();
-  await expect(b.getByTestId('dashboard')).toBeVisible();
+  await expect(b.getByTestId('spieltag')).toBeVisible();
+  await expect(b.getByTestId('spieltag-titel')).toHaveText('Spieltag');
 });
 
 test('028 US1-S9 das eigene Spiel steht nie in der Tafel: Wappen und "Spiel fortsetzen", ein fremdes Spiel zeigt die Tafel', async ({
