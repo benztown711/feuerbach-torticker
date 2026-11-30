@@ -59,7 +59,7 @@ test('027 US5-S1 US5-S3 Doppeltipp gibt ein Spiel; Meldung vor dem Anpfiff', asy
   await expect(zeile(z, 'E1').getByTestId('zeile-detail')).toContainText('Paul tickert');
 });
 
-test('027 US5-S2 SC-027-07 zwei Handys starten fast gleichzeitig: eine Tafel, das andere zeigt "tickert bereits"', async ({
+test('027 US5-S2 SC-027-07 zwei Handys starten fast gleichzeitig: genau ein Spiel, eine Tafel, das andere Handy zeigt "tickert bereits"', async ({
   page,
   recorded,
   relay,
@@ -83,7 +83,8 @@ test('027 US5-S2 SC-027-07 zwei Handys starten fast gleichzeitig: eine Tafel, da
       .click({ timeout: 2_000 })
       .catch(() => undefined);
   await Promise.all([tap(p), tap(a)]);
-  // Spätestens nach 3 Sekunden steht fest, wer tickert.
+  // Spätestens nach 3 Sekunden steht fest, wer tickert: zuerst angekommen bzw. bei Gleichzeitigkeit der zuletzt
+  // gespeicherte Stand (US5-S2).
   await expect
     .poll(
       async () => [

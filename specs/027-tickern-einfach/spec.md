@@ -223,7 +223,7 @@ Zwei Eltern tippen fast gleichzeitig "Los geht’s". Es gibt ein Spiel, nicht zw
 
 **US5-S1** **Given** das Blatt, **When** "Los geht’s" zweimal schnell getippt wird, **Then** entsteht genau ein Spiel; der Knopf ist nach dem ersten Tipp gesperrt und zeigt "Wird gestartet …".
 
-**US5-S2** **Given** zwei Handys tippen innerhalb weniger Sekunden "Los geht’s" für dasselbe Spiel, **Then** zählt das erste, das beim Dienst ankommt; das zweite zeigt spätestens nach 3 Sekunden im Blatt "Paul tickert bereits." mit "Zuschauen" und "Abbrechen" (US2-S8, Spec 024 FR-E11); im Spieltag steht genau eine Tafel.
+**US5-S2** **Given** zwei Handys tippen innerhalb weniger Sekunden "Los geht’s" für dasselbe Spiel, **Then** gibt es genau ein Spiel: Kommen die Starts nacheinander beim Dienst an, zählt das erste; kommen sie praktisch gleichzeitig an, gilt der zuletzt gespeicherte Stand. Das andere Handy zeigt spätestens nach 3 Sekunden im Blatt "<Name> tickert bereits." (z. B. "Paul tickert bereits.") mit "Zuschauen" und "Abbrechen" (US2-S8, Spec 024 FR-E11); im Spieltag steht genau eine Tafel (Entscheidung Orchestrator 30.11.2026, research.md R-T5).
 
 **US5-S3** **Given** "Los geht’s", **Then** meldet das Handy sofort, noch vor dem Anpfiff, dass es tickert; "Paul tickert" erscheint auf anderen Handys mit Netz spätestens 10 Sekunden danach.
 
@@ -327,7 +327,7 @@ Jonas, Trainer, tippt "Spiel nicht dabei? Selbst tickern" und landet wie bisher 
 **Schutz und Spiel läuft schon (US5)**
 
 - **FR-T38**: "Los geht’s" MUSS gegen Doppeltipps gesperrt sein (ein Spiel); der Knopf zeigt "Wird gestartet …" (US5-S1).
-- **FR-T39**: Zwei fast gleichzeitige Starts MÜSSEN zu genau einem Spiel führen; das spätere Handy MUSS spätestens nach 3 Sekunden "<Name> tickert bereits." im Blatt zeigen (Spec 024 FR-E11, US5-S2, S3).
+- **FR-T39**: Zwei fast gleichzeitige Starts MÜSSEN zu genau einem Spiel führen; das andere Handy MUSS spätestens nach 3 Sekunden "<Name> tickert bereits." im Blatt zeigen (Spec 024 FR-E11, US5-S2, S3).
 - **FR-T40**: Nach "Los geht’s" MUSS der Spielbildschirm "Anpfiff" und "Spiel läuft schon" (Spec 023) nebeneinander zeigen; "Spiel läuft schon" bleibt der Weg bei laufendem Spiel (US5-S5).
 - **FR-T41**: Erfassen und Nachsenden nach Netzverlust MÜSSEN unverändert gelten; das Blatt DARF den Start ohne Netz verhindern, nie aber eine laufende Erfassung (US5-S4, S6).
 

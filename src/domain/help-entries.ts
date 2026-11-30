@@ -898,7 +898,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie sehe ich, ob schon jemand tickert?',
     answer:
-      'Auf der Tafel steht, wer tickert, etwa „Paul tickert · gerade aktualisiert“; auf deinem Handy „Du tickerst“, danach „Getickert von Paul“. Muss Paul gehen, öffne „Alle Tore“ und tippe oben rechts auf „…“ und „Spiel übernehmen“ (nur mit Netz); die Rückfrage sagt, was danach passiert, und fragt nach deinem Vornamen, falls nötig. Startet jemand kurz vor dir, zeigt das Blatt „Paul tickert bereits.“ mit „Zuschauen“ und „Abbrechen“; zwei Handys geben nie zwei Spiele. Trainer starten über „Neues Spiel“.',
+      'Auf der Tafel steht, wer tickert, etwa „Paul tickert · gerade aktualisiert“; auf deinem Handy „Du tickerst“, danach „Getickert von Paul“. Muss Paul gehen, öffne „Alle Tore“ und tippe oben rechts auf „…“ und „Spiel übernehmen“ (nur mit Netz); die Rückfrage sagt, was danach passiert, und fragt nach deinem Vornamen, falls nötig. Startet jemand vor oder fast gleichzeitig mit dir, zeigt das Blatt „Paul tickert bereits.“ mit „Zuschauen“ und „Abbrechen“; zwei Handys geben nie zwei Spiele. Trainer starten über „Neues Spiel“.',
     keywords:
       'wer tickert schon bereits übernehmen spiel übernehmen doppelt zwei handys eltern menü getickert von ein anderes handy',
     sources: ['024 US2', '025 US6', '026 US2', '027 US2', '027 US5', '027 US6'],

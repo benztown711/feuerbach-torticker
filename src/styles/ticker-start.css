@@ -70,8 +70,8 @@
 .ticker-start__squad {
   margin: 0;
   padding: var(--space-2);
-  border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
+  background: var(--color-tonal);
   color: var(--color-ink);
   font-size: 14px;
   line-height: 19px;
