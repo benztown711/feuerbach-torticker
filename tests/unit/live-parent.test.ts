@@ -318,6 +318,9 @@ describe('024 R-E5 Kinder aus der Kader-Kopie als Freitext', () => {
           goal({ scorer: { kind: 'player', playerId: 'kader:e12:0' }, assist: 'kader:e12:9' }),
           goal({ id: 'h', scorer: { kind: 'text', text: 'Max' }, assist: 'kader:e12:0' }),
           goal({ id: 'i', scorer: { kind: 'text', text: 'Tom' }, assist: 'kader:e12:0', assistText: null }),
+          // Torschütze nachträglich gleich der Vorlage als Text: die Vorlage entfällt
+          goal({ id: 'j', scorer: { kind: 'player', playerId: 'kader:e12:1' }, assistText: 'Tom' }),
+          goal({ id: 'k', scorer: { kind: 'text', text: 'Max' }, assistText: 'Tom' }),
         ],
       },
       players,
@@ -326,6 +329,8 @@ describe('024 R-E5 Kinder aus der Kader-Kopie als Freitext', () => {
       [null, null],
       [null, null],
       [null, 'Max'],
+      [undefined, null],
+      [undefined, 'Tom'],
     ]);
   });
 

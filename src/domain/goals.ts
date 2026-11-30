@@ -48,16 +48,23 @@ export const scorerPlayerId = (goal: Goal): string | null =>
 /** Torschütze als Text (Gegentor bzw. Eltern-Handy, Spec 027 R-T2), sonst null. */
 const scorerText = (goal: Goal): string | null => (goal.scorer?.kind === 'text' ? goal.scorer.text : null);
 
+/** Kennung eines Kindes aus der Kader-Kopie (Eltern-Handy, wie `isKaderId` in `live-parent.ts`). */
+const isKaderId = (id: string | null | undefined): boolean => !!id && id.startsWith('kader:');
+
 /**
- * Spec 009 FR-V05: Vorlage nur an eigenen Toren mit Torschützen und ohne Elfmeter. Spec 027 R-T2: Torschütze ist ein
- * Spieler oder (Eltern-Handy) ein Text.
+ * Spec 009 FR-V05: Vorlage nur an eigenen Toren mit Spieler als Torschützen und ohne Elfmeter. Spec 027 R-T2: Auf
+ * Eltern-Handys (`text`) darf der Torschütze auch ein Text sein (Name aus der Kader-Kopie); Trainer-Handys bleiben
+ * bei Spielern.
  */
-export const canHaveAssist = (goal: Goal): boolean =>
-  goal.side === 'own' && (scorerPlayerId(goal) !== null || scorerText(goal) !== null) && goal.penalty !== true;
+export const canHaveAssist = (goal: Goal, text = false): boolean =>
+  goal.side === 'own' &&
+  (scorerPlayerId(goal) !== null || (text && scorerText(goal) !== null)) &&
+  goal.penalty !== true;
 
 /** FR-V05: Eine Vorlage, die nach einer Änderung nicht mehr passt, wird entfernt. */
-const validAssist = (goal: Goal): boolean => canHaveAssist(goal) && scorerPlayerId(goal) !== goal.assist;
-const validAssistText = (goal: Goal): boolean => canHaveAssist(goal) && scorerText(goal) !== goal.assistText;
+const validAssist = (goal: Goal): boolean =>
+  canHaveAssist(goal, isKaderId(goal.assist)) && scorerPlayerId(goal) !== goal.assist;
+const validAssistText = (goal: Goal): boolean => canHaveAssist(goal, true) && scorerText(goal) !== goal.assistText;
 
 function withValidAssist(goal: Goal): Goal {
   let g = goal;
@@ -117,7 +124,7 @@ export function setAssist(game: Game, goalId: string, playerId: string | null): 
   // Spec 027 R-T2: eine Vorlage als Text wird ersetzt bzw. entfernt (Feld nur, wo es schon steht).
   const text = goal.assistText === undefined ? {} : { assistText: null };
   if (playerId === null) return patchGoal(game, goalId, { assist: null, ...text });
-  if (!canHaveAssist(goal) || scorerPlayerId(goal) === playerId) return game;
+  if (!canHaveAssist(goal, isKaderId(playerId)) || scorerPlayerId(goal) === playerId) return game;
   return patchGoal(game, goalId, { assist: playerId, ...text });
 }
 

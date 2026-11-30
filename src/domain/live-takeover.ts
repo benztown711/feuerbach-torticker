@@ -74,7 +74,7 @@ function goalOf(g: LiveGoal, at: number, players: Player[], id: string, text: bo
     penalty: g.penalty,
     ...(g.pre ? { beforeTicker: true } : {}),
     // Spec 027 R-T2: Eltern-Handy übernimmt die Vorlage eigener Tore als Text.
-    ...(text && g.side === 'own' && g.assist !== undefined ? { assistText: g.assist } : {}),
+    ...(text && g.side === 'own' && g.assist !== undefined ? { assistText: g.assist.slice(0, 30) } : {}),
   };
 }
 

@@ -204,11 +204,19 @@ describe('027 R-T2 Vorlage als Text (Eltern-Handy)', () => {
     };
   };
 
-  it('canHaveAssist mit Freitext-Torschützen eigener Tore, nicht bei Gegentor und Elfmeter', () => {
-    expect(canHaveAssist(own(textMax()))).toBe(true);
-    expect(canHaveAssist(own(textMax({ penalty: true })))).toBe(false);
+  it('canHaveAssist mit Freitext-Torschützen eigener Tore nur auf Eltern-Handys, nicht bei Gegentor und Elfmeter', () => {
+    expect(canHaveAssist(own(textMax()), true)).toBe(true);
+    expect(canHaveAssist(own(textMax()))).toBe(false);
+    expect(canHaveAssist(own(textMax({ penalty: true })), true)).toBe(false);
     const g = setScorer(game(), opp(game()).id, { kind: 'text', text: 'Nr. 9' });
-    expect(canHaveAssist(opp(g))).toBe(false);
+    expect(canHaveAssist(opp(g), true)).toBe(false);
+  });
+
+  it('Trainer-Handy: Vorlage mit Kennung an Freitext-Torschützen bleibt verborgen und lässt sich nicht setzen', () => {
+    const g = textMax({ assist: 'ben' });
+    expect(assistLabel(own(g), players)).toBe('');
+    const g0 = textMax();
+    expect(setAssist(g0, own(g0).id, 'ben')).toBe(g0);
   });
 
   it('setAssist mit Kennung bei Freitext-Torschützen; ersetzt und entfernt auch eine Vorlage als Text', () => {

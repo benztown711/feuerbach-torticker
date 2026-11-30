@@ -202,7 +202,7 @@ export function GoalEditor({
             Minute ändern
           </button>
         )}
-        {settings?.features.assists && goal.deletedAt === null && canHaveAssist(goal) && (
+        {settings?.features.assists && goal.deletedAt === null && canHaveAssist(goal, parent) && (
           <button
             type="button"
             class="btn btn--secondary"
@@ -251,7 +251,7 @@ export function GoalEditor({
       update(next);
       // Spec 009 FR-V02, FR-V03: in der Schnellauswahl mit Schalter "Vorlagen" folgt "Vorlage von?".
       const g = next.goals.find((x) => x.id === goal.id);
-      if (until !== undefined && settings?.features.assists && g && canHaveAssist(g))
+      if (until !== undefined && settings?.features.assists && g && canHaveAssist(g, parent))
         onStep({ kind: 'assist', goalId: goal.id, until: Date.now() + ASSIST_MS });
       else close();
     };

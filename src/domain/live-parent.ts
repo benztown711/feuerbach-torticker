@@ -181,7 +181,10 @@ export function kaderAsText(game: Game, players: Player[]): Game {
   };
   const goals = game.goals.map((g) => {
     const scorer = g.scorer?.kind === 'player' ? (person(g.scorer) as Scorer) : g.scorer;
-    if (!(g.assist && isKaderId(g.assist))) return scorer === g.scorer ? g : { ...g, scorer };
+    // Eine Vorlage als Text gleich dem (neuen) Torschützen passt nicht mehr (Spec 009 FR-V05).
+    const stale = g.assistText != null && scorer?.kind === 'text' && scorer.text === g.assistText;
+    if (!(g.assist && isKaderId(g.assist)))
+      return scorer === g.scorer && !stale ? g : { ...g, scorer, ...(stale ? { assistText: null } : {}) };
     const text = name(g.assist);
     const assistText = text !== null && !(scorer?.kind === 'text' && scorer.text === text) ? text : null;
     return { ...g, scorer, assist: null, assistText };

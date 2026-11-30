@@ -248,15 +248,19 @@ describe('024 Eltern übernehmen; Übernahme in die Trainer-Historie', () => {
   it('027 R-T2: textScorers stellt die Vorlage eigener Tore als assistText wieder her', () => {
     const withAssist = snap({
       clock: [['kickoff', T0, 1]],
-      goals: [goal('own', 6, { who: 'Max', assist: 'Ben' }), goal('opp', 8, { who: 'Nr. 9', assist: 'Nr. 4' })],
+      goals: [
+        goal('own', 6, { who: 'Max', assist: 'Ben' }),
+        goal('own', 7, { who: 'Tom', assist: 'B'.repeat(40) }),
+        goal('opp', 8, { who: 'Nr. 9', assist: 'Nr. 4' }),
+      ],
       sentAt: T0 + min(10),
     });
     const base = { entry: entry(withAssist, T0 + min(10)), ownTeam: 'Sportvg Feuerbach E2', players, skew: 0 };
     const g = takeoverGame({ ...base, now: T0 + min(11), newId, textScorers: true });
-    expect(g.goals.map((x) => x.assistText)).toEqual(['Ben', undefined]);
+    expect(g.goals.map((x) => x.assistText)).toEqual(['Ben', 'B'.repeat(30), undefined]);
     // Trainer-Übernahme (Kader-Zuordnung) wie bisher ohne Vorlage
     const t = takeoverGame({ ...base, now: T0 + min(11), newId });
-    expect(t.goals.map((x) => x.assistText)).toEqual([undefined, undefined]);
+    expect(t.goals.map((x) => x.assistText)).toEqual([undefined, undefined, undefined]);
   });
 
   it('US5 FR-E21: in die Historie ohne Senden, mit "Getickert von" (ohne Namen "Eltern")', () => {
