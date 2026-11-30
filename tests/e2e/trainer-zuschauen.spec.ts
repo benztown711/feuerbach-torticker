@@ -641,7 +641,7 @@ test('028 US2-S18 FR-C24 neue Tore beim Zuschauen: Hervorhebung, Tab-Titel und A
 });
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`028 US2-S17 axe: Spielseite, Menü und Rückfrage ohne Verstöße (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({
+  test(`028 US2-S17 SC-028-08 axe: Spielseite, Menü und Rückfrage ohne Verstöße (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({
     page,
     recorded,
     relay,

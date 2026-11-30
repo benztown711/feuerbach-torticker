@@ -367,7 +367,7 @@ test('028 US3-S12 "Vorbei" und Ansage bei Toren wie bei den Eltern, ohne Ton und
 });
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`028 US3-S1 FR-C56 Spieltag der Trainer ohne axe-Verstöße (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({
+  test(`028 US3-S1 SC-028-08 FR-C56 Spieltag der Trainer ohne axe-Verstöße (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({
     page,
     recorded,
     relay,
