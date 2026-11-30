@@ -31,9 +31,9 @@ import {
   LOCAL_HELP,
   LOCAL_TAG,
   goalFlash,
-  localKind,
-  localMarks,
-  localSentence,
+  localView,
+  tickerKey,
+  type TickerInput,
 } from '../../domain/ticker-status';
 import { handedOverHint } from '../../domain/takeover-text';
 import { canAddLateGoal, canUndoWhistle, restRange, undoWhistle, whistleKind } from '../../domain/corrections';
@@ -80,8 +80,6 @@ import { BookmarkIcon, CardGlyph, CardIcon, SubIcon } from '../components/event-
 import { GoalList } from '../components/goal-list';
 import { Tagged } from '../components/tagged';
 import { LiveOthers } from '../components/live-others';
-import { LivePill, useLiveStatus } from '../components/live-pill';
-import { ShootoutView } from '../components/shootout';
 import { MessageBand, type BandAction, type BandHint } from '../components/message-band';
 import { useReshareTimer } from '../components/reshare-bar';
 import { Scoreboard } from '../components/scoreboard';
@@ -91,14 +89,35 @@ import { navigate } from '../router';
 import { teamShortLabel } from '../../domain/history';
 import { messageSlot, type SlotHint, type SlotMessage } from '../../domain/message-slot';
 import { setLive } from '../../domain/live-snapshot';
-import { liveTeamFor, sendingTeamFor } from '../../domain/live-spieltag';
+import { configOf, liveTeamFor, sendingTeamFor } from '../../domain/live-spieltag';
+import { normalizeName } from '../../domain/validation';
 import { onLiveSettings } from '../../platform/live-events';
+import { liveSender, senderProgress } from '../../platform/live-sender';
 import type { GameWatch } from '../../platform/live-watch';
+import { isOnline, onNetChange } from '../../platform/net';
 
 const base = import.meta.env.BASE_URL;
 
 type ShareSheetModule = typeof import('../components/share-sheet');
 type TickerUiModule = typeof import('../components/ticker-ui');
+type ShootoutModule = typeof import('../components/shootout');
+
+/**
+ * Spec 025 R-13: Elfmeterschießen nachladen. Der erste Versuch ist der normale Import (Precache, offline). Ein
+ * fehlgeschlagener Import bleibt in WebKit unter seiner Adresse gemerkt (auch über Neuladen); jeder weitere Versuch
+ * lädt den gebauten Teil darum unter neuer Adresse (`?r=<n>`). Die Adresse steht in `chunk-map.json` (Build).
+ */
+async function loadShootout(attempt: number): Promise<ShootoutModule> {
+  if (attempt === 0) return import('../components/shootout');
+  try {
+    const res = await fetch(`${base}chunk-map.json`, { cache: 'no-store' });
+    const file = ((await res.json()) as { shootout?: string }).shootout;
+    if (file) return (await import(/* @vite-ignore */ `${base}${file}?r=${attempt}`)) as ShootoutModule;
+  } catch {
+    // ohne Liste (Entwicklung) bzw. ohne Netz: wie beim ersten Versuch
+  }
+  return import('../components/shootout');
+}
 const UNDO_MS = 10_000;
 const FLASH_MS = 3_000;
 const HINT_MS = 1_500;
@@ -196,6 +215,26 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   /** Spec 025 R-09: Band und Kennzeichnung für lokale Spiele, beim Öffnen vorab nachgeladen (liegt im Precache). */
   const [tickerUi, setTickerUi] = useState<TickerUiModule | null>(null);
   useEffect(() => void import('../components/ticker-ui').then(setTickerUi, () => undefined), []);
+  /** Spec 025 R-09: Elfmeterschießen nachgeladen (Bundle-Budget), beim Öffnen vorab; im Precache, also offline da. */
+  const [shootoutUi, setShootoutUi] = useState<ShootoutModule | null>(null);
+  const shootoutWanted = !!game?.shootout && !game.shootout.done;
+  const [shootoutTry, setShootoutTry] = useState(0);
+  useEffect(() => {
+    if (shootoutUi) return;
+    let alive = true;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    loadShootout(shootoutTry).then(
+      (m) => alive && setShootoutUi(m),
+      // Fehlt der Teil (z. B. kurz kein Netz ohne Precache), im Elfmeterschießen weiter versuchen.
+      () => {
+        if (alive && shootoutWanted) retry = setTimeout(() => setShootoutTry((n) => n + 1), 2_000);
+      },
+    );
+    return () => {
+      alive = false;
+      clearTimeout(retry);
+    };
+  }, [shootoutWanted, shootoutTry]);
   /** Spec 021 R-W3: Tor-Blätter und Auswahl nachgeladen, beim Öffnen vorgeladen, bei Fehler beim nächsten Schritt neu. */
   const editor = useGoalEditor(edit);
 
@@ -244,9 +283,6 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
     if (g) await save(live(g));
   };
 
-  // Spec 006 FR-L09: Menüeintrag nur, wenn dieses Gerät für die Mannschaft sendet (reagiert auf Start des Senders).
-  const liveStatus = useLiveStatus(game);
-
   const clock = game ? clockOf(game, now) : null;
   const status = clock?.status;
 
@@ -256,17 +292,27 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   /** Spec 024 FR-E12: wer übernommen hat ("Anna tickert jetzt E2."). */
   const [handedBy, setHandedBy] = useState<Ticker | null>(null);
   const [watch, setWatch] = useState<GameWatch | null>(null);
-  // Spec 024 R-E3: Eltern-Handy sendet mit dem Live-Spieltag aus dem Eltern-Paket.
+  // Spec 024 R-E3: Eltern-Handy sendet mit dem Live-Spieltag aus dem Eltern-Paket. Spec 025 (T031): auch ohne
+  // Eltern-Route, denn der Sender sendet jedes Spiel dieser Mannschaft (die Anzeige folgt der Wirklichkeit).
   const tickerLive = useMemo(() => {
-    const t = parentPath ? settings?.liveTicker : undefined;
+    const t = settings && !settings.live ? settings.liveTicker : undefined;
     const kit = t ? kitOf(t.kit) : null;
     return t && kit ? tickerSpieltag(t, kit) : null;
-  }, [settings?.liveTicker]);
+  }, [settings?.liveTicker, settings?.live]);
   const live = settings?.live ?? tickerLive;
   const liveKey = game && live ? (sendingTeamFor(game, live)?.key ?? null) : null;
   const liveKeyRef = useRef(liveKey);
   liveKeyRef.current = liveKey;
-  const watching = !!live && !!game && (status !== 'finished' || (!!game.shootout && !game.shootout.done));
+  // Spec 025 F15, R-03: nach dem Schlusspfiff weiter lauschen, bis der Endstand "sichtbar" bzw. "verworfen" ist.
+  const [endSettled, setEndSettled] = useState<{ key: string; config: TickerInput['config']; echoAt: number | null }>();
+  const shootoutOpen = !!game?.shootout && !game.shootout.done;
+  const progress = game ? senderProgress(game.id) : { pending: null, ack: null };
+  // Nur, solange es etwas zu bestätigen gibt: ein altes beendetes Spiel öffnet keine Verbindung (Review #113).
+  const toConfirm = progress.pending !== null || progress.ack !== null;
+  const watching =
+    !!live &&
+    !!game &&
+    (status !== 'finished' || shootoutOpen || (liveKey !== null && toConfirm && endSettled === undefined));
   useEffect(() => {
     if (!live || !watching) return;
     let w: GameWatch | null = null;
@@ -296,19 +342,106 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   }, [id, live?.topic, watching]);
   // FR-L24 auch prüfen, wenn dieses Handy (wieder) für die Mannschaft sendet, ohne dass eine Meldung kommt.
   useEffect(() => watch?.check(), [watch, liveKey]);
-  // Spec 024 US4-S3: Trainer haben "Eltern dürfen tickern" ausgeschaltet; hier wird nur noch lokal erfasst.
-  const boardConfig = parentPath ? (watch?.board().config ?? null) : null;
-  const parentOff = !!boardConfig && !!liveKey && !parentAllowed(boardConfig, liveKey);
-  const [offNotice, setOffNotice] = useState(false);
-  useEffect(() => {
-    if (!parentOff) return setOffNotice(false);
-    setOffNotice(true);
-    setHandedUntil(Date.now() + 10_000);
-  }, [parentOff]);
   // Spec 024 FR-E16: Eltern wählen Torschützen aus der Kader-Kopie ihrer Mannschaft.
   const players = parentPath ? viewerPlayers(watch?.board().squads ?? [], liveKey ?? '') : ownPlayers;
   if (parentPath) parentPlayers.current = players ?? [];
   const ownKey = game && live ? (liveTeamFor(game.ownTeam, live)?.key ?? null) : null;
+
+  /* Spec 025 US2 bis US4: Ticker-Status aus Sender-Fortschritt, eigenem Echo, Konfiguration und Netz. */
+  const [online, setOnline] = useState(isOnline);
+  useEffect(() => onNetChange(setOnline), []);
+  // Design-Check PR #113: Höhe eines Bands über den Tor-Flächen, damit die Torliste darunter frei scrollt.
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = mainRef.current;
+    const b = el?.querySelector<HTMLElement>('.goal-zone > .band');
+    el?.style.setProperty('--band-h', b ? `${b.offsetHeight}px` : '0px');
+  });
+  const device: TickerInput['device'] = settings?.live ? 'trainer' : tickerLive ? 'parent' : 'none';
+  const remembered = useMemo(
+    () => (settings?.liveTicker ? configOf(settings.liveTicker.config) : null),
+    [settings?.liveTicker],
+  );
+  const loaded = watch?.loaded() ?? false;
+  const boardConfig = loaded ? (watch?.board().config ?? null) : null;
+  // Eltern: Mannschaft über den Namen in der Konfiguration (auch ausgeschaltete, research.md R-01).
+  const parentTeam =
+    device === 'parent' && game
+      ? ((boardConfig ?? remembered)?.m?.find(([, name]) => normalizeName(name) === normalizeName(game.ownTeam))?.[0] ??
+        null)
+      : null;
+  const team = device === 'parent' ? parentTeam : ownKey;
+  const config: TickerInput['config'] = !loaded
+    ? 'unknown'
+    : device === 'parent' && parentTeam !== null && !parentAllowed(boardConfig, parentTeam)
+      ? 'off'
+      : 'allowed';
+  const currentKey = useMemo(() => (game ? tickerKey(game, team ?? '') : ''), [game, team]);
+  // Sendet der Sender eine Änderung (noch) nicht, zählt die Zeit ab hier: nach 30 s Rang 4 statt endlos Rang 5.
+  const unsentRef = useRef<{ key: string; since: number } | null>(null);
+  const ended = status === 'finished' && !shootoutOpen;
+  if (ended || progress.pending !== null || progress.ack?.key === currentKey || team === null) unsentRef.current = null;
+  else if (unsentRef.current?.key !== currentKey) unsentRef.current = { key: currentKey, since: now };
+  const pending = progress.pending ?? unsentRef.current;
+  const echoAt = game && team ? (watch?.entry(game.id, team)?.snap.sentAt ?? null) : null;
+  // Nach dem Schlusspfiff endet die Verbindung, sobald der Endstand feststeht; die Anzeige bleibt dabei stehen.
+  const frozen = endSettled?.key === currentKey ? endSettled : undefined;
+  // Das Statusmodell kommt mit dem nachgeladenen Teil; bis dahin gilt nur "lokal oder nicht" (Band nie still).
+  const view =
+    game && settings && !tickerUi
+      ? localView(game, liveKey !== null, team ?? '')
+      : game && settings && tickerUi
+        ? tickerUi.tickerView({
+            game,
+            device,
+            sending: liveKey !== null,
+            team,
+            handedOver: !!game.liveHandedOver && game.live === false,
+            handedBy,
+            config: frozen?.config ?? config,
+            rememberedOff: device === 'parent' && parentTeam !== null && !parentAllowed(remembered, parentTeam),
+            online,
+            pending,
+            ack: progress.ack,
+            echoAt: frozen ? frozen.echoAt : echoAt,
+            currentKey,
+            tickerName: (device === 'trainer' ? settings.trainerName : settings.tickerName) ?? '',
+            now,
+          })
+        : null;
+  const finishedNow = status === 'finished' && !shootoutOpen;
+  useEffect(() => {
+    // Endstand sichtbar bzw. verworfen, oder es gibt nichts mehr zu bestätigen: Verbindung beenden.
+    if (finishedNow && view && (view.settled || view.kind !== 'status') && !frozen)
+      setEndSettled({ key: currentKey, config, echoAt });
+    else if (endSettled && endSettled.key !== currentKey) setEndSettled(undefined);
+  }, [finishedNow, view?.settled, view?.kind, currentKey]);
+  // F4: erstes Echo des bestätigten Stands merken ("eben bestätigt", gesehene Tore).
+  const seenAt = progress.ack?.seenAt;
+  useEffect(() => {
+    if (view?.seen && game && seenAt === null) liveSender()?.seen(game.id, Date.now());
+  }, [view?.seen, seenAt, progress.ack?.key]);
+  // Spec 025 R-06: "Eltern dürfen tickern" aus (Konfiguration bekannt): nicht weiter senden, ohne Grabstein.
+  const offSigned = config === 'off' && device === 'parent' ? (watch?.board().signedConfig ?? null) : null;
+  useEffect(() => {
+    if (!offSigned) return;
+    void import('../../platform/parent-ticker')
+      .then((m) => m.adoptTickerConfig(offSigned))
+      .then((changed) => (changed ? getSettings().then((s) => setSettings(adjust(s))) : undefined))
+      .catch(() => undefined);
+  }, [offSigned?.s]);
+  /** FR-F30: "Zum Spieltag" öffnet die Eltern-Ansicht (das Spiel bleibt auf dem Handy). */
+  const toSpieltag = (): void => {
+    const t = settings?.liveTicker;
+    if (parentPath) navigate(parentPath);
+    else if (t)
+      // Link-Bausteine nachgeladen (Bundle-Budget).
+      void import('../../domain/live-link').then((m) =>
+        navigate(
+          m.viewerLinkPath({ topic: t.topic, viewKey: t.viewKey, orgPub: t.orgPub, title: remembered?.title ?? '' }),
+        ),
+      );
+  };
 
   // FR-007: Signal bei 00:00 und jeder vollen Nachspielminute; einmal je Schwelle, auch nach Neuladen.
   const due = clock?.dueThresholds.join(',') ?? '';
@@ -357,7 +490,7 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   const ownShort = shortTeamName(game.ownTeam);
   // Spec 025 FR-F01: lokal = nicht beendet und dieses Handy sendet es nicht (auch ohne Kopplung und ohne Link);
   // erst entscheiden, wenn die Einstellungen geladen sind (sonst blitzte das Band bei gekoppelten Handys kurz auf).
-  const local = settings === null ? 'none' : localKind({ game, sends: liveKey !== null });
+  const local = view?.kind ?? 'none';
   const s = score(game);
   const ha = homeAway(game.venue, s);
   const [homeSide, awaySide]: [Side, Side] = game.venue === 'home' ? ['own', 'opp'] : ['opp', 'own'];
@@ -605,22 +738,24 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
     handedOver: now < handedUntil,
     shareResult: !!shareMsg && now < shareUntil,
     doubleTap: now < hintUntil,
+    // Spec 025 FR-F27, FR-F30: Bänder "wartet" und "aus" (ein Tor-Meldeband hat Vorrang, US4-S2).
+    parentOff: view?.band === 'off',
   });
+  // Die Bänder gibt es nur mit dem nachgeladenen Teil (ohne ihn kennt der Bildschirm keinen Status).
+  const tickerHint: BandHint = { testId: 'ticker-band', text: '' };
   const hints: Record<SlotHint, BandHint> = {
     handedOver: {
       testId: 'live-handed-over',
-      // Spec 024 FR-E12: mit Namen, wenn der neue Stand ihn nennt; US4-S3: Tickern für Eltern ausgeschaltet.
+      // Spec 024 FR-E12: mit Namen, wenn der neue Stand ihn nennt.
       // Spec 025 FR-F35 Zeile 7: Name des übernehmenden Handys, sonst "Ein anderes Handy".
-      text: offNotice ? (
-        'Die Trainer haben das Tickern für Eltern ausgeschaltet. Hier wird nur noch lokal erfasst.'
-      ) : (
-        <Tagged parts={handedOverHint(tickerWho(handedBy), ownKey ?? teamShortLabel(game.ownTeam))} />
-      ),
+      text: <Tagged parts={handedOverHint(tickerWho(handedBy), ownKey ?? teamShortLabel(game.ownTeam))} />,
     },
     shareResult: { testId: 'share-result', text: shareMsg },
     doubleTap: { testId: 'double-tap-hint', text: 'Schon gezählt' },
+    parentOff: tickerHint,
   };
-  const bandHint = slot.hint ? hints[slot.hint] : null;
+  const tickerSlot = slot.hint === 'parentOff';
+  const bandHint = slot.hint && !(tickerSlot && tickerUi) ? hints[slot.hint] : null;
   const undoAction = (testId: string, onClick: () => void): BandAction => ({
     label: 'Rückgängig',
     testId,
@@ -634,7 +769,7 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
         ? {
             testId: 'undo-bar',
             // Spec 025 F17: "Tor <Torschütze oder Mannschaft>, <Stand>. <Satz>"; die Minute steht in der Torliste.
-            text: goalFlash(game, undoGoalObj, roster, localSentence(local)),
+            text: goalFlash(game, undoGoalObj, roster, view?.sentence ?? ''),
             actions: [undoAction('btn-undo', () => doUndo(undoGoalObj.id))],
           }
         : null,
@@ -695,12 +830,15 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   const msg = slot.message ? messages[slot.message]() : null;
   const band = msg ? (
     <MessageBand testId={msg.testId} text={msg.text} actions={msg.actions} hint={bandHint} />
+  ) : tickerSlot && tickerUi && view ? (
+    <tickerUi.TickerBand view={view} onSpieltag={toSpieltag} />
   ) : bandHint ? (
     <MessageBand testId="message-band" hint={bandHint} />
   ) : null;
 
   return (
     <main
+      ref={mainRef}
       class={docked ? 'game game--pick' : status === 'finished' && !shootoutActive ? 'game game--done' : 'game'}
       onPointerDown={reArmAudio}
     >
@@ -724,8 +862,7 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
             Ton aus · tippen
           </button>
         )}
-        {/* Spec 024: Eltern sehen den Live-Zustand in der Zeile darunter; so passt "Zum Spieltag" auch auf das SE. */}
-        {!parentPath && <LivePill game={game} />}
+        {/* Spec 025 F6: der Live-Zustand steht in der Statuszeile darunter (auch auf Trainer-Handys). */}
         {parentPath && (
           <button
             type="button"
@@ -783,23 +920,8 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
             {LOCAL_TAG}
           </p>
         ))}
-      {parentPath && (
-        <p
-          class={(game.liveHandedOver && game.live === false) || parentOff ? 'parent-as parent-as--off' : 'parent-as'}
-          data-testid="parent-as"
-        >
-          {(game.liveHandedOver && game.live === false) || parentOff ? (
-            'Nur noch lokal erfasst'
-          ) : (
-            <>
-              <span class="live-pill__dot" aria-hidden="true" />
-              <span>
-                Du tickerst als <strong>{settings?.tickerName ?? ''}</strong> · live
-              </span>
-            </>
-          )}
-        </p>
-      )}
+      {/* Spec 025 FR-F19: Statuszeile jedes gesendeten Spiels (ersetzt "Du tickerst als … · live" und "Live"). */}
+      {view?.kind === 'status' && tickerUi && <tickerUi.StatusLine view={view} />}
       {/*
         Spec 021 FR-W10: alles zwischen Kopfzeile und Tor-Bereich in einer Fläche; die Schnellauswahl füllt sie genau
         (Flex statt fester Rechnung). Im Elfmeterschießen ohne eigene Fläche (Inhalt wie bisher direkt im Spiel).
@@ -817,16 +939,33 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
         />
         {shootoutActive && band && <div class="band-dock">{band}</div>}
         {shootoutActive ? (
-          <ShootoutView
-            game={game}
-            players={roster}
-            sort={sort}
-            ownName={ownShort}
-            dark={dark}
-            onShot={(hit, who) => update(addShot(cur(), hit, who, Date.now()))}
-            onUndo={() => update(undoShot(cur()))}
-            onEnd={() => setAsk({ kind: 'endShootout' })}
-          />
+          !shootoutUi ? (
+            <div class="shootout-loading" data-testid="shootout-loading" role="status">
+              <p>Elfmeterschießen wird geladen …</p>
+              {/* Ein fehlgeschlagener Import bleibt in manchen Browsern (WebKit) gemerkt: dann hilft nur Neuladen. */}
+              {shootoutTry > 0 && (
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--tall"
+                  data-testid="shootout-reload"
+                  onClick={() => setShootoutTry((n) => n + 1)}
+                >
+                  Neu laden
+                </button>
+              )}
+            </div>
+          ) : (
+            <shootoutUi.ShootoutView
+              game={game}
+              players={roster}
+              sort={sort}
+              ownName={ownShort}
+              dark={dark}
+              onShot={(hit, who) => update(addShot(cur(), hit, who, Date.now()))}
+              onUndo={() => update(undoShot(cur()))}
+              onEnd={() => setAsk({ kind: 'endShootout' })}
+            />
+          )
         ) : (
           <>
             {game.shootout?.done &&
@@ -963,7 +1102,7 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
               onOpen={(g) => setEdit({ kind: 'goal', goalId: g.id })}
               events={allEvents}
               onOpenEvent={(ev) => (ev.kind === 'mark' ? setMarkSheet(ev.id) : setEvSheet(ev.id))}
-              marks={localMarks(game, local)}
+              marks={view?.marks ?? {}}
             />
           </>
         )}
@@ -1134,7 +1273,7 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
             </button>
           )}
           {/* Spec 020 FR-E61: ganz unten; "Nicht live senden" in Gefahr-Farbe wie "Live beenden …". */}
-          {liveStatus !== null && liveStatus !== 'handed' && !parentPath && (
+          {ownKey !== null && !(game.liveHandedOver && game.live === false) && !parentPath && (
             <button
               type="button"
               class={game.live === false ? 'btn btn--secondary' : 'btn btn--secondary live__action--danger'}

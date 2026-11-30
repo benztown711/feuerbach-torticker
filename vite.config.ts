@@ -47,6 +47,22 @@ const manifestLinkBySkript = (): Plugin => ({
   },
 });
 
+/**
+ * Spec 025 R-13: Adresse des gebauten Elfmeterschießen-Teils für einen neuen Versuch unter frischer Adresse
+ * (`chunk-map.json`, nicht im Precache: ein neuer Versuch braucht ohnehin Netz).
+ */
+const chunkMap = (): Plugin => ({
+  name: 'torticker:chunk-map',
+  apply: 'build',
+  generateBundle(_options, bundle) {
+    const map: Record<string, string> = {};
+    for (const c of Object.values(bundle))
+      if (c.type === 'chunk' && c.facadeModuleId?.endsWith('/src/ui/components/shootout.tsx'))
+        map.shootout = c.fileName;
+    this.emitFile({ type: 'asset', fileName: 'chunk-map.json', source: JSON.stringify(map) });
+  },
+});
+
 export default defineConfig({
   base: BASE,
   // App-Version für die Sicherung (FR-024, Feinschliff)
@@ -67,6 +83,7 @@ export default defineConfig({
       },
     }),
     manifestLinkBySkript(),
+    chunkMap(),
   ],
   build: {
     target: 'es2022',

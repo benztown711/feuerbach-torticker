@@ -107,6 +107,10 @@ export interface GameWatch {
   onChange(cb: () => void): () => void;
   /** Spec 024: aktueller Stand (Kader-Kopien für Eltern, Konfiguration). */
   board(): Board;
+  /** Spec 025 R-01: in dieser Sitzung vom Dienst geladen ("Konfiguration bekannt"). */
+  loaded(): boolean;
+  /** Spec 025 R-01: Stand dieses Spiels im Spieltag dieses Handys (eigenes Echo, nach dem Filter). */
+  entry(gameId: string, team: string): BoardEntry | null;
   stop(): void;
 }
 
@@ -153,6 +157,8 @@ export function watchGame(live: LiveSpieltag, hooks: GameWatchHooks, deps: Parti
     check,
     onChange: (cb) => r.onChange(cb),
     board: () => r.get().board,
+    loaded: () => r.get().loaded,
+    entry: (gameId, team) => r.get().board.games.find((e) => e.snap.gameId === gameId && e.snap.team === team) ?? null,
     stop: () => r.stop(),
   };
 }

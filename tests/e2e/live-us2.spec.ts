@@ -26,9 +26,11 @@ const backAndForth = (page: Page) =>
 test('006 US2-S1 Anpfiff kommt mit Gegner, Trikots und 0:0 beim Dienst an', async ({ page, relay, recorded }) => {
   const links = await createLive(page, recorded, { teams: ['E1', 'E2'] });
   await startGame(page, { ownTeam: E1, opponent: 'TSV Musterstadt' });
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'on');
-  await expect(page.getByTestId('live-pill')).toHaveText('Live');
+  // Spec 025 F6: die Statuszeile ersetzt das Kennzeichen "Live"
+  await expect(page.getByTestId('ticker-status')).toBeVisible();
+  await expect(page.getByTestId('live-pill')).toHaveCount(0);
   await settle(page);
+  await expect(page.getByTestId('ticker-status-line1')).toHaveText('Im Spieltag sichtbar: 0:0');
   await expect
     .poll(async () => ((await latestState(relay, links.viewer)) as State | undefined)?.clock?.map((c) => c[0]))
     .toEqual(['kickoff']);
@@ -87,7 +89,7 @@ test('006 US2-S3 Pausenpfiff und Schlusspfiff kommen an', async ({ page, relay, 
   await expect.poll(types).toEqual(['kickoff', 'sectionEnd', 'kickoff', 'fullTime']);
 });
 
-test('006 US2-S4 ohne Netz zählt das Tor sofort, Kennzeichen "wartet auf Netz", danach kommt der Stand an', async ({
+test('006 US2-S4 ohne Netz zählt das Tor sofort, Statuszeile "Senden klappt gerade nicht" (025 F6), danach kommt der Stand an', async ({
   page,
   relay,
   recorded,
@@ -100,13 +102,15 @@ test('006 US2-S4 ohne Netz zählt das Tor sofort, Kennzeichen "wartet auf Netz",
   await page.getByTestId('btn-goal-own').click();
   await expect(page.getByTestId('score')).toHaveText('1 : 0');
   await page.clock.runFor(35_000);
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'wait');
-  await expect(page.getByTestId('live-pill')).toHaveText('Wartet auf Netz');
+  // Spec 025 US3-S6: Rang 4 statt "Wartet auf Netz"
+  await expect(page.getByTestId('ticker-status-line1')).toHaveText(
+    'Senden klappt gerade nicht. Im Spieltag steht noch 0:0',
+  );
   relay.fail = false;
   await page.clock.runFor(35_000);
   await expect.poll(async () => ((await latestState(relay, links.viewer)) as State | undefined)?.goals?.length).toBe(1);
   await page.clock.runFor(6_000);
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'on');
+  await expect(page.getByTestId('ticker-status-line1')).toHaveText('Im Spieltag sichtbar: 1:0');
 });
 
 test('006 US2-S5 Spiel einer Mannschaft außerhalb des Live-Spieltags wird nicht gesendet', async ({
@@ -117,7 +121,7 @@ test('006 US2-S5 Spiel einer Mannschaft außerhalb des Live-Spieltags wird nicht
   const links = await createLive(page, recorded, { teams: ['E1', 'E2'], without: ['E2'] });
   await startGame(page, { ownTeam: 'Sportvg Feuerbach E2' });
   await expect(page.getByTestId('btn-pause')).toBeVisible();
-  await expect(page.getByTestId('live-pill')).toHaveCount(0);
+  await expect(page.getByTestId('ticker-status')).toHaveCount(0);
   await page.getByTestId('btn-menu').click();
   await expect(page.getByTestId('menu-live-toggle')).toHaveCount(0);
   await settle(page);
@@ -135,7 +139,9 @@ test('006 US2-S6 "Nicht live senden" schickt off, "Live senden" wieder den Stand
   await page.getByTestId('btn-menu').click();
   await expect(page.getByTestId('menu-live-toggle')).toHaveText('Nicht live senden');
   await page.getByTestId('menu-live-toggle').click();
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'off');
+  // Spec 025 FR-F06: bewusst lokal, kleine Kennzeichnung statt Statuszeile
+  await expect(page.getByTestId('local-tag')).toBeVisible();
+  await expect(page.getByTestId('ticker-status')).toHaveCount(0);
   await settle(page);
   await expect.poll(async () => (await latestState(relay, links.viewer))?.state).toBe('off');
   await page.getByTestId('btn-menu').click();
@@ -205,7 +211,7 @@ test('006 SC-L06 Meldungen enthalten weder Mannschafts- noch Spielernamen im Kla
   }
 });
 
-test('006 FR-L08 FR-033 Spielbildschirm mit Kennzeichen passt aufs iPhone SE, auch mit "Wartet auf Netz"', async ({
+test('006 FR-L08 FR-033 Spielbildschirm mit Statuszeile passt aufs iPhone SE, auch mit "Senden klappt gerade nicht" (025 F6)', async ({
   page,
   relay,
   recorded,
@@ -217,16 +223,16 @@ test('006 FR-L08 FR-033 Spielbildschirm mit Kennzeichen passt aufs iPhone SE, au
   await forward(page, MIN);
   await page.getByTestId('btn-goal-own').click();
   await page.clock.runFor(35_000);
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'wait');
+  await expect(page.getByTestId('ticker-status-line1')).toHaveText(/^Senden klappt gerade nicht\./);
   const scroll = await page.evaluate(() => {
     const el = document.scrollingElement as HTMLElement;
     return { sh: el.scrollHeight, ih: window.innerHeight, sw: el.scrollWidth, iw: window.innerWidth };
   });
   expect(scroll.sh).toBeLessThanOrEqual(scroll.ih);
   expect(scroll.sw).toBeLessThanOrEqual(scroll.iw);
-  const pill = await page.getByTestId('live-pill').boundingBox();
+  const status = await page.getByTestId('ticker-status').boundingBox();
   const menu = await page.getByTestId('btn-menu').boundingBox();
-  expect((pill?.x ?? 0) + (pill?.width ?? 0)).toBeLessThanOrEqual(menu?.x ?? 0);
+  expect((status?.x ?? 0) + (status?.width ?? 0)).toBeLessThanOrEqual(375);
   expect((menu?.x ?? 0) + (menu?.width ?? 0)).toBeLessThanOrEqual(375);
 });
 
@@ -246,7 +252,7 @@ test('006 US2-S8 FR-L09 "Live aufs Dashboard" beim Anlegen: an sendet, aus sende
   await page.getByTestId('input-opponent').fill('Testspiel SV');
   await page.getByTestId('btn-create').click();
   await page.getByTestId('btn-kickoff').click();
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'off');
+  await expect(page.getByTestId('local-tag')).toBeVisible();
   await settle(page);
   const opps = async () => (await liveStates(relay, links.viewer)).map((s) => s.opp);
   expect(await opps()).not.toContain('Testspiel SV');
@@ -267,7 +273,7 @@ test('006 US2-S9 FR-L04 ein zweites Trainer-Handy sendet E2 und am nächsten Woc
   const b = await newDevice();
   await pasteLink(b, links.trainer);
   await startGame(b, { ownTeam: 'Sportvg Feuerbach E2', opponent: 'SV Beispielhausen' });
-  await expect(b.getByTestId('live-pill')).toHaveAttribute('data-state', 'on');
+  await expect(b.getByTestId('ticker-status')).toBeVisible();
   await b.clock.runFor(6_000);
   await expect.poll(async () => (await latestState(relay, links.viewer))?.team).toBe('E2');
   await b.getByTestId('btn-section-end').click();

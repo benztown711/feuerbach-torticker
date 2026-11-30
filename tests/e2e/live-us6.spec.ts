@@ -64,7 +64,7 @@ test('006 US6-S1 US6-S2 US6-S3 B übernimmt das laufende E2-Spiel von A mit Stan
   await expect(b.getByTestId('team-away')).toHaveText('TSV Musterstadt');
   await expect(b.getByTestId('score')).toContainText('1');
   await expect(b.getByTestId('btn-pause')).toBeVisible();
-  await expect(b.getByTestId('live-pill')).toHaveAttribute('data-state', 'on');
+  await expect(b.getByTestId('ticker-status')).toBeVisible();
   await b.getByTestId('btn-goal-own').click();
   await b.clock.runFor(6_000);
   await expect
@@ -85,7 +85,7 @@ test('006 US6-S1 US6-S2 US6-S3 B übernimmt das laufende E2-Spiel von A mit Stan
     .evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
   expect(lines).toBeLessThanOrEqual(3);
   await expect(page.locator('.band')).toHaveCount(1);
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'handed');
+  await expect(page.getByTestId('ticker-status')).toHaveAttribute('data-rank', '1');
   const before = relay.all().length;
   await page.getByTestId('btn-goal-opp').click();
   await settle(page);
@@ -115,7 +115,7 @@ test('006 US6-S4 "Nur hier erfassen" legt das Spiel an, ohne es zu senden', asyn
   await b.getByTestId('takeover-private').click();
   await expect(b.getByTestId('btn-kickoff')).toBeVisible();
   await b.getByTestId('btn-kickoff').click();
-  await expect(b.getByTestId('live-pill')).toHaveAttribute('data-state', 'off');
+  await expect(b.getByTestId('local-tag')).toBeVisible();
   await b.clock.runFor(6_000);
   const ids = new Set((await liveStates(relay, links.viewer)).map((s) => s.gameId));
   expect([...ids]).toEqual([gameId]);

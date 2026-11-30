@@ -645,7 +645,9 @@ body:has(.page:not(.dash, .lead-link)) {
   flex: 1 1 0;
   min-height: calc(2 * 48px + 2px);
   margin: var(--space-2) var(--space-4) 0;
-  padding: 0 var(--space-2);
+
+  /* Design-Check PR #113: ein Band über den Tor-Flächen verdeckt nie die letzten Zeilen (--band-h setzt das Spiel). */
+  padding: 0 var(--space-2) var(--band-h, 0);
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: var(--radius-md);
@@ -655,6 +657,7 @@ body:has(.page:not(.dash, .lead-link)) {
 /* Spec 021 FR-W34: Nach dem Schlusspfiff nur so hoch wie der Inhalt; der Rest bis "Nächstes Spiel" ist Seitenhintergrund. */
 .game--done .goal-list {
   flex: 0 1 auto;
+  padding-bottom: 0;
 }
 
 .goal-list__empty {
@@ -1206,6 +1209,15 @@ body:has(.page:not(.dash, .lead-link)) {
 /* Was unter der Auswahl liegt, ruht für ihre Dauer (auch für Screenreader); Kopfzeile, Blätter und Tor-Knöpfe nicht. */
 .game--pick :is(.live-others, .scoreboard, .clock, .controls, .event-row, .goal-list) {
   visibility: hidden;
+}
+
+/*
+ * Spec 025 (Review #113): mit Statuszeile kann die Mitte auf dem iPhone SE höher sein als der Platz. Während der
+ * Auswahl schrumpft sie auf den Platz zwischen Kopfbereich und Tor-Knöpfen, damit der Bildschirm nicht scrollt.
+ */
+.game--pick .game__body {
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* ---------- Overlays: Abfrage und Aktionsblatt ---------- */
@@ -3124,39 +3136,7 @@ body:has(.page:not(.dash, .lead-link)) {
   line-height: 22px;
 }
 
-/* Spec 006 FR-L08: Kennzeichen "Live" im Spielbildschirm */
-.live-pill {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 32px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-decoration: none;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.live-pill--on {
-  background: var(--color-rot-tief);
-  color: var(--color-on-rot);
-}
-
-.live-pill--wait {
-  background: var(--color-rot-hell);
-  color: var(--color-ink);
-}
-
-.live-pill--off {
-  border: 1px solid var(--color-line);
-  background: var(--color-surface-alt);
-  color: var(--color-ink-muted);
-}
-
+/* Pulsierender Punkt "live" (Dashboard, Start); das Kennzeichen im Spiel ersetzt seit Spec 025 die Statuszeile (F6). */
 .live-pill__dot {
   width: 8px;
   height: 8px;
@@ -4365,30 +4345,6 @@ button.plan__row {
   font-size: 15px;
 }
 
-.parent-as {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-1) var(--space-4);
-  border-bottom: 1px solid var(--color-line);
-  color: var(--color-ink-muted);
-  font-size: 13px;
-}
-
-.parent-as .live-pill__dot {
-  color: var(--color-rot-text);
-}
-
-.parent-as strong {
-  color: var(--color-ink);
-}
-
-.parent-as--off {
-  color: var(--color-rot-text);
-  font-weight: 700;
-}
-
 /* Spec 024 US5: Frage "In deine Spiele übernehmen?" auf dem Startbildschirm. */
 .start__parent {
   display: grid;
@@ -4480,4 +4436,120 @@ button.plan__row {
   font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
+}
+
+/* FR-F21: "gesendet" und "sichtbar" melden keine Abweichung, also ruhig; "wartet", "nicht sichtbar", "nur hier" rot. */
+.goal-mark--quiet {
+  color: var(--color-ink-muted);
+}
+
+.icon--round {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Spec 025 PR 2: Statuszeile und Bänder ---------- */
+
+/* FR-F19: unter der Kopfzeile, Symbol und zwei Zeilen; bei Standardschrift höchstens 56 px, wächst mit der Schrift. */
+.ticker-status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+
+  /* F23 (Entscheidung Atti 30.11.2026): Typo-Skala t-text, 16 px, lesbar am Spielfeldrand; höchstens 64 pt hoch.
+     Bei großer Schrift wächst sie bis 20 px mit, damit die Tor-Flächen auf dem SE ganz im Bild bleiben. */
+  font-size: min(1rem, 20px);
+  line-height: 1.25;
+}
+
+/* Rang 1 bis 4: rot-hell; die Bedeutung tragen zusätzlich Symbol und Wort (FR-F38). */
+.ticker-status--alert {
+  background: var(--color-rot-hell);
+}
+
+.ticker-status__icon {
+  display: flex;
+  flex: none;
+}
+
+.ticker-status__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+}
+
+.ticker-status__line2 {
+  color: var(--color-ink);
+}
+
+.ticker-status__short {
+  display: none;
+}
+
+/* FR-F27: bei geringer Höhe (iPhone SE) einzeilig: Zeile 1 und kurzer Zusatz; die Tor-Flächen füllen den Rest. */
+@media (height <= 700px) {
+  .ticker-status__text {
+    display: block;
+  }
+
+  .ticker-status__line2 {
+    display: none;
+  }
+
+  .ticker-status__short {
+    display: inline;
+  }
+
+  /* Mit Statuszeile: erst schrumpft die Mitte bis auf ihr Minimum (Torliste mit zwei Zeilen), dann die
+     Tor-Flächen, nie unter 64 pt (FR-F27, FR-F37). Ohne Statuszeile gilt 019 FR-A23 (150 pt) unverändert. */
+  .game:has(.ticker-status) .game__body {
+    flex-shrink: 1000;
+  }
+
+  .game:has(.ticker-status) .goal-zone {
+    min-height: calc(64px + var(--space-2) + var(--space-4));
+  }
+}
+
+/* FR-F30: Band "aus" im Meldeplatz über den Tor-Flächen (Mockup f5); wartende Tore meldet allein die Statuszeile (FR-F27). */
+.band--warn {
+  gap: var(--space-2);
+  border: 2px solid var(--color-rot-text);
+  background: var(--color-rot-hell);
+  color: var(--color-ink);
+}
+
+/* Design-Check PR #113: "Zum Spieltag" in eigener Zeile über die volle Breite, damit der Text zweizeilig bleibt. */
+.band--warn .band__btn {
+  flex: 1 1 100%;
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.ticker-band__text {
+  flex: 1 1 10rem;
+  min-width: 0;
+  margin: 0;
+  font-size: min(0.9375rem, 22px);
+  line-height: 1.3;
+}
+
+/* Review #113: Elfmeterschießen wird nachgeladen; bis dahin ein Ladehinweis statt einer leeren Fläche. */
+.shootout-loading {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+.shootout-loading p {
+  margin: 0;
 }

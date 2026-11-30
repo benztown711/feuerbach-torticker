@@ -433,7 +433,7 @@ test('020 US2-S13 FR-E60 Spielmenü ohne "Eltern live zuschauen lassen": "Teilen
   await expect.poll(async () => (await recorded()).shares.length).toBe(1);
   await expect(page.getByTestId('live-start-done')).toBeVisible();
   await page.getByTestId('live-start-sheet').getByRole('button', { name: 'Schließen' }).click();
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'on');
+  await expect(page.getByTestId('ticker-status')).toBeVisible();
   await page.clock.runFor(6_000);
   await expect.poll(() => relay.all().length).toBeGreaterThan(0);
 
@@ -441,12 +441,12 @@ test('020 US2-S13 FR-E60 Spielmenü ohne "Eltern live zuschauen lassen": "Teilen
   await openMenu(page);
   await expect(page.getByTestId('menu-live-quick')).toHaveCount(0);
   await page.getByTestId('menu-live-toggle').click();
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'off');
+  await expect(page.getByTestId('local-tag')).toBeVisible();
   await openMenu(page);
   await page.getByTestId('menu-share').click();
   await page.getByTestId('share-live').click();
   await expect.poll(async () => (await recorded()).shares.length).toBe(2);
-  await expect(page.getByTestId('live-pill')).toHaveAttribute('data-state', 'on');
+  await expect(page.getByTestId('ticker-status')).toBeVisible();
 });
 
 test('020 US2-S14 FR-E61 "Nicht live senden" ist der letzte Eintrag und wie "Live beenden …" gestaltet', async ({

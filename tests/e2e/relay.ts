@@ -58,6 +58,7 @@ interface Socket {
   topic: string;
   name: string;
   ws: WebSocketRoute;
+  context: BrowserContext;
 }
 
 const CORS = { 'access-control-allow-origin': '*' };
@@ -89,6 +90,8 @@ export class FakeRelay {
   /** Antwortcodes der Schreibanfragen in Reihenfolge. */
   readonly statuses: number[] = [];
   private failing = false;
+  /** Spec 025 R-10: Echo bleibt aus (Schreibanfragen werden angenommen und gespeichert, aber nicht verteilt). */
+  echo = true;
   /** Verschiebung der Serveruhr (ms), z. B. um eine falsch gehende Uhr zu prüfen. */
   offsetMs = 0;
   /** Langsamer Empfang: `hello` kommt erst nach so vielen Millisekunden (echte Zeit). */
@@ -102,6 +105,35 @@ export class FakeRelay {
   set fail(v: boolean) {
     this.failing = v;
     if (v) for (const s of [...this.sockets]) this.drop(s);
+  }
+
+  /** Offene Verbindungen eines Handys (Review #113: altes beendetes Spiel öffnet keine). */
+  openSockets(context: BrowserContext): number {
+    return [...this.sockets].filter((s) => s.context === context).length;
+  }
+
+  /** Spec 025: Handys ohne Netz (abgefangene Anfragen erfasst `context.setOffline` nicht). */
+  private readonly offline = new Set<BrowserContext>();
+
+  /**
+   * Spec 025 (R-10): ein Handy meldet kein Netz (`navigator.onLine`, Ereignis `offline`) und erreicht den Dienst nicht;
+   * die anderen Handys bleiben verbunden.
+   */
+  async setOffline(context: BrowserContext, v: boolean): Promise<void> {
+    if (v) {
+      this.offline.add(context);
+      for (const s of [...this.sockets]) if (s.context === context) this.drop(s);
+    } else this.offline.delete(context);
+    await context.setOffline(v);
+    // WebKit meldet `context.setOffline` nicht zuverlässig über `navigator.onLine` und die Ereignisse
+    // `online`/`offline`: das Handy meldet es hier selbst, in jedem offenen Bildschirm.
+    for (const page of context.pages())
+      await page
+        .evaluate((online) => {
+          Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => online });
+          window.dispatchEvent(new Event(online ? 'online' : 'offline'));
+        }, !v)
+        .catch(() => undefined);
   }
 
   nowMs(): number {
@@ -141,10 +173,10 @@ export class FakeRelay {
   }
 
   async attach(context: BrowserContext): Promise<void> {
-    await context.route(`${RELAY_ORIGIN}/**`, (route) => this.handle(route));
+    await context.route(`${RELAY_ORIGIN}/**`, (route) => this.handle(route, context));
     await context.routeWebSocket(
       (url) => url.href.startsWith(`${WS_ORIGIN}/`),
-      (ws) => this.open(ws),
+      (ws) => this.open(ws, context),
     );
   }
 
@@ -167,24 +199,24 @@ export class FakeRelay {
     s.ws.close({ code: 1011, reason: 'Netz weg' }).catch(() => undefined);
   }
 
-  private async open(ws: WebSocketRoute): Promise<void> {
+  private async open(ws: WebSocketRoute, context: BrowserContext): Promise<void> {
     const url = new URL(ws.url());
     const m = PATH.exec(url.pathname);
     const name = m ? objectName(m[1], m[2]) : null;
-    if (this.failing || !m?.[3] || !name) {
+    if (this.failing || this.offline.has(context) || !m?.[3] || !name) {
       await ws.close({ code: 1011, reason: 'nicht erreichbar' }).catch(() => undefined);
       return;
     }
     const topic = m[1] as string;
     const sinceText = url.searchParams.get('since');
     const since = sinceText !== null && /^\d{1,15}$/.test(sinceText) ? Number(sinceText) : 0;
-    const socket: Socket = { topic, name, ws };
+    const socket: Socket = { topic, name, ws, context };
     ws.onMessage((msg) => {
       if (msg === 'ping') ws.send('pong');
     });
     ws.onClose(() => this.sockets.delete(socket));
     if (this.delayMs > 0) await new Promise((r) => setTimeout(r, this.delayMs));
-    if (this.failing) {
+    if (this.failing || this.offline.has(context)) {
       await ws.close({ code: 1011, reason: 'Netz weg' }).catch(() => undefined);
       return;
     }
@@ -196,9 +228,9 @@ export class FakeRelay {
     this.sockets.add(socket);
   }
 
-  private async handle(route: Route): Promise<void> {
+  private async handle(route: Route, context: BrowserContext): Promise<void> {
     const req = route.request();
-    if (this.failing) return route.abort('internetdisconnected');
+    if (this.failing || this.offline.has(context)) return route.abort('internetdisconnected');
     if (req.method() === 'OPTIONS') {
       return route.fulfill({
         status: 204,
@@ -304,7 +336,8 @@ export class FakeRelay {
       this.loose.delete(topic);
     }
     this.history.push({ id: String(row.seq), time: Math.floor(now / 1000), message: w.body, topic });
-    for (const s of this.sockets) if (s.name === name) this.push(s, row);
+    // Spec 025 R-10: mit `echo = false` speichern, aber Spielstände nicht an offene Verbindungen verteilen.
+    if (this.echo || w.kind !== 'game') for (const s of this.sockets) if (s.name === name) this.push(s, row);
     return { seq: row.seq };
   }
 
