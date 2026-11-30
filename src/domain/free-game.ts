@@ -59,14 +59,18 @@ export function startSheetCase(o: {
 /** Server-Zeitpunkt, zu dem das Spiel auf seinem Handy angelegt wurde. */
 const createdOf = (e: BoardEntry): number => e.at - (e.snap.sentAt - e.snap.createdAt);
 const foreign = (e: BoardEntry, me: string): boolean => e.snap.tr === 1 || e.snap.by !== me;
+const ofTeam = (e: BoardEntry, team: string, id: string): boolean => e.snap.team === team && e.snap.gameId === id;
 
 /**
  * FR-T39, research.md R-T5: Hat ein anderes Handy fast gleichzeitig gestartet? Wird am Ende des Wartefensters
  * gefragt, wenn beide Stände beim Dienst sind; alle Handys sehen dann denselben jüngsten Stand je Spiel.
  * - Gleiche Kennung (Planspiel): Zeigt der Spieltag unter der eigenen Kennung einen fremden Ticker, hat das andere
  *   Handy gewonnen (der Spieltag zeigt sein Spiel, genau eine Tafel).
- * - `anyGame` (Weg "Selbst tickern", eigene Kennung): ein anderes laufendes oder angelegtes Spiel der Mannschaft mit
- *   fremdem Ticker, das nicht später angelegt wurde als das eigene (gleich alt: der kleinere Name gewinnt).
+ * - `anyGame` (Weg "Selbst tickern", eigene Kennung): ein anderes laufendes oder angelegtes Spiel der Mannschaft,
+ *   das nicht von diesem Handy stammt (`ownIds`; ein gleicher Name zählt hier als fremd) und nicht später angelegt
+ *   wurde als das eigene (gleich alt: der kleinere Name gewinnt). Beide Anlegezeiten kommen, sobald der eigene Stand
+ *   beim Dienst ist, aus derselben Rechnung über den Spieltag, damit beide Handys dasselbe Ergebnis finden.
+ * Grenze: Gleiche Kennung und gleicher Name auf zwei Handys sind nicht unterscheidbar (research.md R-T5).
  * Liefert den Eintrag des anderen Handys (für "<Name> tickert bereits.") oder `null`.
  */
 export function foreignStart(o: {
@@ -74,21 +78,25 @@ export function foreignStart(o: {
   team: string;
   gameId: string;
   me: string;
-  /** Anlegezeit des eigenen Spiels in Serverzeit. */
+  /** Anlegezeit des eigenen Spiels in Serverzeit (Rückfall, solange der eigene Stand nicht zurück ist). */
   startedAt: number;
   serverNow: number;
   anyGame: boolean;
+  /** Spiele, die dieses Handy selbst sendet (außer dem eben angelegten). */
+  ownIds?: readonly string[];
   timeZone?: string;
 }): BoardEntry | null {
   const today = dayKey(o.serverNow, o.timeZone);
+  const mine = o.board.games.find((e) => ofTeam(e, o.team, o.gameId) && !foreign(e, o.me));
+  const startedAt = mine ? createdOf(mine) : o.startedAt;
   const rivals = o.board.games.filter((e) => {
-    if (e.snap.team !== o.team || !foreign(e, o.me)) return false;
+    if (e.snap.team !== o.team) return false;
     const st = stateOf(e, o.serverNow, today, o.timeZone);
     if (!st.today || st.group === 'finished') return false;
-    if (e.snap.gameId === o.gameId) return true;
-    if (!o.anyGame) return false;
+    if (e.snap.gameId === o.gameId) return foreign(e, o.me);
+    if (!o.anyGame || (o.ownIds ?? []).includes(e.snap.gameId)) return false;
     const created = createdOf(e);
-    return created < o.startedAt || (created === o.startedAt && (e.snap.by ?? '') < o.me);
+    return created < startedAt || (created === startedAt && (e.snap.by ?? '') < o.me);
   });
   return rivals[0] ?? null;
 }

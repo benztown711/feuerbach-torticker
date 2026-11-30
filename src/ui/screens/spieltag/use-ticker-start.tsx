@@ -39,10 +39,12 @@ const START_SEEN_MS = 1500;
 const POLL_MS = 250;
 
 /**
- * R-T5: Verlierer eines Doppelstarts. Das eben angelegte Spiel nur hier löschen: ohne Sender kein Grabstein an den
- * Dienst (er würde die Tafel des anderen Handys löschen). Danach läuft der Sender für andere Spiele weiter.
+ * R-T5: Verlierer eines Doppelstarts. Planspiel (gleiche Kennung wie der Gewinner): nur hier löschen, ohne Sender kein
+ * Grabstein (er würde die Tafel des anderen Handys löschen). "Selbst tickern" (eigene Kennung): löschen mit Grabstein,
+ * damit keine zweite Tafel stehen bleibt. Danach läuft der Sender für andere Spiele weiter.
  */
-export async function discardStarted(id: string): Promise<void> {
+export async function discardStarted(id: string, shared: boolean): Promise<void> {
+  if (!shared) return deleteGames([id]);
   stopLiveSender();
   await deleteGames([id]);
   await startLiveSender();
@@ -67,6 +69,14 @@ export function useTickerStart(o: {
   const [force, setForce] = useState(false);
   const [error, setError] = useState('');
   const working = useRef(false);
+  /** Hook noch eingehängt (Wartefenster läuft nach dem Verlassen nicht weiter, holt nicht zurück ins Spiel). */
+  const alive = useRef(true);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    [],
+  );
   const stateRef = useRef(o.state);
   stateRef.current = o.state;
   useEffect(() => {
@@ -84,19 +94,24 @@ export function useTickerStart(o: {
     return () => window.removeEventListener('hashchange', off);
   }, [target]);
 
+  /** Eigene Spiele und gemerkten Namen vor dem Öffnen lesen: sonst gälte das eigene Spiel kurz als fremd. */
   const open = (t: StartTarget): void => {
-    const board = stateRef.current?.board;
-    const team = t.kind === 'plan' ? t.plan.team : t.input.team;
-    setSquad(board ? viewerPlayers(board.squads, team).length : 0);
-    setName(saved);
-    setLost(null);
-    setForce(false);
-    setError('');
-    setStarting(false);
-    setTarget(t);
-    void ownLiveIds()
-      .then(setOwn)
-      .catch(() => undefined);
+    void Promise.all([ownLiveIds(), tickerName()])
+      .catch((): [string[], string] => [[], saved])
+      .then(([ids, me]) => {
+        if (!alive.current) return;
+        const board = stateRef.current?.board;
+        const team = t.kind === 'plan' ? t.plan.team : t.input.team;
+        setSquad(board ? viewerPlayers(board.squads, team).length : 0);
+        setOwn(ids);
+        setSaved(me);
+        setName(me);
+        setLost(null);
+        setForce(false);
+        setError('');
+        setStarting(false);
+        setTarget(t);
+      });
   };
   const close = (): void => setTarget(null);
 
@@ -110,6 +125,7 @@ export function useTickerStart(o: {
     new Promise((resolve) => {
       const t0 = Date.now();
       const step = (): void => {
+        if (!alive.current) return resolve(null);
         const s = stateRef.current;
         const passed = Date.now() - t0;
         const seen = !!s?.board.games.some((e) => e.snap.team === team && e.snap.gameId === id);
@@ -124,6 +140,7 @@ export function useTickerStart(o: {
               startedAt,
               serverNow: now,
               anyGame: t.kind === 'self',
+              ownIds: own,
             }),
           );
           return;
@@ -145,12 +162,13 @@ export function useTickerStart(o: {
       try {
         const me = await saveTickerName(name);
         setSaved(me);
+        const startedAt = Date.now() + s.skew;
         const id =
           t.kind === 'plan' ? await startPlanned(view, s.board, t.plan) : await startGame(view, s.board, t.input);
-        const startedAt = Date.now() + s.skew;
         const rival = force ? null : await settle(t, id, me, startedAt);
+        if (!alive.current) return;
         if (rival) {
-          await discardStarted(id);
+          await discardStarted(id, t.kind === 'plan');
           setLost(rival);
           setStarting(false);
         } else {

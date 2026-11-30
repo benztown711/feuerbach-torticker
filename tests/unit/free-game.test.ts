@@ -160,4 +160,13 @@ describe('027 US5 foreignStart', () => {
     const nameless = entry(snap({ gameId: 'g2', createdAt: NOW, sentAt: NOW, by: undefined, tr: 1 }));
     expect(foreignStart({ ...base, gameId: 'g9', anyGame: true, board: board(nameless) })).toBe(nameless);
   });
+  it('code-review: eigene Anlegezeit aus dem Spieltag, gleicher Name auf anderem Spiel zählt, eigene Spiele nicht', () => {
+    // eigener Stand zurück: Anlegezeit NOW + 2000 aus dem Spieltag statt des späteren Rückfalls NOW + 5000
+    const mine = entry(snap({ gameId: 'g9', by: 'Paul', createdAt: NOW + 2000, sentAt: NOW + 2000 }));
+    const other = entry(snap({ gameId: 'g2', by: 'Paul', createdAt: NOW + 3000, sentAt: NOW + 3000 }));
+    const opts = { ...base, gameId: 'g9', anyGame: true, startedAt: NOW + 5000 };
+    expect(foreignStart({ ...opts, board: board(mine, other) })).toBeNull();
+    expect(foreignStart({ ...opts, board: board(other) })).toBe(other);
+    expect(foreignStart({ ...opts, ownIds: ['g2'], board: board(other) })).toBeNull();
+  });
 });
