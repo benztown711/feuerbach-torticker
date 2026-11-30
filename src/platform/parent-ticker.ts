@@ -1,10 +1,12 @@
 import { createGame } from '../domain/game';
 import { runningElsewhere, type Board, type BoardEntry } from '../domain/live-board';
 import { checkTickerName, parentAllowed } from '../domain/live-parent';
+import { liveSwitchGame } from '../domain/live-switch';
 import { takeoverGame } from '../domain/live-takeover';
 import { configOf } from '../domain/live-spieltag';
 import type { Game, PlanEntry, Schema, SignedData, Venue, ViewerLink } from '../domain/types';
 import { getGame, getPlayers, getSettings, listGames, putGame, putSettings, updateSettings } from './db';
+import { liveSettingsChanged } from './live-events';
 import { startLiveSender } from './live-sender';
 
 /**
@@ -90,6 +92,29 @@ export async function adoptTickerConfig(signed: SignedData): Promise<boolean> {
   await putSettings(updated);
   await startLiveSender(updated);
   return true;
+}
+
+/**
+ * Spec 025 US5 (FR-F10, FR-F11, research.md R-02): "Live schalten" im Blatt "Eltern-Link einfügen". Merkt Namen und
+ * Spieltag (mit der aktuellen signierten Konfiguration, auch nach "wieder an", US4-S8) und speichert dasselbe Spiel
+ * mit Stand, Uhr und Toren für die gewählte Mannschaft; der Sender sendet es sofort. Bewusste Aktion (FR-F39).
+ */
+export async function switchLive(view: View, board: Board, gameId: string, team: string, name: string): Promise<Game> {
+  if (await isTrainerDevice()) throw new Error('Auf diesem Handy tickerst du als Trainer.');
+  const detail = teamOf(board, team);
+  if (!detail || !canTick(board, team)) throw new Error('Für diese Mannschaft dürfen Eltern nicht tickern.');
+  const check = checkTickerName(name);
+  if (!check.ok) throw new Error(check.error);
+  const game = await getGame(gameId);
+  if (!game || (game.status === 'finished' && !(game.shootout && !game.shootout.done)))
+    throw new Error('Dieses Spiel kann nicht mehr live gehen.');
+  await saveTickerName(check.name);
+  await becomeTicker(view, board);
+  const next = liveSwitchGame(game, detail.name, await getPlayers());
+  await putGame(next);
+  // Offene Bildschirme (Spielbildschirm derselben Route) lesen Eltern-Daten und Namen neu.
+  liveSettingsChanged(await getSettings());
+  return next;
 }
 
 /** US2-S6, US3-S3: Tickert gerade ein anderes Handy die Mannschaft? */

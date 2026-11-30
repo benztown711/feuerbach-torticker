@@ -222,6 +222,44 @@ describe('006 FR-L06 SC-L01 Lead-Handy sendet automatisch (research.md R-L3)', (
     t.sender.stop();
   });
 
+  it('025 FR-F06 FR-F14 "Nur auf diesem Handy lassen": nie senden, kein Lebenszeichen, kein Grabstein; "Live schalten" sendet', async () => {
+    const t = setup();
+    const g: Game = { ...kickoff(newGame(), T0), localOnly: true };
+    t.sender.handle({ kind: 'put', game: g });
+    expect(t.sender.progress(g.id).pending).toBeNull();
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_MS * 2);
+    t.setHidden(true);
+    t.setHidden(false);
+    await vi.advanceTimersByTimeAsync(MIN_GAP_MS);
+    t.sender.handle({ kind: 'delete', id: g.id, game: g });
+    // auch nach einem Neustart (Sender kennt das Spiel noch nicht)
+    const fresh = setup();
+    fresh.sender.handle({ kind: 'delete', id: g.id, game: g });
+    fresh.sender.resume([g]);
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_MS);
+    expect(t.sent).toHaveLength(0);
+    expect(fresh.sent).toHaveLength(0);
+    // ein Spiel, das gesendet wurde und dann bewusst lokal wird, sendet nichts mehr (auch kein "off")
+    const s2 = setup();
+    const h = kickoff(newGame('Sportvg Feuerbach E1', 'g2'), T0);
+    s2.sender.handle({ kind: 'put', game: h });
+    await vi.advanceTimersByTimeAsync(0);
+    s2.sender.handle({ kind: 'put', game: { ...h, localOnly: true } });
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_MS * 2);
+    s2.sender.handle({ kind: 'delete', id: h.id, game: { ...h, localOnly: true } });
+    await vi.advanceTimersByTimeAsync(MIN_GAP_MS);
+    expect(s2.snaps().map((x) => x.state)).toEqual(['live']);
+    // "Live schalten" (ohne localOnly, live: true) sendet sofort
+    const rest: Game = { ...g, live: true };
+    delete rest.localOnly;
+    t.sender.handle({ kind: 'put', game: rest });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.snaps().map((x) => x.state)).toEqual(['live']);
+    t.sender.stop();
+    fresh.sender.stop();
+    s2.sender.stop();
+  });
+
   it('übernommenes Spiel sendet mit dem Übergabezähler, auch beim Löschen', async () => {
     const t = setup();
     const g = { ...newGame(), liveTakeover: 2 };

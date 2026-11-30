@@ -658,15 +658,34 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Warum steht „Nur auf diesem Handy“ in meinem Spiel?',
     answer:
-      'Das Spiel geht nicht an den Live-Spieltag, Eltern sehen es nicht. Steht unter der Kopfzeile das Band „Nur auf diesem Handy.“, sendet dieses Handy das Spiel nicht: Es kennt keinen Link (auch die App vom Home-Bildschirm hat einen eigenen Speicher und kennt den Link aus Safari nicht) oder die Mannschaft gehört nicht zum Live-Spieltag. Jedes Tor trägt „nur hier“. Nur die kleine Kennzeichnung „Nur auf diesem Handy“ heißt: „Nicht live senden“, „Live aufs Dashboard“ aus oder „Nur hier erfassen (nicht live)“ war gewählt; „Live senden“ im Menü „…“ schaltet es wieder ein.',
+      'Das Spiel geht nicht an den Spieltag, Eltern sehen es nicht. Steht unter der Kopfzeile das Band „Nur auf diesem Handy.“, sendet dieses Handy das Spiel nicht: Es kennt keinen Link (auch die App vom Home-Bildschirm hat einen eigenen Speicher) oder die Mannschaft gehört nicht zum Live-Spieltag. Jedes Tor trägt „nur hier“. Die kleine Kennzeichnung „Nur auf diesem Handy“ heißt: „Nur auf diesem Handy lassen“, „Nicht live senden“, „Nur hier erfassen (nicht live)“ oder „Live aufs Dashboard“ aus war gewählt. Das gilt nur für dieses eine Spiel.',
     steps: [
-      'Eltern: Link für Eltern aus der WhatsApp-Gruppe in Safari öffnen und dort tickern („Ich tickere dieses Spiel“).',
-      'Trainer: Handy unter „Mehr“, „Live für Eltern“ mit dem Trainer-Link koppeln; fehlt die Mannschaft, im Spiel über „…“, „Teilen“, „Live-Link für Eltern“ hinzufügen.',
+      'Eltern: im Band auf „Eltern-Link einfügen“ tippen, den Link für Eltern aus der WhatsApp-Gruppe einfügen und „Live schalten“; Stand, Uhr und Tore bleiben.',
+      'Trainer mit gekoppeltem Handy: im Band auf „Live-Link für Eltern“ tippen; fehlt die Mannschaft, kommt sie dazu.',
+      'Trainer ohne Kopplung: Handy unter „Mehr“, „Live für Eltern“ mit dem Trainer-Link koppeln.',
+      'Kleine Kennzeichnung zurücknehmen: im Menü „…“ auf „Eltern-Link einfügen“ bzw. „Live senden“ tippen.',
     ],
     keywords:
-      'nur auf diesem handy lokal nur hier band eltern sehen nicht home bildschirm app link fehlt nicht live senden stille tore',
-    sources: ['025 US1'],
-    related: ['live-senden', 'trainer-link', 'eltern-home'],
+      'nur auf diesem handy lokal nur hier band eltern sehen nicht home bildschirm app link fehlt nicht live senden stille tore eltern-link einfügen live-link für eltern nur auf diesem handy lassen',
+    sources: ['025 US1', '025 US5'],
+    related: ['eltern-link-einfuegen', 'live-senden', 'eltern-home'],
+  },
+  {
+    id: 'eltern-link-einfuegen',
+    topic: 'live',
+    title: 'Wie schalte ich ein Spiel live, das nur auf meinem Handy läuft?',
+    answer:
+      'Mit dem Link für Eltern, ohne etwas zu verlieren: „Live schalten“ übernimmt Stand, Uhr und Tore. Passt der Name deiner Mannschaft nicht, fragt die App „Für welche Mannschaft?“, beim ersten Mal auch nach deinem Vornamen. Steht „Paul tickert bereits E1.“, wähle „Zuschauen“ oder „Trotzdem live schalten“. Bei „Dieser Link gilt nicht mehr“ frag in der Elterngruppe nach dem neuen Link. Ohne Netz kann die App den Link nicht prüfen: später „Noch einmal prüfen“ tippen. „Nur auf diesem Handy lassen“ lässt das Spiel, wie es ist.',
+    steps: [
+      'Im Band „Nur auf diesem Handy.“ auf „Eltern-Link einfügen“ tippen.',
+      'In der WhatsApp-Elterngruppe den Link lange drücken und „Kopieren“ wählen.',
+      'Zurück im Torticker „Link einfügen“ tippen; die App erkennt den Spieltag.',
+      '„Live schalten“ tippen. Die Statuszeile zeigt dann „Gesendet“ und „Im Spieltag sichtbar“.',
+    ],
+    keywords:
+      'eltern-link einfügen live schalten nachträglich lokales spiel nur auf diesem handy whatsapp elterngruppe link kopieren spieltag erkannt mannschaft vorname trotzdem live schalten link gilt nicht mehr kein netz noch einmal prüfen home bildschirm',
+    sources: ['025 US5'],
+    related: ['nur-auf-diesem-handy', 'ticker-status', 'eltern-home'],
   },
   {
     id: 'spiel-vorabend',
@@ -959,13 +978,13 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie lege ich den Spieltag auf den Home-Bildschirm?',
     answer:
-      'Wer ein Spiel in der App vom Home-Bildschirm startet, ohne den Link zu kennen, sieht „Nur auf diesem Handy“: Die App hat dort einen eigenen Speicher und kennt den Link aus Safari nicht. Der Link für Eltern gilt die ganze Saison. Lege ihn auf den Home-Bildschirm, dann bist du mit einem Tipp dabei. Zeigt ein älteres Symbol „Neues Spiel“ statt des Spieltags, lösche es und lege den Link neu ab.',
+      'Wer ein Spiel in der App vom Home-Bildschirm startet, ohne den Link zu kennen, sieht „Nur auf diesem Handy“: Die App hat dort einen eigenen Speicher und kennt den Link aus Safari nicht. „Eltern-Link einfügen“ schaltet es live. Der Link für Eltern gilt die ganze Saison. Lege ihn auf den Home-Bildschirm, dann bist du mit einem Tipp dabei. Zeigt ein älteres Symbol „Neues Spiel“ statt des Spieltags, lösche es und lege den Link neu ab.',
     steps: [
       'iPhone: Link in Safari öffnen, auf „Teilen“ tippen, dann „Zum Home-Bildschirm“.',
       'Android: Link in Chrome öffnen, Menü, dann „Zum Startbildschirm hinzufügen“.',
     ],
     keywords: 'home bildschirm startbildschirm speichern lesezeichen saison nur auf diesem handy',
-    sources: ['006 US3', '025 US1', '026 US1'],
+    sources: ['006 US3', '025 US1', '025 US5', '026 US1'],
     parents: true,
     related: ['eltern-dashboard', 'eltern-teilen'],
   },
