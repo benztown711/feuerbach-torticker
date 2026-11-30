@@ -65,7 +65,7 @@ test('006 US1-S5 026 US1-S1 Zuschauer-Link im Torticker zeigt nur den Spieltag, 
   expect((await readStored<{ live: unknown }>(w, 'settings', 'app'))?.live ?? null).toBeNull();
 });
 
-test('006 US3-S1 US3-S10 026 US1-S2 US2-S1 US2-S2 zwei Tafeln in 5 s, Torverlauf auf der Spielseite, nur lesen', async ({
+test('006 US3-S1 US3-S10 026 US1-S2 US2-S1 US2-S2 US4-S1 US6-S1 zwei Tafeln in 5 s, Torverlauf auf der Spielseite, nur lesen', async ({
   page,
   recorded,
   relay,
@@ -105,10 +105,19 @@ test('006 US3-S1 US3-S10 026 US1-S2 US2-S1 US2-S2 zwei Tafeln in 5 s, Torverlauf
   await expect(v.getByTestId('torliste-leer')).toContainText('Noch keine Tore.');
   await v.getByTestId('spielseite-zurueck').click();
 
-  // US3-S10: nur lesen, keine Eingaben; Knöpfe sind Teilen, je Tafel "Alle Tore" und seit Spec 024 der Weg zum
-  // Tickern ("Spiel nicht dabei? Selbst tickern"); "Hilfe" ist ein Verweis
+  // US3-S10: nur lesen, keine Eingaben; Knöpfe sind Teilen, die Leiste "Alle · E1 · E2" (026 US4), je Tafel
+  // "Alle Tore" und seit Spec 024 der Weg zum Tickern ("Spiel nicht dabei? Selbst tickern"); "Ton" ist ein
+  // Schalter (026 US6), "Hilfe" ist ein Verweis
   await expect(v.locator('input, textarea, select')).toHaveCount(0);
-  await expect(v.getByTestId('spieltag').getByRole('button')).toHaveCount(4);
+  await expect(v.getByTestId('spieltag').getByRole('button')).toHaveText([
+    'Teilen',
+    'Alle',
+    'E1',
+    'E2',
+    'Alle Tore',
+    'Alle Tore',
+    /Spiel nicht dabei\? Selbst tickern/,
+  ]);
   await expect(v.getByTestId('selbst-tickern')).toBeVisible();
   await expect(v.getByTestId('spieltag').getByRole('link')).toHaveCount(1);
 });
