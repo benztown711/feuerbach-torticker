@@ -54,13 +54,14 @@ export async function parentsTrainer(
   return links;
 }
 
-/** Eltern-Handy tippt "Ich tickere dieses Spiel" (beim ersten Mal mit Namen). */
+/**
+ * Eltern-Handy tippt "Ich tickere dieses Spiel" unter der Zeile; seit Spec 027 (FR-T06) folgen die Spielseite mit dem
+ * Hauptknopf und das Tickern-Blatt mit dem Vornamen (beim ersten Mal eingetragen). "Los geht’s" tippt der Aufrufer.
+ */
 export async function tickAs(p: Page, name: string | null): Promise<void> {
   await tickButton(p, 'E2').click();
-  if (name !== null) {
-    await p.getByTestId('ticker-name-input').fill(name);
-    await p.getByTestId('ticker-name-ok').click();
-  }
+  await p.getByTestId('free-game-tick').click();
+  if (name !== null) await p.getByTestId('ticker-start-name').fill(name);
 }
 
 /** Paul tickert das Planspiel E2 und erzielt ein Tor (ohne Torschützen); ein Eltern-Handy aus `openViewer`. */

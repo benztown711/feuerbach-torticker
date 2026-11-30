@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './fixtures';
 import { MIN, forward, newGame, playFinishedGame, seedRoster, startGame } from './helpers';
-import { later, openTrainerSection, openViewer, sampleDashboard } from './live-helpers';
+import { later, liveSnap, openTrainerSection, openViewer, sampleDashboard, sendAs } from './live-helpers';
+import { freeGameScene, now } from './tickern-helpers';
 
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`Barrierefreiheit (${scheme === 'light' ? 'hell' : 'dunkel'})`, () => {
@@ -300,6 +301,59 @@ test.describe('021 Spielablauf: Schnellauswahl, Torliste mit Pfeil und "Nächste
       await axe();
       await page.getByTestId('btn-next-game').click();
       await expect(page.getByTestId('input-opponent')).toBeFocused();
+      await axe();
+    });
+  }
+});
+
+test.describe('027 SC-027-10 freie Spielseite und Tickern-Blatt ohne axe-Verstöße', () => {
+  test.use({ serviceWorkers: 'block' });
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`${scheme === 'light' ? 'hell' : 'dunkel'}: Hauptknopf, Blatt, kein Netz, tickert bereits, aus`, async ({
+      page,
+      recorded,
+      relay,
+      newDevice,
+    }) => {
+      const { v, links } = await freeGameScene(page, recorded, relay, newDevice, scheme, { name: false });
+      const axe = async () => expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
+      await axe();
+      // Blatt: Formular (leer, mit Fokus)
+      await v.getByTestId('free-game-tick').click();
+      await expect(v.getByTestId('ticker-start')).toBeVisible();
+      await axe();
+      // kein Netz: Blatt und Spielseite mit Hinweis
+      relay.fail = true;
+      await expect(v.getByTestId('ticker-start-offline')).toBeVisible();
+      await axe();
+      await v.getByTestId('ticker-cancel').click();
+      await expect(v.getByTestId('free-game')).toHaveAttribute('data-state', 'offline');
+      await axe();
+      relay.fail = false;
+      await v.clock.runFor(6_000);
+      // aus, während das Blatt offen ist
+      await v.getByTestId('free-game-tick').click();
+      await page.goto('./#/live-spieltag');
+      await openTrainerSection(page);
+      await page.getByTestId('parent-allow-E1').click();
+      await page.clock.runFor(6_000);
+      await v.clock.runFor(6_000);
+      await expect(v.getByTestId('ticker-off-ok')).toBeVisible();
+      await axe();
+      await v.getByTestId('ticker-off-ok').click();
+      await expect(v.getByTestId('free-game')).toHaveAttribute('data-state', 'off');
+      await axe();
+      await page.getByTestId('parent-allow-E1').click();
+      await page.clock.runFor(6_000);
+      await v.clock.runFor(6_000);
+      // tickert bereits
+      await v.getByTestId('free-game-tick').click();
+      await sendAs(relay, links.trainer, {
+        ...liveSnap({ team: 'E1', now: now(relay), gameId: 'p1', createdAgo: 0 }),
+        by: 'Anna',
+      });
+      await v.clock.runFor(6_000);
+      await expect(v.getByTestId('ticker-busy-watch')).toBeVisible();
       await axe();
     });
   }

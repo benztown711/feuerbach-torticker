@@ -48,6 +48,21 @@ Der Plan nennt Namen, die erst nach den Plänen und Umsetzungen von 025/026 fest
 | A8 | Hilfe-Einträge `eltern-tickern`, `wer-tickert`, `eltern-dashboard` sind von 025 und 026 schon geändert; 027 **ergänzt** | 025/026 Abschnitt "Hilfe" | Text aus `main` übernehmen, nicht aus `spec.md` kopieren |
 | A9 | E2E-Hilfen aus 024 (`trainer()`, `tick()`, `settle()`, `latestState()` in `tests/e2e/eltern-tickern.spec.ts`) sind von 025/026 evtl. in eine gemeinsame Datei gezogen; ein Hilfsprogramm für "große Schrift" gibt es heute nicht | 025/026 Teststrategie | T002 verwendet vorhandene Hilfen weiter, sonst `tests/e2e/tickern-helpers.ts` |
 
+### Abgleich mit `main` (T001, 30.11.2026, Stand `dc7cca8` nach 025 PR 1/PR 2 und 026)
+
+| Nr | Ergebnis |
+|---|---|
+| A1 | stimmt: `src/domain/tafel.ts` (`tafelOf`, `beginsText`), `src/ui/components/tafel.tsx` mit `framed`, `compact`, `mark` `{ kind: 'custom' }`, `foot`, `line` |
+| A2 | **erfüllt durch 026**: `spielRef` (`src/domain/spieltag.ts`) löst `…/tore/<Mannschaft>/<id>` zuerst als Spiel, sonst als Planspiel auf (`kind: 'plan'`), `spielseite.tsx` zeigt dafür Tafel mit `begins` und "–:–". 027 PR 1 ergänzt nur Block und Hauptknopf; die Marke nach dem Anstoß lautet auf der freien Spielseite "Begann 12:30" (`freeMark`), die Gleich-Zeile bleibt bei "Anstoß vor <n> Min" (026 FR-W14) |
+| A3 | stimmt: `tick(row)` in `spieltag/use-ticker.tsx`, Testkennung `tick-<plan-id>`; `tick(row, open)` öffnet jetzt die Spielseite über den Öffner des Spieltags (Bildschirmposition, Zurück-Geste). `missing` ist nur noch der Fehler der Trainer-Übernahme |
+| A4 | Hook als `spieltag/use-ticker-start.tsx` (JSX für das Blatt, daher `.tsx`); `needName`, `NameSheet`, `ConfirmSheet`, `BusySheet` entfallen; `once` bleibt in `use-ticker.tsx` für das Übernehmen |
+| A5, A6 | für PR 1 ohne Belang (Statuszeile `ticker-status-line1/2` vorhanden; PR 2/PR 3 prüfen) |
+| A7 | stimmt; zusätzlich bekommt `TakeoverSheet` ein optionales Namensfeld (`askName`, 027 US6-S3, FR-T43: Rückfrage fragt den Vornamen mit ab). `BusySheet` entfällt ganz, den Fall "tickert bereits" zeigt das Tickern-Blatt |
+| A8 | stimmt; `eltern-tickern`, `wer-tickert`, `spiel-aus-plan` ergänzt (Quellen 027 US1, US2, US5, US6) |
+| A9 | `trainer()`, `tick()` lagen in `eltern-tickern.spec.ts`, `tickAs()` in `stille-tore-helpers.ts`; `latestState`, `settle` jetzt aus `tests/e2e/tickern-helpers.ts`; `zoom200`, `iphoneSe`, `inView` aus `spieltag-helpers.ts` (026) |
+
+Budget zu Beginn: 59,8 KB (61 2xx Byte) von 60 KB; nach PR 1: 59,9 KB (61 296 Byte, 144 Byte Luft), nach Merge von PR #116 55,7 KB; alles Neue nachgeladen (R-T7).
+
 ## Constitution Check
 
 | Prinzip | Prüfung | Status |

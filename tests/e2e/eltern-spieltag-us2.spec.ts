@@ -349,8 +349,8 @@ test('026 US2-S12 US2-S15 US2-S16 Spielmenü "…" mit "Spiel übernehmen" nur f
   await menu.click();
   await expect(a.getByTestId('spielmenue-uebernehmen')).toHaveText('Spiel übernehmen');
   await a.getByTestId('spielmenue-uebernehmen').click();
-  await a.getByTestId('ticker-name-input').fill('Anna');
-  await a.getByTestId('ticker-name-ok').click();
+  // Spec 027 US6-S3: ohne gemerkten Namen fragt die Rückfrage ihn mit ab
+  await a.getByTestId('ticker-takeover-name').fill('Anna');
   // 025 FR-F35 Zeile 2 "Spielmenü Eltern"
   await expect(a.getByTestId('ticker-takeover')).toContainText("Paul tickert bereits (2:1, 14'). Übernehmen?");
   await expect(a.getByTestId('ticker-takeover')).toContainText(
@@ -364,6 +364,8 @@ test('026 US2-S12 US2-S15 US2-S16 Spielmenü "…" mit "Spiel übernehmen" nur f
   await expect(a.getByTestId('spielmenue-uebernehmen')).toHaveText('Spiel übernehmen');
   await a.getByTestId('spielmenue-uebernehmen').click();
   await expect(a.getByTestId('ticker-takeover')).toContainText('Von Paul kommt seit 7 Min nichts. Übernehmen?');
+  // Spec 027 FR-T09: abgebrochen, also kein gemerkter Name; die Rückfrage fragt ihn wieder mit ab
+  await a.getByTestId('ticker-takeover-name').fill('Anna');
   await expect(a.getByTestId('ticker-takeover')).toContainText('Bei Paul steht danach „Anna tickert jetzt E2“');
   await a.getByTestId('ticker-takeover-no').click();
 
@@ -372,6 +374,7 @@ test('026 US2-S12 US2-S15 US2-S16 Spielmenü "…" mit "Spiel übernehmen" nur f
   await menu.click();
   await a.getByTestId('spielmenue-uebernehmen').click();
   await expect(a.getByTestId('ticker-takeover')).toBeVisible();
+  await a.getByTestId('ticker-takeover-name').fill('Anna');
   await page.goto('./#/live-spieltag');
   await openTrainerSection(page);
   await page.getByTestId('parent-allow-E2').click();

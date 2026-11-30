@@ -5,26 +5,27 @@ import { allowedTeams, tickerLine, tickerWho, type TickerLine } from '../../../d
 import type { SoonRow } from '../../../domain/spieltag';
 import type { PlanEntry, ViewerLink } from '../../../domain/types';
 import {
-  busyWith,
   canTick,
   isTrainerDevice,
   ownLiveIds,
   saveTickerName,
-  startPlanned,
   takeOver,
   tickerName,
   trainerTakeOver,
 } from '../../../platform/parent-ticker';
 import { getSettings } from '../../../platform/db';
 import type { ReceiverState } from '../../../platform/live-receiver';
-import { BusySheet, ConfirmSheet, NameSheet, TakeoverSheet } from '../../components/ticker-sheets';
+import { TakeoverSheet } from '../../components/ticker-sheets';
 import type { SpielmenueItem } from '../../components/spielmenue';
 import { navigate } from '../../router';
+import { useTickerStart } from './use-ticker-start';
 
 /**
  * Spec 024 US1 bis US3, Spec 026 US2, US3: Ticker-Wege der Eltern (und "Spiel übernehmen" der Trainer auf dem
  * Bildschirm "Spiele verfolgen", Spec 024 US4-S5). Aus `live-dashboard.tsx` gezogen (Spec 026 R-W1), damit der
- * Eltern-Spieltag und der eingefrorene Trainer-Bildschirm dieselben Abläufe nutzen.
+ * Eltern-Spieltag und der eingefrorene Trainer-Bildschirm dieselben Abläufe nutzen. Spec 027: Der Ticker-Knopf öffnet
+ * die Spielseite, gestartet wird über das Tickern-Blatt (`use-ticker-start.tsx`); "Wie heißt du?" und die
+ * Bestätigung entfallen (FR-T06, FR-T07).
  */
 
 export type View = Pick<ViewerLink, 'topic' | 'viewKey' | 'orgPub' | 'title'>;
@@ -39,11 +40,8 @@ interface Takeover {
   staleMinutes: number | null;
 }
 
-type TickerSheet =
-  | { kind: 'name'; then: (name: string) => void }
-  | { kind: 'confirm'; entry: PlanEntry; name: string }
-  | ({ kind: 'takeover'; name: string } & Takeover)
-  | { kind: 'busy'; entry: BoardEntry };
+/** `ask`: ohne gemerkten Namen fragt die Rückfrage ihn mit ab (027 US6-S3). */
+type TickerSheet = { kind: 'takeover'; name: string; ask: boolean } & Takeover;
 
 const tickerOfSnap = (e: BoardEntry) =>
   e.snap.by !== undefined || e.snap.tr === 1 ? { name: e.snap.by ?? null, trainer: e.snap.tr === 1 } : null;
@@ -89,12 +87,17 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
     setSheet(null);
     setError(e instanceof Error ? e.message : 'Das hat nicht geklappt.');
   };
-  const needName = (then: (name: string) => void): void => {
-    setError('');
-    if (me) then(me);
-    else setSheet({ kind: 'name', then });
-  };
-  const takeOverNow = (entry: BoardEntry): void => once(() => takeOver(view, board, entry, state.skew).then(go, fail));
+  const takeOverNow = (entry: BoardEntry, name = me): void =>
+    once(() =>
+      (name === me ? Promise.resolve(me) : saveTickerName(name))
+        .then((n) => {
+          setMe(n);
+          return takeOver(view, board, entry, state.skew);
+        })
+        .then(go, fail),
+    );
+  // Spec 027 US2, US5: Tickern-Blatt (nur Eltern-Handys, FR-T42).
+  const start = useTickerStart({ view, state, parentPath: parentPath ?? '' });
 
   /* ---------- Bildschirm "Spiele verfolgen" der Trainer (Spec 024, unverändert) ---------- */
 
@@ -116,20 +119,6 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
 
   const action = (c: BoardCard): ComponentChildren => {
     if (!parent || !canTick(board, c.key)) return null;
-    if (c.group === 'planned' && c.today && c.planId) {
-      const entry = board.plan.find((e) => e.id === c.planId);
-      if (!entry) return null;
-      return (
-        <button
-          type="button"
-          class="btn btn--secondary btn--tall dash-tick"
-          data-testid={`dash-tick-${c.key}`}
-          onClick={() => needName((name) => setSheet({ kind: 'confirm', entry, name }))}
-        >
-          Ich tickere dieses Spiel
-        </button>
-      );
-    }
     if ((isOwn(c) || mineLost(c)) && running(c)) {
       const entry = entryOf(c);
       return (
@@ -160,13 +149,17 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
         state: `${c.score}, ${c.phase}`,
         staleMinutes: stale ? c.staleMinutes : null,
         name,
+        ask: !trainerApp && !me,
       });
     return (
       <button
         type="button"
         class="btn btn--secondary btn--tall dash-takeover"
         data-testid={`dash-takeover-${c.key}`}
-        onClick={() => (trainerApp ? ask(trainerMe) : needName(ask))}
+        onClick={() => {
+          setError('');
+          ask(trainerApp ? trainerMe : me);
+        }}
       >
         {stale ? 'Weiter tickern' : 'Spiel übernehmen'}
       </button>
@@ -190,12 +183,20 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
     return mine === 'lost' ? () => takeOverNow(e) : null;
   };
 
-  /** FR-W21, F15: "Ich tickere dieses Spiel" unter einer "Gleich"-Zeile (Mannschaft erlaubt, Verbindung). */
-  const tick = (row: SoonRow): (() => void) | null => {
-    if (!parent || !row.tickable || !row.planId || state.relay !== 'live' || !canTick(board, row.team)) return null;
-    const entry = board.plan.find((e) => e.id === row.planId && e.team === row.team);
-    if (!entry) return null;
-    return () => needName((name) => setSheet({ kind: 'confirm', entry, name }));
+  /**
+   * FR-W21, F15: "Ich tickere dieses Spiel" unter einer "Gleich"-Zeile (Mannschaft erlaubt, Verbindung). Spec 027
+   * FR-T06: Er öffnet die Spielseite des Planspiels, dort steht der Hauptknopf (US1-S3).
+   */
+  const tick = (row: SoonRow, open: (team: string, id: string) => void): (() => void) | null => {
+    const planId = row.planId;
+    if (!parent || !row.tickable || !planId || state.relay !== 'live' || !canTick(board, row.team)) return null;
+    return () => open(row.team, planId);
+  };
+
+  /** Spec 027 US1-S4: "Ich tickere dieses Spiel" auf der Spielseite öffnet das Blatt. */
+  const startPlan = (plan: PlanEntry): void => {
+    setError('');
+    start.open({ kind: 'plan', plan });
   };
 
   /**
@@ -206,17 +207,21 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
     e: BoardEntry,
     game: { running: boolean; state: string; staleMinutes: number | null },
   ): SpielmenueItem[] => {
-    if (!parent || !game.running || !canTick(board, e.snap.team) || ownGame(e)) return [];
-    const ask = (name: string): void =>
+    // Spec 027 US6-S4: ohne Netz kein Menü (Übernehmen braucht den Dienst).
+    if (!parent || !game.running || state.relay !== 'live' || !canTick(board, e.snap.team) || ownGame(e)) return [];
+    const ask = (): void => {
+      setError('');
       setSheet({
         kind: 'takeover',
         entry: e,
         who: tickerWho(tickerOfSnap(e)),
         state: game.state,
         staleMinutes: game.staleMinutes,
-        name,
+        name: me,
+        ask: !me,
       });
-    return [{ label: 'Spiel übernehmen', testId: 'spielmenue-uebernehmen', onSelect: () => needName(ask) }];
+    };
+    return [{ label: 'Spiel übernehmen', testId: 'spielmenue-uebernehmen', onSelect: ask }];
   };
 
   const teams = allowedTeams(board.config).filter((t) => canTick(board, t));
@@ -228,7 +233,10 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
   /** Bildschirm "Spiele verfolgen": Fehler beim Übernehmen der Trainer (Spec 024 US4-S5). */
   const missing = trainerApp && error ? errorText : null;
 
-  /** US3-S9 bis S11, FR-W22: fester Platz "Spiel nicht dabei? Selbst tickern" (Ablauf Spec 024 US3). */
+  /**
+   * US3-S9 bis S11, FR-W22: fester Platz "Spiel nicht dabei? Selbst tickern". Spec 027 FR-T14: "Neues Spiel" ohne
+   * Namensfrage, das Blatt folgt nach "Weiter zum Anpfiff".
+   */
   const selfTick =
     parent && teams.length > 0 ? (
       <div class="selbst-tickern">
@@ -236,7 +244,10 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
           type="button"
           class="selbst-tickern__btn"
           data-testid="selbst-tickern"
-          onClick={() => needName(() => navigate(`${parentPath}/neu`))}
+          onClick={() => {
+            setError('');
+            navigate(`${parentPath}/neu`);
+          }}
         >
           <span class="selbst-tickern__title">Spiel nicht dabei? Selbst tickern</span>
           <span class="selbst-tickern__sub">z. B. Turnierspiel, das nicht im Spielplan steht</span>
@@ -247,41 +258,8 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
 
   const close = (): void => setSheet(null);
   let node: ComponentChildren = null;
-  if (sheet?.kind === 'name')
-    node = (
-      <NameSheet
-        initial={me}
-        onCancel={close}
-        onDone={(name) =>
-          void saveTickerName(name).then((n) => {
-            setMe(n);
-            setSheet(null);
-            sheet.then(n);
-          }, fail)
-        }
-      />
-    );
-  if (sheet?.kind === 'confirm') {
-    const { entry, name } = sheet;
-    node = (
-      <ConfirmSheet
-        team={entry.team}
-        opponent={entry.opponent}
-        name={name}
-        onCancel={close}
-        onRename={() => setSheet({ kind: 'name', then: (n) => setSheet({ kind: 'confirm', entry, name: n }) })}
-        onGo={() =>
-          once(() =>
-            busyWith(board, entry.team, serverNow).then((busy) =>
-              busy ? setSheet({ kind: 'busy', entry: busy }) : startPlanned(view, board, entry).then(go, fail),
-            ),
-          )
-        }
-      />
-    );
-  }
   if (sheet?.kind === 'takeover') {
-    const { entry, who, state: score, staleMinutes, name } = sheet;
+    const { entry, who, state: score, staleMinutes, name, ask } = sheet;
     node = (
       <TakeoverSheet
         who={who}
@@ -289,25 +267,30 @@ export function useTicker(view: View, state: ReceiverState, serverNow: number, p
         staleMinutes={staleMinutes}
         me={name}
         team={entry.snap.team}
+        askName={ask ? (n) => setSheet({ ...sheet, name: n }) : undefined}
         onNo={close}
         onYes={() =>
           trainerApp
             ? once(() => trainerTakeOver(entry, state.skew).then((id) => navigate(`/spiel/${id}`), fail))
-            : takeOverNow(entry)
+            : takeOverNow(entry, name)
         }
       />
     );
   }
-  if (sheet?.kind === 'busy') {
-    const { entry } = sheet;
-    const s = entry.snap;
-    node = (
-      <BusySheet
-        line={tickerLine({ name: s.by ?? null, trainer: s.tr === 1 }, { own: false, ended: false })}
-        onWatch={close}
-        onTake={() => needName(() => takeOverNow(entry))}
-      />
-    );
-  }
-  return { own, line, action, takeover, missing, resume, tick, menu, selfTick, errorText, sheet: node };
+  if (start.node) node = start.node;
+  return {
+    own,
+    line,
+    action,
+    takeover,
+    missing,
+    resume,
+    tick,
+    startPlan,
+    menu,
+    selfTick,
+    errorText,
+    trainer,
+    sheet: node,
+  };
 }
