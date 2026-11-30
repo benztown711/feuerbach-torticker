@@ -47,8 +47,9 @@ const loadLeadLink = () => import('./screens/lead-link').then((m) => m.LeadLinkS
 const loadRoster = () => import('./screens/roster').then((m) => m.RosterScreen);
 /** Spec 017 R-C6: Einstellungen (mit Sicherung) werden nachgeladen (Bundle-Budget). */
 const loadSettings = () => import('./screens/settings').then((m) => m.SettingsScreen);
-const loadViewer = () => import('./screens/live-dashboard').then((m) => m.ViewerScreen);
-const loadAppDashboard = () => import('./screens/live-dashboard').then((m) => m.AppDashboardScreen);
+/** Spec 026: Eltern-Spieltag (Link für Eltern) mit Spielseite und Eltern-Hilfe. */
+const loadViewer = () => import('./screens/spieltag/viewer-screen').then((m) => m.ViewerScreen);
+const loadAppDashboard = () => import('./screens/spieltag/viewer-screen').then((m) => m.AppDashboardScreen);
 /** Spec 024 US3: "Neues Spiel" für Eltern (nachgeladen wie das Dashboard). */
 const loadParentNew = () => import('./screens/parent-new').then((m) => m.ParentNewScreen);
 
@@ -71,7 +72,7 @@ export function App() {
       {route.name === 'plan' && <Lazy load={loadPlan} props={{}} />}
       {route.name === 'leadLink' && <Lazy load={loadLeadLink} props={{ data: route.data, kind: route.kind }} />}
       {route.name === 'liveView' && (
-        <Lazy key={route.data} load={loadViewer} props={{ data: route.data, help: route.help, entry: route.entry }} />
+        <Lazy key={route.data} load={loadViewer} props={{ data: route.data, sub: route.sub }} />
       )}
       {route.name === 'liveDash' && <Lazy load={loadAppDashboard} props={{}} />}
       {route.name === 'liveGame' && (

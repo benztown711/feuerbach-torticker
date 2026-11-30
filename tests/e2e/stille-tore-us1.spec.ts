@@ -16,6 +16,7 @@ import {
   paulTicks,
   settle,
   tickAs,
+  openTakeover,
 } from './stille-tore-helpers';
 
 /**
@@ -291,8 +292,7 @@ test('025 US1-S12 abgelöstes Eltern-Handy: kein Band, sondern "Nur noch lokal e
   const a = await parentPhone(newDevice, relay, links);
   await paulTicks(p);
   await settle(a);
-  await a.getByTestId('dash-toggle-E2').click();
-  await a.getByTestId('dash-takeover-E2').click();
+  await openTakeover(a);
   await a.getByTestId('ticker-name-input').fill('Anna');
   await a.getByTestId('ticker-name-ok').click();
   await a.getByTestId('ticker-takeover-yes').click();

@@ -189,7 +189,8 @@ export function HelpView({
   mode: HelpMode;
   base: string;
   entryId: string | null;
-  back?: { label: string; path: string };
+  /** `text`: sichtbares Wort hinter dem Pfeil, z. B. "‹ Spieltag" (Spec 026 US1-S16, 64 pt). */
+  back?: { label: string; path: string; text?: string };
 }) {
   const pool = mode === 'parents' ? HELP_ENTRIES.filter((e) => e.parents) : HELP_ENTRIES;
   const entry = entryId ? pool.find((e) => e.id === entryId) : undefined;
@@ -249,16 +250,22 @@ export function HelpView({
   return (
     <main class="page help">
       <header class="topbar">
-        {back && (
-          <button
-            type="button"
-            class="icon-btn"
-            aria-label={back.label}
-            data-testid="help-back"
-            onClick={() => navigate(back.path)}
-          >
-            <BackIcon />
+        {back?.text ? (
+          <button type="button" class="help-back-text" data-testid="help-back" onClick={() => navigate(back.path)}>
+            <span aria-hidden="true">‹</span> {back.text}
           </button>
+        ) : (
+          back && (
+            <button
+              type="button"
+              class="icon-btn"
+              aria-label={back.label}
+              data-testid="help-back"
+              onClick={() => navigate(back.path)}
+            >
+              <BackIcon />
+            </button>
+          )
         )}
         <h1 class={back ? 'topbar__title t-zwischentitel' : 'topbar__title topbar__title--solo t-zwischentitel'}>
           Hilfe

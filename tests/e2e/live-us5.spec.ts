@@ -17,6 +17,7 @@ import {
   sendAs,
   type LiveLinks,
 } from './live-helpers';
+import { stand, tafel } from './spieltag-helpers';
 
 /**
  * Spec 006 US5: Live-Spieltag verwalten. Jedes Trainer-Handy ändert Titel und Mannschaften, stellt alle
@@ -52,7 +53,12 @@ const openLive = async (page: Page) => {
   await openTrainerSection(page);
 };
 
-test('006 US5-S4 Titel ändern: das Dashboard zeigt den neuen Titel', async ({ page, recorded, relay, newDevice }) => {
+test('006 US5-S4 026 US1-S1 Titel ändern: der Spieltag zeigt den neuen Titel im Kopf', async ({
+  page,
+  recorded,
+  relay,
+  newDevice,
+}) => {
   const links = await createLive(page, recorded, { teams: ['E1', 'E2'] });
   onMatchday(relay);
   await page.getByTestId('btn-live-title').click();
@@ -63,7 +69,7 @@ test('006 US5-S4 Titel ändern: das Dashboard zeigt den neuen Titel', async ({ p
   await page.getByTestId('title-save').click();
   await expect(page.getByTestId('live-title')).toHaveText('Unser Spieltag E1 & E2');
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-title')).toHaveText('Unser Spieltag E1 & E2');
+  await expect(v.getByTestId('spieltag-datum')).toHaveText('Sa, 07.11. · Unser Spieltag E1 & E2');
 });
 
 test('006 US5-S1 E3 hinzufügen: anderes Trainer-Handy übernimmt E3, der Zuschauer-Link zeigt das E3-Spiel', async ({
@@ -101,8 +107,8 @@ test('006 US5-S1 E3 hinzufügen: anderes Trainer-Handy übernimmt E3, der Zuscha
   await b.clock.runFor(6_000);
 
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-card-E3')).toBeVisible();
-  await expect(v.getByTestId('dash-score-E3')).toHaveText('1:0');
+  await expect(tafel(v, 'E3')).toBeVisible();
+  await expect(stand(v, 'E3')).toHaveText('1:0');
 });
 
 test('006 US5 Mannschaft entfernen: das Dashboard zeigt sie nicht mehr', async ({
@@ -115,13 +121,13 @@ test('006 US5 Mannschaft entfernen: das Dashboard zeigt sie nicht mehr', async (
   onMatchday(relay);
   await sendAs(relay, links.trainer, liveSnap({ team: 'E2', now: MATCHDAY, clock: [['kickoff', 10, 1]] }));
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-card-E2')).toBeVisible();
+  await expect(tafel(v, 'E2')).toBeVisible();
   await page.getByTestId('btn-team-remove-E2').click();
   await confirmYes(page);
   await expect(page.getByTestId('live-team-row-E2')).toHaveCount(0);
   // die letzte Mannschaft lässt sich nicht entfernen
   await expect(page.getByTestId('btn-team-remove-E1')).toHaveCount(0);
-  await expect(v.getByTestId('dash-card-E2')).toHaveCount(0);
+  await expect(tafel(v, 'E2')).toHaveCount(0);
 });
 
 test('006 US5 Übersicht: je Mannschaft "zuletzt gesendet"', async ({ page, recorded, relay }) => {
@@ -196,16 +202,16 @@ test('006 US5-S3 alle Links neu ausstellen: neue Links, alte Handys und Dashboar
   await startGame(page, { ownTeam: E1, opponent: 'TSV Musterstadt' });
   await settle(page);
   const v = await openViewer(newDevice, relay, links);
-  await expect(v.getByTestId('dash-card-E1')).toBeVisible();
-  await expect(v.getByTestId('dash-card-E2')).toHaveCount(0);
-  await expect(v.getByTestId('dash-retired')).toHaveCount(0);
+  await expect(tafel(v, 'E1')).toBeVisible();
+  await expect(tafel(v, 'E2')).toHaveCount(0);
+  await expect(v.getByTestId('spieltag-retired')).toHaveCount(0);
   // Der alte Zuschauer-Link zeigt das neue Spiel nicht, aber den Hinweis auf den neuen Link.
   const w = await newDevice();
   await w.clock.setSystemTime(Date.now() + relay.offsetMs);
   await w.goto(asPath(old.viewer));
-  await expect(w.getByTestId('dash-retired')).toContainText('Bitte den neuen Link aus der Elterngruppe öffnen.');
-  await expect(w.getByTestId('dash-card-E2')).toBeVisible();
-  await expect(w.getByTestId('dash-card-E1')).toHaveCount(0);
+  await expect(w.getByTestId('spieltag-retired')).toContainText('Bitte den neuen Link aus der Elterngruppe öffnen.');
+  await expect(tafel(w, 'E2')).toBeVisible();
+  await expect(tafel(w, 'E1')).toHaveCount(0);
 });
 
 test('006 US5-S5 zwei Handys erfassen dasselbe E2-Spiel: beide auf der Karte, "Nicht live senden" entfernt eines', async ({
@@ -224,13 +230,13 @@ test('006 US5-S5 zwei Handys erfassen dasselbe E2-Spiel: beide auf der Karte, "N
     liveSnap({ team: 'E2', gameId: 'ersatzhandy', now: MATCHDAY, createdAgo: 60, clock: [['kickoff', 40, 1]] }),
   );
   const v = await openViewer(newDevice, relay, links);
-  await v.getByTestId('dash-toggle-E2').click();
-  await expect(v.getByTestId('dash-earlier-E2')).toBeVisible();
+  // 026 Edge Case: zwei Handys derselben Mannschaft, jedes laufende Spiel hat seine Tafel
+  await expect(tafel(v, 'E2')).toHaveCount(2);
   await page.getByTestId('btn-menu').click();
   await page.getByTestId('menu-live-toggle').click();
   await settle(page);
-  await expect(v.getByTestId('dash-earlier-E2')).toHaveCount(0);
-  await expect(v.getByTestId('dash-card-E2')).toBeVisible();
+  await expect(tafel(v, 'E2')).toHaveCount(1);
+  await expect(tafel(v, 'E2')).toHaveAttribute('data-game', 'ersatzhandy');
 });
 
 test('006 FR-L21 Sicherung mit Live-Spieltag: neues Handy ist ohne neue Links gekoppelt', async ({

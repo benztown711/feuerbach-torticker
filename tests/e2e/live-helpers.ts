@@ -370,7 +370,7 @@ export async function openViewer(
   await v.emulateMedia({ colorScheme: scheme });
   await v.clock.setSystemTime(Date.now() + relay.offsetMs);
   await v.goto(asPath(links.viewer));
-  await expect(v.getByTestId('dashboard')).toBeVisible();
+  await expect(v.getByTestId('spieltag')).toBeVisible();
   return v;
 }
 
@@ -434,13 +434,17 @@ export const e3Ended = (now = MATCHDAY): Json =>
     ],
   });
 
-/** Dashboard wie im Mockup: E1 läuft (37'), E2 in der Halbzeit, E3 beendet; E1 aufgeklappt. */
+/**
+ * Spieltag wie im Mockup: E1 läuft (37'), E2 in der Halbzeit, E3 beendet (Spec 026: Tafeln statt Karten, nichts
+ * zum Aufklappen). Mit `goals` ist danach die Spielseite "Alle Tore" von E1 offen (Bild und axe).
+ */
 export async function sampleDashboard(
   page: Page,
   recorded: () => Promise<Recorded>,
   relay: FakeRelay,
   newDevice: () => Promise<Page>,
   scheme: 'light' | 'dark' = 'light',
+  o: { goals?: boolean } = {},
 ): Promise<Page> {
   const links = await createLive(page, recorded, { teams: ['E1', 'E2', 'E3'] });
   onMatchday(relay);
@@ -448,9 +452,12 @@ export async function sampleDashboard(
   await sendAs(relay, links.trainer, { ...e2AtHalf(), goals: [goal('own', 4), goal('opp', 9)] });
   await sendAs(relay, links.trainer, e3Ended());
   const v = await openViewer(newDevice, relay, links, scheme);
-  await expect(v.getByTestId('dash-card-E3')).toBeVisible();
-  await v.getByTestId('dash-toggle-E1').click();
-  await expect(v.getByTestId('dash-details-E1')).toBeVisible();
+  await expect(v.locator('[data-testid="zeile"][data-team="E3"]')).toBeVisible();
+  await expect(v.locator('[data-testid="tafel"][data-team="E1"]')).toBeVisible();
+  if (o.goals) {
+    await v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('alle-tore').click();
+    await expect(v.getByTestId('torliste')).toBeVisible();
+  }
   return v;
 }
 

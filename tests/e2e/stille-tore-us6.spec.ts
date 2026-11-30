@@ -5,7 +5,7 @@ import { MIN, forward, startGame } from './helpers';
 import { MATCHDAY, createLive, later, latestState, liveSnap, pasteLink, sendAs } from './live-helpers';
 import { addGame, openPlan, row, setupPlan, sync } from './plan-helpers';
 import type { FakeRelay } from './relay';
-import { E2, paulTicks, parentPhone, parentsTrainer, settle } from './stille-tore-helpers';
+import { E2, paulTicks, parentPhone, parentsTrainer, settle, openTakeover } from './stille-tore-helpers';
 
 /**
  * Spec 025 US6 (Sofort-Fix, PR 1): Die Rückfrage "übernehmen" nennt den Namen, Wortlaut je Kontext nach FR-F35.
@@ -236,7 +236,7 @@ test('025 US6-S7 Vormerkung im Spielplan: "<Name> sieht danach, dass du tickerst
   await neutral(page.getByTestId('claim-dialog'));
 });
 
-test('025 FR-F35 Zeile 2 Karte (bis 026): "Paul tickert bereits (…). Übernehmen?" und "Bei Paul steht danach …"', async ({
+test('025 FR-F35 Zeile 2 026 US2-S12 US2-S15 Spielmenü: "Paul tickert bereits (…). Übernehmen?" und "Bei Paul steht danach …"', async ({
   page,
   recorded,
   relay,
@@ -248,8 +248,7 @@ test('025 FR-F35 Zeile 2 Karte (bis 026): "Paul tickert bereits (…). Übernehm
   const a = await parentPhone(newDevice, relay, links);
   await paulTicks(p);
   await settle(a);
-  await a.getByTestId('dash-toggle-E2').click();
-  await a.getByTestId('dash-takeover-E2').click();
+  await openTakeover(a);
   await a.getByTestId('ticker-name-input').fill('Anna');
   await a.getByTestId('ticker-name-ok').click();
   const sheet = a.getByTestId('ticker-takeover');
@@ -260,7 +259,8 @@ test('025 FR-F35 Zeile 2 Karte (bis 026): "Paul tickert bereits (…). Übernehm
   // nach 5 Minuten ohne Meldung
   await a.getByTestId('ticker-takeover-no').click();
   await later(a, relay, 7 * MIN);
-  await a.getByTestId('dash-takeover-E2').click();
+  await a.getByTestId('spielmenue').click();
+  await a.getByTestId('spielmenue-uebernehmen').click();
   await expect(sheet).toContainText(/Von Paul kommt seit \d+ Min nichts\. Übernehmen\?/);
   await expect(sheet).toContainText('Bei Paul steht danach „Anna tickert jetzt E2“');
   await neutral(sheet);

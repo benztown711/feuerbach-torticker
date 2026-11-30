@@ -5,6 +5,7 @@ import { openViewer, type LiveLinks } from './live-helpers';
 import { ROSTER, shareTrainerWithSquads } from './paket-helpers';
 import { addGame, openPlan, setupPlan, sync } from './plan-helpers';
 import type { FakeRelay } from './relay';
+import { tafel, tickButton } from './spieltag-helpers';
 
 /**
  * Spec 025: Hilfen für die Tests zu "stille Tore verhindern". Fiktive Namen: Paul, Anna, Max, Ben.
@@ -31,8 +32,8 @@ export const band = (p: Page) => p.getByTestId('local-band');
 export const gameIdOf = (p: Page): string => /#\/(?:live\/[\w-]+\/)?spiel\/([\w-]+)/.exec(p.url())?.[1] ?? '';
 
 /**
- * T: Live-Spieltag E1/E2 mit geteiltem Kader und (optional) Planspiel heute 12:00 E2 gegen TSV Musterstadt
- * (wie 024 Paket A).
+ * T: Live-Spieltag E1/E2 mit geteiltem Kader und (optional) Planspiel heute 11:00 E2 gegen TSV Musterstadt
+ * (wie 024 Paket A; seit Spec 026 F15 steht der Ticker-Knopf erst 30 Minuten vor dem Anstoß, Uhr 10:41).
  */
 export async function parentsTrainer(
   page: Page,
@@ -45,7 +46,7 @@ export async function parentsTrainer(
   await shareTrainerWithSquads(page);
   if (o.plan) {
     await openPlan(page);
-    await addGame(page, { team: 'E2', date: '2026-11-07', time: '12:00', opponent: 'TSV Musterstadt' });
+    await addGame(page, { team: 'E2', date: '2026-11-07', time: '11:00', opponent: 'TSV Musterstadt' });
   }
   await sync(page);
   await page.goto('./#/live-spieltag');
@@ -55,7 +56,7 @@ export async function parentsTrainer(
 
 /** Eltern-Handy tippt "Ich tickere dieses Spiel" (beim ersten Mal mit Namen). */
 export async function tickAs(p: Page, name: string | null): Promise<void> {
-  await p.getByTestId('dash-tick-E2').click();
+  await tickButton(p, 'E2').click();
   if (name !== null) {
     await p.getByTestId('ticker-name-input').fill(name);
     await p.getByTestId('ticker-name-ok').click();
@@ -72,6 +73,13 @@ export async function paulTicks(p: Page): Promise<void> {
   await p.getByTestId('btn-goal-own').click();
   await p.getByTestId('scorer-picker').getByRole('button', { name: /Ohne/ }).click();
   await settle(p);
+}
+
+/** Spec 026 FR-W34: "Spiel übernehmen" im Spielmenü "…" der Spielseite von E2. */
+export async function openTakeover(a: Page): Promise<void> {
+  await tafel(a, 'E2').getByTestId('alle-tore').click();
+  await a.getByTestId('spielmenue').click();
+  await a.getByTestId('spielmenue-uebernehmen').click();
 }
 
 /** Zuschauer-Handy öffnen (Eltern-Handy) und warten, bis es den Spieltag zeigt. */

@@ -45,8 +45,8 @@ test('015 US7-S1 US7-S2 Spielplan ab morgen nach Datum, nächstes Datum offen, j
   const v = await openViewer(newDevice, relay, links);
   const plan = v.getByTestId('dash-plan');
   await expect(plan).toBeVisible();
-  // heutiges Spiel steht als Karte darüber, nicht noch einmal im Plan
-  await expect(v.getByTestId('dash-phase-E1')).toHaveText('heute 12:00 · Kreisstaffel');
+  // heutiges Spiel steht als Zeile unter "Gleich" darüber (026 US1-S7), nicht noch einmal im Plan
+  await expect(v.locator('[data-testid="zeile"][data-team="E1"]')).toContainText('12:00');
   await expect(v.getByTestId('dash-plan-row-heute')).toHaveCount(0);
 
   const first = v.getByTestId('dash-plan-2026-11-14');
@@ -65,7 +65,7 @@ test('015 US7-S1 US7-S2 Spielplan ab morgen nach Datum, nächstes Datum offen, j
   await expect(v.getByTestId('dash-plan-row-d')).toContainText('abgesagt');
 });
 
-test('015 US7-S3 vergangene Spiele eingeklappt, neueste zuerst, mit Endstand Heim zuerst', async ({
+test('015 US7-S3 026 F3 F17 vergangene Spiele: in der App eingeklappt mit Endstand, im Spieltag der Eltern nicht mehr', async ({
   page,
   recorded,
   relay,
@@ -74,7 +74,15 @@ test('015 US7-S3 vergangene Spiele eingeklappt, neueste zuerst, mit Endstand Hei
   const links = await setupPlan(page, recorded, relay);
   await sendPlan(relay, links.trainer, PLAN);
   const v = await openViewer(newDevice, relay, links);
-  const past = v.getByTestId('dash-plan-past');
+  // 026 F3, F17: "Vergangene Spiele" entfällt im Spieltag der Eltern ("Vorbei" zeigt sie)
+  await expect(v.getByTestId('dash-plan')).toBeVisible();
+  await expect(v.getByTestId('dash-plan-past')).toHaveCount(0);
+  await expect(v.getByText('Vergangene Spiele')).toHaveCount(0);
+
+  // Bildschirm "Spiele verfolgen" der Trainer (026 F1 unverändert): eingeklappt, neueste zuerst, Heim zuerst
+  await page.goto('./#/live-spieltag/dashboard');
+  await page.clock.runFor(5_000);
+  const past = page.getByTestId('dash-plan-past');
   await expect(past.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
   await expect(past.getByRole('button')).toContainText('Vergangene Spiele');
   await past.getByRole('button').click();
