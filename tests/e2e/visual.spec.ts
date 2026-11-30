@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 import { MIN, ROSTER_21, SEC, confirmYes, forward, seedRoster, startGame } from './helpers';
-import { createLive, sampleDashboard } from './live-helpers';
+import { createLive, onMatchday, pasteLink, sampleDashboard, sendAs } from './live-helpers';
+import { e2Running } from './spieltag-helpers';
 import { freeGameScene } from './tickern-helpers';
 
 /**
@@ -114,6 +115,29 @@ test.describe('Visueller Vergleich "Live für Eltern" und QR-Blatt (028 US4, US5
       await expect(page.getByTestId('qr-code')).toBeVisible();
       await ready(page);
       await expect(page).toHaveScreenshot(`qr-blatt-${name}.png`, { ...shot, mask: [page.getByTestId('qr-code')] });
+    });
+  }
+});
+
+test.describe('Visueller Vergleich Start mit Tafel (028 US1)', () => {
+  // Relay-Nachbau braucht blockierte Service Worker (fixtures.ts).
+  test.use({ serviceWorkers: 'block' });
+  for (const scheme of ['light', 'dark'] as const) {
+    const name = scheme === 'light' ? 'hell' : 'dunkel';
+    /** Trainer-Handy B: E2 läuft 2:1 in der 2. Halbzeit (14'), Paul tickert; Uhren fest auf dem Spieltag (10:41). */
+    test(`Start mit Tafel, ${name}`, async ({ page, recorded, relay, newDevice }) => {
+      const links = await createLive(page, recorded, { teams: ['E1', 'E2'] });
+      onMatchday(relay);
+      await sendAs(relay, links.trainer, e2Running(Date.now() + relay.offsetMs));
+      const b = await newDevice();
+      await b.emulateMedia({ colorScheme: scheme });
+      await b.clock.setSystemTime(Date.now() + relay.offsetMs);
+      await pasteLink(b, links.trainer);
+      await b.goto('./');
+      await expect(b.getByTestId('tafel')).toBeVisible();
+      await expect(b.getByTestId('start-follow-line')).toHaveText('Unser Spieltag · E1, E2 · 1 läuft');
+      await ready(b);
+      await expect(b).toHaveScreenshot(`start-tafel-${name}.png`, shot);
     });
   }
 });

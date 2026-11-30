@@ -204,6 +204,14 @@
   outline-offset: calc(-1 * var(--space-2));
 }
 
+/* Mit Symbol (Spec 028): Symbol und Text linksbündig wie bei "Spiele verfolgen". */
+.tafel__foot--icon {
+  justify-content: flex-start;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  text-align: left;
+}
+
 .tafel__foot--secondary {
   border-top: 2px solid var(--color-ink);
   background: var(--color-surface);

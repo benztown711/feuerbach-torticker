@@ -8,7 +8,7 @@ import type { FakeRelay } from './relay';
 import { E2, paulTicks, parentPhone, parentsTrainer, settle, openTakeover } from './stille-tore-helpers';
 
 /**
- * Spec 025 US6 (Sofort-Fix, PR 1): Die Rückfrage "übernehmen" nennt den Namen, Wortlaut je Kontext nach FR-F35.
+ * Spec 025 US6 (Sofort-Fix, PR 1): Die Rückfrage "übernehmen" nennt den Namen, Wortlaut je Kontext nach FR-F35 (seit Spec 028 steht die Rückfrage des Starts auf der Spielseite "Zuschauen").
  * Trainer-Handy T ist der Organisator (Seite `page`). Fiktive Namen: Paul, Anna, Trainer Jonas.
  */
 
@@ -73,15 +73,16 @@ test('025 US6-S1 US6-S8 US6-S10 Paul tickert E2: die Start-Rückfrage nennt Paul
 
   await page.goto('./');
   await page.clock.runFor(3_000);
-  const take = page.getByTestId('start-take-E2');
-  await expect(take).toContainText('E2 übernehmen');
-  await take.click();
-  const dialog = page.getByTestId('start-take-dialog');
+  // Spec 028: statt "E2 übernehmen" auf dem Start: "Zuschauen", "…", "Spiel übernehmen" (FR-C07)
+  await page.getByTestId('start-zuschauen').click();
+  await page.getByTestId('spielmenue').click();
+  await page.getByTestId('spielmenue-uebernehmen').click();
+  const dialog = page.getByTestId('watch-take-dialog');
   await expect(dialog).toContainText('E2 gegen TSV Musterstadt übernehmen?');
   await expect(dialog).toContainText('Ab dann sendet nur noch dieses Handy. Paul erfasst nur noch für sich.');
   await expect(dialog.locator('.ticker-tag')).toHaveText('Paul');
   await neutral(dialog);
-  await page.getByTestId('start-take-yes').click();
+  await page.getByTestId('watch-take-yes').click();
 
   // S8: auf dem abgelösten Handy steht, wer übernommen hat (Trainer mit hinterlegtem Namen)
   await expect(page.getByTestId('btn-goal-own')).toBeVisible();
@@ -107,8 +108,10 @@ test('025 US6-S2 ein Trainer mit hinterlegtem Namen tickert: "Trainer Jonas erfa
 
   await page.goto('./');
   await page.clock.runFor(3_000);
-  await page.getByTestId('start-take-E2').click();
-  const dialog = page.getByTestId('start-take-dialog');
+  await page.getByTestId('start-zuschauen').click();
+  await page.getByTestId('spielmenue').click();
+  await page.getByTestId('spielmenue-uebernehmen').click();
+  const dialog = page.getByTestId('watch-take-dialog');
   await expect(dialog).toContainText('Trainer Jonas erfasst nur noch für sich.');
   await expect(dialog.locator('.ticker-tag')).toHaveText('Trainer Jonas');
   await neutral(dialog);
@@ -126,8 +129,10 @@ test('025 US6-S3 der Stand nennt keinen Tickernden: "Ein anderes Handy erfasst n
   const b = await newDevice();
   await pasteLink(b, links.trainer);
   await b.goto('./');
-  await b.getByTestId('start-take-E2').click();
-  const dialog = b.getByTestId('start-take-dialog');
+  await b.getByTestId('start-zuschauen').click();
+  await b.getByTestId('spielmenue').click();
+  await b.getByTestId('spielmenue-uebernehmen').click();
+  const dialog = b.getByTestId('watch-take-dialog');
   await expect(dialog).toContainText(
     'Ab dann sendet nur noch dieses Handy. Ein anderes Handy erfasst nur noch für sich.',
   );
@@ -283,10 +288,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto('./');
     await page.clock.runFor(3_000);
-    await page.getByTestId('start-take-E2').click();
-    const dialog = page.getByTestId('start-take-dialog');
+    await page.getByTestId('start-zuschauen').click();
+    await page.getByTestId('spielmenue').click();
+    await page.getByTestId('spielmenue-uebernehmen').click();
+    const dialog = page.getByTestId('watch-take-dialog');
     await expect(dialog).toContainText('Trainer Jonas erfasst nur noch für sich.');
-    const yes = page.getByTestId('start-take-yes');
+    const yes = page.getByTestId('watch-take-yes');
     const inView = async (): Promise<void> => {
       await yes.scrollIntoViewIfNeeded();
       const bb = await yes.boundingBox();

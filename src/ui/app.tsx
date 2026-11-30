@@ -5,7 +5,6 @@ import { UpdatePrompt } from './components/update-prompt';
 import { useRoute } from './router';
 import { onSquadNotice } from '../platform/live-events';
 import { GameScreen } from './screens/game';
-import { MoreScreen } from './screens/more';
 import { StartScreen } from './screens/start';
 
 /** Spec 006 R-L7: selten genutzte Bildschirme werden nachgeladen (Bundle-Budget). */
@@ -36,6 +35,8 @@ function Lazy<P extends object>({ load, props }: { load: () => Promise<FunctionC
 
 /** Spec 025 R-09 (Bundle-Budget): Spieldetails sind selten und werden nachgeladen (liegen im Precache). */
 const loadDetails = () => import('./screens/game-details').then((m) => m.GameDetailsScreen);
+/** Spec 028 R-B1 (Bundle-Budget): "Mehr" ist eine kleine Liste und wird nachgeladen (liegt im Precache). */
+const loadMore = () => import('./screens/more').then((m) => m.MoreScreen);
 const loadHistory = () => import('./screens/history').then((m) => m.HistoryScreen);
 const loadLive = () => import('./screens/live').then((m) => m.LiveScreen);
 const loadPlan = () => import('./screens/spielplan').then((m) => m.PlanScreen);
@@ -49,6 +50,8 @@ const loadSettings = () => import('./screens/settings').then((m) => m.SettingsSc
 /** Spec 026: Eltern-Spieltag (Link für Eltern) mit Spielseite und Eltern-Hilfe. */
 const loadViewer = () => import('./screens/spieltag/viewer-screen').then((m) => m.ViewerScreen);
 const loadAppDashboard = () => import('./screens/spieltag/viewer-screen').then((m) => m.AppDashboardScreen);
+/** Spec 028 US2: Spielseite "Zuschauen" der Trainer. */
+const loadWatch = () => import('./screens/spieltag/trainer-watch').then((m) => m.TrainerWatchScreen);
 /** Spec 024 US3: "Neues Spiel" für Eltern (nachgeladen wie das Dashboard). */
 const loadParentNew = () => import('./screens/parent-new').then((m) => m.ParentNewScreen);
 
@@ -69,7 +72,7 @@ export function App() {
       )}
       {route.name === 'roster' && <Lazy load={loadRoster} props={{}} />}
       {route.name === 'history' && <Lazy load={loadHistory} props={{}} />}
-      {route.name === 'more' && <MoreScreen />}
+      {route.name === 'more' && <Lazy load={loadMore} props={{}} />}
       {route.name === 'settings' && <Lazy load={loadSettings} props={{}} />}
       {route.name === 'help' && <Lazy load={loadHelp} props={{ entry: route.entry }} />}
       {route.name === 'game' && <GameScreen key={route.id} id={route.id} join={route.join === true} />}
@@ -81,12 +84,14 @@ export function App() {
         <Lazy key={route.data} load={loadViewer} props={{ data: route.data, sub: route.sub }} />
       )}
       {route.name === 'liveDash' && <Lazy load={loadAppDashboard} props={{}} />}
+      {route.name === 'liveWatch' && <Lazy key={route.sub} load={loadWatch} props={{ sub: route.sub }} />}
       {route.name === 'liveGame' && (
         <GameScreen key={route.id} id={route.id} join={route.join === true} parent={route.data} />
       )}
       {route.name === 'liveNew' && <Lazy load={loadParentNew} props={{ data: route.data }} />}
       {route.name !== 'leadLink' &&
         route.name !== 'liveView' &&
+        route.name !== 'liveWatch' &&
         route.name !== 'liveGame' &&
         route.name !== 'liveNew' && <NavBar route={route} />}
       <UpdatePrompt route={route.name} />
