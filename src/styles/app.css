@@ -3124,39 +3124,7 @@ body:has(.page:not(.dash, .lead-link)) {
   line-height: 22px;
 }
 
-/* Spec 006 FR-L08: Kennzeichen "Live" im Spielbildschirm */
-.live-pill {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 32px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-decoration: none;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.live-pill--on {
-  background: var(--color-rot-tief);
-  color: var(--color-on-rot);
-}
-
-.live-pill--wait {
-  background: var(--color-rot-hell);
-  color: var(--color-ink);
-}
-
-.live-pill--off {
-  border: 1px solid var(--color-line);
-  background: var(--color-surface-alt);
-  color: var(--color-ink-muted);
-}
-
+/* Pulsierender Punkt "live" (Dashboard, Start); das Kennzeichen im Spiel ersetzt seit Spec 025 die Statuszeile (F6). */
 .live-pill__dot {
   width: 8px;
   height: 8px;
@@ -4365,30 +4333,6 @@ button.plan__row {
   font-size: 15px;
 }
 
-.parent-as {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-1) var(--space-4);
-  border-bottom: 1px solid var(--color-line);
-  color: var(--color-ink-muted);
-  font-size: 13px;
-}
-
-.parent-as .live-pill__dot {
-  color: var(--color-rot-text);
-}
-
-.parent-as strong {
-  color: var(--color-ink);
-}
-
-.parent-as--off {
-  color: var(--color-rot-text);
-  font-weight: 700;
-}
-
 /* Spec 024 US5: Frage "In deine Spiele übernehmen?" auf dem Startbildschirm. */
 .start__parent {
   display: grid;
@@ -4480,4 +4424,79 @@ button.plan__row {
   font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
+}
+
+/* FR-F21: "gesendet" und "sichtbar" melden keine Abweichung, also ruhig; "wartet", "nicht sichtbar", "nur hier" rot. */
+.goal-mark--quiet {
+  color: var(--color-ink-muted);
+}
+
+.icon--round {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Spec 025 PR 2: Statuszeile und Bänder ---------- */
+
+/* FR-F19: unter der Kopfzeile, Symbol und zwei Zeilen; bei Standardschrift höchstens 56 px, wächst mit der Schrift. */
+.ticker-status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: min(0.875rem, 20px);
+  line-height: 1.25;
+}
+
+/* Rang 1 bis 4: rot-hell; die Bedeutung tragen zusätzlich Symbol und Wort (FR-F38). */
+.ticker-status--alert {
+  background: var(--color-rot-hell);
+}
+
+.ticker-status__icon {
+  display: flex;
+  flex: none;
+}
+
+.ticker-status__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+}
+
+.ticker-status__line2 {
+  color: var(--color-ink-muted);
+  font-size: 0.9em;
+}
+
+.ticker-status--alert .ticker-status__line2 {
+  color: var(--color-ink);
+}
+
+/* FR-F27, FR-F30: Bänder "wartet" und "aus" im Meldeplatz über den Tor-Flächen (Mockup f5, f6). */
+.band--warn {
+  gap: var(--space-2);
+  border: 2px solid var(--color-rot-text);
+  background: var(--color-rot-hell);
+  color: var(--color-ink);
+}
+
+.band--warn .band__btn {
+  margin-left: auto;
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.ticker-band__text {
+  flex: 1 1 10rem;
+  min-width: 0;
+  margin: 0;
+  font-size: min(0.9375rem, 22px);
+  line-height: 1.3;
 }

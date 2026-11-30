@@ -497,6 +497,18 @@ const docVisibility = {
 
 export const liveSender = (): LiveSender | null => current;
 
+/** Spec 025 R-05: Fortschritt eines Spiels; ohne laufenden Sender (z. B. alles ausgeschaltet) der gemerkte Eintrag. */
+export function senderProgress(gameId: string): SenderProgress {
+  if (current) return current.progress(gameId);
+  let text: string | null = null;
+  try {
+    text = localAcks.read(gameId);
+  } catch {
+    // privates Surfen: nichts gemerkt
+  }
+  return { pending: null, ack: parseAck(text) };
+}
+
 const sameSpieltag = (a: LiveSpieltag, b: LiveSpieltag): boolean =>
   a.topic === b.topic && a.viewKey === b.viewKey && a.orgPub === b.orgPub;
 

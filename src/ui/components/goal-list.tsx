@@ -3,7 +3,7 @@ import { goalRows, goalWho, type GoalRow } from '../../domain/goals';
 import { formatMinute } from '../../domain/minute';
 import type { GoalMark } from '../../domain/ticker-status';
 import type { Game, GameEvent, Goal, Player } from '../../domain/types';
-import { BookmarkIcon, CardGlyph, PhoneIcon, SubIcon } from './event-icons';
+import { BookmarkIcon, CardGlyph, PhoneIcon, StateIcon, SubIcon, type StateIconName } from './event-icons';
 
 export { BookmarkIcon } from './event-icons';
 
@@ -19,14 +19,30 @@ interface Props {
 }
 
 /** Wie Screenreader die Marke lesen ("nur hier" allein wäre ohne die Sicht auf die Zeile unklar). */
-const MARK_SPOKEN: Record<GoalMark, string> = { 'nur hier': 'nur auf diesem Handy' };
+const MARK_SPOKEN: Record<GoalMark, string> = {
+  'nur hier': 'nur auf diesem Handy',
+  wartet: 'wartet, noch nicht gesendet',
+  gesendet: 'gesendet',
+  sichtbar: 'im Spieltag sichtbar',
+  'nicht sichtbar': 'nicht im Spieltag sichtbar',
+};
+const MARK_ICON: Record<Exclude<GoalMark, 'nur hier'>, StateIconName> = {
+  wartet: 'wait',
+  gesendet: 'send',
+  sichtbar: 'check',
+  'nicht sichtbar': 'warn',
+};
 
-/** Spec 025 FR-F05: Symbol und Wort, für Screenreader als "nur auf diesem Handy" (kein Bedienelement). */
+/**
+ * Spec 025 FR-F05, FR-F21: Symbol und Wort, für Screenreader ausgeschrieben (kein Bedienelement). Abweichungen
+ * ("nur hier", "wartet", "nicht sichtbar") in Rot, "gesendet" und "sichtbar" ruhig.
+ */
 function Mark({ id, mark }: { id: string; mark: GoalMark | undefined }) {
   if (mark === undefined) return null;
+  const quiet = mark === 'gesendet' || mark === 'sichtbar';
   return (
-    <span class="goal-mark" data-testid={`goal-mark-${id}`}>
-      <PhoneIcon size={16} />
+    <span class={quiet ? 'goal-mark goal-mark--quiet' : 'goal-mark'} data-testid={`goal-mark-${id}`} data-mark={mark}>
+      {mark === 'nur hier' ? <PhoneIcon size={16} /> : <StateIcon name={MARK_ICON[mark]} />}
       <span class="goal-mark__word" aria-hidden="true">
         {mark}
       </span>
