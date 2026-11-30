@@ -199,11 +199,11 @@ Paul will kurz nachsehen, wie die E2 steht. Er tippt oben links auf "‹ Spielta
 
 **US4-S7** **Given** der Schlusspfiff, **Then** erscheint "Dein Spiel" nicht mehr; das Spiel steht in "Vorbei" mit Endstand (026). Auf dem Spielbildschirm zeigt der Hauptknopf nach dem Schlusspfiff "Zum Spieltag" (wie Spec 024 US1-S7).
 
-**US4-S8** **Given** das Handy hat das lokale Spiel verloren (z. B. eingebetteter Browser geschlossen) und der Dienst nennt den gemerkten Ticker-Namen als Ticker eines laufenden Spiels, **Then** steht auch dann "Dein Spiel" mit "Weiter tickern"; der Tipp setzt am zuletzt gesendeten Stand ohne Rückfrage fort (Spec 024 FR-E14).
+**US4-S8** **Given** das Handy hat das lokale Spiel verloren (z. B. eingebetteter Browser geschlossen) und der Dienst nennt den gemerkten Ticker-Namen als Ticker eines laufenden Spiels, **Then** steht auch dann "Dein Spiel" mit "Weiter tickern". Weil das Spiel nur am Vornamen erkannt ist (es kann auch ein anderes Handy mit gleichem Vornamen sein), öffnet der Tipp die Rückfrage aus 025 FR-F35, Zeile 2 (z. B. "Paul tickert bereits (2:1, 14'). Übernehmen? …"); "Übernehmen" setzt am zuletzt gesendeten Stand fort (Spec 024 FR-E14), "Abbrechen" übernimmt nicht und lässt den Spieltag stehen (Entscheidung Orchestrator zu #122, 30.11.2026).
 
 **US4-S9** **Given** große Schrift (200 %), **Then** steht die Tafel gestapelt (Mannschaft, Stand, Mannschaft) wie bei 026, der Hauptknopf bleibt voll sichtbar, und nichts bricht mitten im Wort.
 
-**US4-S10** **Given** zwei nicht beendete Spiele dieses Handys (z. B. "Trotzdem neues Spiel"), **Then** stehen beide unter "Dein Spiel", neuestes zuerst, in der kompakten Variante der Tafel, jedes mit eigenem "Weiter tickern".
+**US4-S10** **Given** zwei nicht beendete Spiele dieses Handys (z. B. "Trotzdem neues Spiel"), **Then** stehen beide unter "Dein Spiel", laufende vor noch nicht angepfiffenen ("Beginnt …"), innerhalb der Gruppe neuestes zuerst (Design-Check #122), in der kompakten Variante der Tafel, jedes mit eigenem "Weiter tickern".
 
 **US4-S11** **Given** "Neues Spiel" für Eltern (Selbst tickern), **Then** steht oben links ebenfalls der Zurück-Pfeil mit dem Wort "Spieltag" (statt des Symbols allein) mit denselben Maßen wie in S1.
 
@@ -317,10 +317,10 @@ Jonas, Trainer, tippt "Spiel nicht dabei? Selbst tickern" und landet wie bisher 
 
 - **FR-T30**: Der Spieltag MUSS für jedes nicht beendete Spiel, das dieses Handy tickert, als ersten Abschnitt "Dein Spiel" mit der Tafel (026) zeigen: Rahmen 3 pt `rot-tief`, Marke "Du tickerst", Abschnitt und Minute, Mannschaften mit Stand, Hauptknopf "Weiter tickern" (US4-S2).
 - **FR-T31**: Das eigene Spiel DARF NICHT zusätzlich unter "Jetzt" oder "Gleich" stehen; der Filter MUSS "Dein Spiel" immer zeigen (US4-S3).
-- **FR-T32**: "Weiter tickern" MUSS ohne Rückfrage ins Spiel führen; die Tafel nimmt den Stand vom Handy, nicht vom Dienst; vor dem Anpfiff gilt 026 FR-W17 (US4-S4 bis S6).
+- **FR-T32**: "Weiter tickern" MUSS bei einem Spiel, das dieses Handy sendet, ohne Rückfrage ins Spiel führen (Fall "lokal verloren" siehe FR-T34); die Tafel nimmt den Stand vom Handy, nicht vom Dienst; vor dem Anpfiff gilt 026 FR-W17 (US4-S4 bis S6).
 - **FR-T33**: Bei den Zuständen "Kein Netz" und "verworfen" (025) MUSS die Tafel dieselbe Zeile in `rot-hell` mit dem Wortlaut aus 025 zeigen (US4-S6).
-- **FR-T34**: Nach dem Schlusspfiff MUSS "Dein Spiel" entfallen und das Spiel unter "Vorbei" stehen; ein Handy ohne lokales Spiel, dessen gemerkter Name im Dienst als Ticker eines laufenden Spiels steht, MUSS "Dein Spiel" mit "Weiter tickern" ohne Rückfrage zeigen (US4-S7, S8).
-- **FR-T35**: Mehrere eigene Spiele MÜSSEN als kompakte Tafeln, neuestes zuerst, mit je eigenem "Weiter tickern" stehen (US4-S10).
+- **FR-T34**: Nach dem Schlusspfiff MUSS "Dein Spiel" entfallen und das Spiel unter "Vorbei" stehen; ein Handy ohne lokales Spiel, dessen gemerkter Name im Dienst als Ticker eines laufenden Spiels steht, MUSS "Dein Spiel" mit "Weiter tickern" zeigen; der Tipp MUSS dort die Rückfrage aus 025 FR-F35, Zeile 2 öffnen und erst nach "Übernehmen" übernehmen (US4-S7, S8).
+- **FR-T35**: Mehrere eigene Spiele MÜSSEN als kompakte Tafeln stehen, laufende vor noch nicht angepfiffenen, innerhalb der Gruppe neuestes zuerst, mit je eigenem "Weiter tickern" stehen (US4-S10).
 - **FR-T36**: Auf dem Eltern-Spielbildschirm MUSS oben links der Zurück-Pfeil mit dem Wort "Spieltag" stehen (Bedienfläche mindestens 64 × 64 pt, zugänglicher Name "Zurück zum Spieltag"); der Zweitknopf "Zum Spieltag" in der Kopfzeile entfällt (US4-S1). Das ändert Spec 024 FR-E15 und US1-S5.
 - **FR-T37**: In "Neues Spiel" für Eltern MUSS der Zurück-Pfeil ebenfalls das Wort "Spieltag" zeigen; "Zum Spieltag" bleibt nur als Hauptknopf nach dem Schlusspfiff und in Bändern (025) (US4-S7, S11).
 
@@ -360,7 +360,7 @@ Einträge in `src/domain/help-entries.ts`; Bezeichnungen wörtlich wie in der Ap
 | `torschuetze` "Wie trage ich den Torschützen nach?" | geändert: als Elternteil erscheint der ganze Kader in drei Spalten mit "Weiß nicht" und "Eigentor Gegner"; Gegentor ohne Auswahl; Auswahl schließt von selbst nach 8 Sekunden; Torliste für später | 027 US3 |
 | `vorlage` "Wie erfasse ich, wer das Tor vorgelegt hat?" | geändert: Eltern werden immer nach der Vorlage gefragt ("Keine / weiß nicht" schließt, nach 5 Sekunden von selbst); Trainer weiter über die Einstellung | 027 US3 |
 | `wer-tickert` "Wie sehe ich, ob schon jemand tickert?" | geändert: "Spiel übernehmen" steht im Menü "…" der Spielseite (Abstimmung mit 026 FR-W34); startet jemand kurz vor dir, zeigt das Blatt "Paul tickert bereits." mit "Zuschauen" und "Abbrechen"; ein Doppelstart gibt nie zwei Spiele; Trainer starten über "Neues Spiel" | 027 US2, 027 US5, 027 US6 |
-| neu `dein-spiel` "Wie komme ich zu meinem Spiel zurück?" (für Eltern, Thema Live-Spieltag) | "‹ Spieltag" oben links; auf dem Spieltag steht ganz oben "Dein Spiel" mit "Du tickerst" und "Weiter tickern"; das Spiel läuft und sendet weiter, auch wenn du den Spieltag ansiehst | 027 US4 |
+| neu `dein-spiel` "Wie komme ich zu meinem Spiel zurück?" (für Eltern, Thema Live-Spieltag) | "‹ Spieltag" oben links; auf dem Spieltag steht ganz oben "Dein Spiel" mit "Du tickerst" und "Weiter tickern"; das Spiel läuft und sendet weiter, auch wenn du den Spieltag ansiehst; fehlt das Spiel auf dem Handy, fragt "Weiter tickern" erst "… Übernehmen?" (gleicher Vorname möglich, US4-S8) | 027 US4 |
 | `eltern-dashboard` "Wie verfolge ich die Spiele als Elternteil?" | geändert: ergänzt den Verweis auf `dein-spiel` (Abstimmung mit 026) | 027 US4 |
 | `spiel-aus-plan` (Trainer) | geändert: ergänzt, dass "Spiel nicht dabei? Selbst tickern" für Trainer in "Neues Spiel" führt, ohne Namensfrage und ohne Tickern-Blatt | 027 US6 |
 

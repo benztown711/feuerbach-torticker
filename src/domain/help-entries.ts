@@ -928,7 +928,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie komme ich zu meinem Spiel zurück?',
     answer:
-      'Im Spiel führt „‹ Spieltag“ oben links zum Spieltag. Dort steht ganz oben „Dein Spiel“ mit „Du tickerst“, dem Stand und „Weiter tickern“; ein Tipp darauf bringt dich ohne Rückfrage zurück ins Spiel. Das Spiel läuft und sendet weiter, auch wenn du den Spieltag ansiehst. Ohne Netz steht dort, was im Spieltag noch steht, etwa „Kein Netz. Im Spieltag steht noch 0:0“. Nach dem Schlusspfiff steht das Spiel unter „Vorbei“.',
+      'Im Spiel führt „‹ Spieltag“ oben links zum Spieltag. Dort steht ganz oben „Dein Spiel“ mit „Du tickerst“, dem Stand und „Weiter tickern“; ein Tipp darauf bringt dich zurück ins Spiel. Fehlt das Spiel auf deinem Handy (etwa nach dem Schließen des Browsers), fragt „Weiter tickern“ erst „… Übernehmen?“, denn es könnte auch jemand mit deinem Vornamen tickern. Das Spiel läuft und sendet weiter, auch wenn du den Spieltag ansiehst. Ohne Netz steht dort, was im Spieltag noch steht, etwa „Kein Netz. Im Spieltag steht noch 0:0“. Nach dem Schlusspfiff steht das Spiel unter „Vorbei“.',
     keywords:
       'zurück spieltag dein spiel weiter tickern du tickerst zurück ins spiel pfeil verlassen spieltag ansehen mein spiel wiederfinden',
     sources: ['027 US4'],

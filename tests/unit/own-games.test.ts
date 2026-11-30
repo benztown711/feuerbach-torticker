@@ -142,6 +142,21 @@ describe('ownGames (FR-T30, FR-T34, FR-T35)', () => {
     expect(ownGames([older, newer], e1, { games: [] }, ctx).map((o) => o.id)).toEqual(['new', 'old']);
   });
 
+  it('027 US4-S10 FR-T35 laufende vor noch nicht angepfiffenen, je neuestes zuerst', () => {
+    const games = [
+      game({ id: 'laeuft-alt', createdAt: NOW - min(50), ...kicked(20) }),
+      game({ id: 'wartet-neu', createdAt: NOW - min(1) }),
+      game({ id: 'laeuft-neu', createdAt: NOW - min(30), ...kicked(5) }),
+      game({ id: 'wartet-alt', createdAt: NOW - min(20) }),
+    ];
+    expect(ownGames(games, e1, { games: [] }, ctx).map((o) => o.id)).toEqual([
+      'laeuft-neu',
+      'laeuft-alt',
+      'wartet-neu',
+      'wartet-alt',
+    ]);
+  });
+
   it('027 US4-S5 vor dem Anpfiff mit Planzeit (Planspiel mit derselben Kennung)', () => {
     const plannedAt = (team: string, id: string): number | null =>
       team === 'E1' && id === 'g1' ? NOW + min(10) : null;
