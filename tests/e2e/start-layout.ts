@@ -27,6 +27,8 @@ const round = (n: number): number => Math.round(n * 100) / 100;
 /** Lage und Größe (pt) der Start-Knöpfe und die Höhe des Kopfbereichs, auf zwei Stellen gerundet. */
 export async function startLayout(p: Page): Promise<Record<string, Box>> {
   const out: Record<string, Box> = {};
+  // Definierter Endzustand: Der nachgeladene Live-Teil steht (Platzhalter vorhanden), erst dann ist die Lage maßgeblich.
+  await expect(p.locator('.start__ghost')).toHaveCount(1);
   for (const id of [...START_BUTTONS, 'start-head']) {
     const box = await p.getByTestId(id).boundingBox();
     if (!box) throw new Error(`${id} ist nicht sichtbar`);
