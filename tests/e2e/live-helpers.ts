@@ -292,6 +292,36 @@ export async function sendPlan(relay: FakeRelay, trainerUrl: string, entries: Js
   relay.inject(link.t as string, `t1.${Buffer.concat([iv, ct]).toString('base64url')}`);
 }
 
+/**
+ * Spec 025 US5-S11, S12: Link für Eltern auf einem eigenen Topic mit den Schlüsseln aus dem Trainer-Link. Mit
+ * `config` liegt dort nur eine Konfiguration ohne Eltern-Paket (älterer Spieltag); ohne kennt der Dienst ihn nicht.
+ */
+export async function otherViewerLink(
+  relay: FakeRelay,
+  trainerUrl: string,
+  viewerUrl: string,
+  o: { config: boolean },
+): Promise<string> {
+  const link = linkData(trainerUrl);
+  const topic = Buffer.from(webcrypto.getRandomValues(new Uint8Array(16)))
+    .toString('base64url')
+    .slice(0, 22);
+  if (o.config) {
+    const q = link.q as { d: string; x: string; y: string };
+    const org: JsonWebKey = { kty: 'EC', crv: 'P-256', d: q.d, x: q.x, y: q.y };
+    const cfg = (link.config ?? JSON.parse((link.g as { d: string }).d)) as Json;
+    const d = JSON.stringify({ ...cfg, title: 'Alter Spieltag', iat: Date.now() + relay.offsetMs });
+    const env = { g: { d, s: await signWith(org, d) } };
+    const packed = deflateRawSync(Buffer.from(JSON.stringify(env), 'utf8'));
+    const key = await subtle.importKey('raw', b64(link.k as string), 'AES-GCM', false, ['encrypt']);
+    const iv = webcrypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, key, packed));
+    relay.inject(topic, `t1.${Buffer.concat([iv, ct]).toString('base64url')}`);
+  }
+  const view = { v: 1, t: topic, k: link.k, o: link.o, n: 'Alter Spieltag' };
+  return viewerUrl.replace(/#\/live\/.*$/, `#/live/${Buffer.from(JSON.stringify(view), 'utf8').toString('base64url')}`);
+}
+
 export type ClockSpec = [type: string, minutesAgo: number, section: number];
 export interface GoalSpec {
   side: 'own' | 'opp';

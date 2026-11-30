@@ -60,6 +60,20 @@ test.describe('Visueller Vergleich Spielbildschirm (T083)', () => {
   });
 });
 
+test.describe('Visueller Vergleich Blatt "Eltern-Link einfügen" (025 US5)', () => {
+  for (const scheme of ['light', 'dark'] as const) {
+    const name = scheme === 'light' ? 'hell' : 'dunkel';
+    test(`Blatt "Eltern-Link einfügen", ${name}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await playedFirstHalf(page);
+      await page.getByTestId('local-band-action').click();
+      await expect(page.getByTestId('eltern-link-sheet')).toBeVisible();
+      await ready(page);
+      await expect(page).toHaveScreenshot(`eltern-link-${name}.png`, shot);
+    });
+  }
+});
+
 test.describe('Visueller Vergleich Eltern-Spieltag und Spielseite (006 US3, 026 US1, US2)', () => {
   // Relay-Nachbau braucht blockierte Service Worker (fixtures.ts).
   test.use({ serviceWorkers: 'block' });
