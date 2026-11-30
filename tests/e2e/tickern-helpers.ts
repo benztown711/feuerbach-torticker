@@ -1,11 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, type Recorded } from './fixtures';
 import { seedRoster } from './helpers';
-import { decodeMessage, openTrainerSection, type LiveLinks } from './live-helpers';
+import { decodeMessage, openTrainerSection, openViewer, sendPlan, type LiveLinks } from './live-helpers';
 import { ROSTER } from './paket-helpers';
 import { setupPlan, sync } from './plan-helpers';
 import type { FakeRelay } from './relay';
-import { settle } from './spieltag-helpers';
+import { planGame, settle } from './spieltag-helpers';
 
 /**
  * Spec 027: Helfer für "Tickern einfach" (ergänzen `spieltag-helpers.ts` aus 026, nichts doppelt). Eltern starten in
@@ -66,6 +66,53 @@ export async function tickerTrainer(
   await page.goto('./#/live-spieltag');
   await page.clock.runFor(20_000);
   return links;
+}
+
+/** Gemerkter Ticker-Name auf dem Handy (wie nach einem früheren "Los geht’s"), danach neu laden. */
+export async function rememberName(p: Page, name: string): Promise<void> {
+  await p.evaluate(
+    (n) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('torticker');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction('settings', 'readwrite');
+          const store = tx.objectStore('settings');
+          const get = store.get('app');
+          get.onsuccess = () => store.put({ ...(get.result ?? {}), tickerName: n }, 'app');
+          tx.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    name,
+  );
+  await p.reload();
+  await expect(p.getByTestId('spieltag')).toBeVisible();
+}
+
+/**
+ * Szene für Bilder und axe (027 US1, US2): Trainer mit 12 Kindern, Planspiel E1 gegen FV Zuffenhausen um 10:51, ein
+ * Eltern-Handy (`scheme`) mit gemerktem Namen "Paul"; zurück kommt das Handy auf der freien Spielseite.
+ */
+export async function freeGameScene(
+  page: Page,
+  recorded: () => Promise<Recorded>,
+  relay: FakeRelay,
+  newDevice: () => Promise<Page>,
+  scheme: 'light' | 'dark' = 'light',
+  o: { name?: boolean } = {},
+): Promise<{ v: Page; links: LiveLinks }> {
+  const links = await tickerTrainer(page, recorded, relay, { roster: ROSTER12 });
+  await sendPlan(relay, links.trainer, [planGame({ id: 'p1', team: 'E1', time: '10:51' })]);
+  const v = await openViewer(newDevice, relay, links, scheme);
+  if (o.name !== false) await rememberName(v, 'Paul');
+  await settle(v);
+  await openFreeGame(v, 'p1');
+  await expect(v.getByTestId('free-game-tick')).toBeVisible();
+  return { v, links };
 }
 
 /** Spiele in der Datenbank des Handys (US5-S1: genau ein Spiel). */

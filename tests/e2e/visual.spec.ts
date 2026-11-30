@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 import { MIN, ROSTER_21, SEC, confirmYes, forward, seedRoster, startGame } from './helpers';
 import { createLive, sampleDashboard } from './live-helpers';
+import { freeGameScene } from './tickern-helpers';
 
 /**
  * T083 Screenshot-Vergleich der Kernbildschirme in allen Profilen (iPhone, iPhone SE, Android).
@@ -113,6 +114,25 @@ test.describe('Visueller Vergleich "Live für Eltern" und QR-Blatt (028 US4, US5
       await expect(page.getByTestId('qr-code')).toBeVisible();
       await ready(page);
       await expect(page).toHaveScreenshot(`qr-blatt-${name}.png`, { ...shot, mask: [page.getByTestId('qr-code')] });
+    });
+  }
+});
+
+test.describe('Visueller Vergleich freie Spielseite und Tickern-Blatt (027 US1, US2)', () => {
+  test.use({ serviceWorkers: 'block' });
+  for (const scheme of ['light', 'dark'] as const) {
+    const name = scheme === 'light' ? 'hell' : 'dunkel';
+    test(`Freie Spielseite, ${name}`, async ({ page, recorded, relay, newDevice }) => {
+      const { v } = await freeGameScene(page, recorded, relay, newDevice, scheme);
+      await ready(v);
+      await expect(v).toHaveScreenshot(`tickern-frei-${name}.png`, shot);
+    });
+    test(`Tickern-Blatt mit gemerktem Namen und 12 Kindern, ${name}`, async ({ page, recorded, relay, newDevice }) => {
+      const { v } = await freeGameScene(page, recorded, relay, newDevice, scheme);
+      await v.getByTestId('free-game-tick').click();
+      await expect(v.getByTestId('ticker-start-saved')).toBeVisible();
+      await ready(v);
+      await expect(v).toHaveScreenshot(`tickern-blatt-${name}.png`, shot);
     });
   }
 });
