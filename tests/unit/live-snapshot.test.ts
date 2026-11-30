@@ -399,3 +399,18 @@ describe('009 FR-V08 Vorlage in der Live-Übertragung', () => {
     expect(parseSnapshot(extra)).toEqual(s);
   });
 });
+
+describe('027 R-T2 Vorlage als Text im Live-Stand', () => {
+  it('assistText erscheint als assist; ungültig (gleich Torschütze) fehlt das Feld', () => {
+    const g = game();
+    const own0 = g.goals.findIndex((x) => x.side === 'own' && x.penalty !== true);
+    const withText = (assistText: string | null): Game => ({
+      ...g,
+      goals: g.goals.map((x, i) => (i === own0 ? { ...x, scorer: { kind: 'text', text: 'Max' }, assistText } : x)),
+    });
+    const s = buildSnapshot(withText('Ben'), [], 'E1', T0) as LiveGameSnapshot;
+    expect(s.goals[0]).toMatchObject({ who: 'Max', assist: 'Ben' });
+    expect('assist' in (buildSnapshot(withText('Max'), [], 'E1', T0) as LiveGameSnapshot).goals[0]!).toBe(false);
+    expect('assist' in (buildSnapshot(withText(null), [], 'E1', T0) as LiveGameSnapshot).goals[0]!).toBe(false);
+  });
+});

@@ -45,16 +45,25 @@ export function undoGoal(game: Game, goalId: string): Game {
 export const scorerPlayerId = (goal: Goal): string | null =>
   goal.scorer?.kind === 'player' ? goal.scorer.playerId : null;
 
-/** Spec 009 FR-V05: Vorlage nur an eigenen Toren mit Spieler als Torschützen und ohne Elfmeter. */
+/** Torschütze als Text (Gegentor bzw. Eltern-Handy, Spec 027 R-T2), sonst null. */
+const scorerText = (goal: Goal): string | null => (goal.scorer?.kind === 'text' ? goal.scorer.text : null);
+
+/**
+ * Spec 009 FR-V05: Vorlage nur an eigenen Toren mit Torschützen und ohne Elfmeter. Spec 027 R-T2: Torschütze ist ein
+ * Spieler oder (Eltern-Handy) ein Text.
+ */
 export const canHaveAssist = (goal: Goal): boolean =>
-  goal.side === 'own' && scorerPlayerId(goal) !== null && goal.penalty !== true;
+  goal.side === 'own' && (scorerPlayerId(goal) !== null || scorerText(goal) !== null) && goal.penalty !== true;
 
 /** FR-V05: Eine Vorlage, die nach einer Änderung nicht mehr passt, wird entfernt. */
 const validAssist = (goal: Goal): boolean => canHaveAssist(goal) && scorerPlayerId(goal) !== goal.assist;
+const validAssistText = (goal: Goal): boolean => canHaveAssist(goal) && scorerText(goal) !== goal.assistText;
 
 function withValidAssist(goal: Goal): Goal {
-  if (goal.assist == null) return goal;
-  return validAssist(goal) ? goal : { ...goal, assist: null };
+  let g = goal;
+  if (g.assist != null && !validAssist(g)) g = { ...g, assist: null };
+  if (g.assistText != null && !validAssistText(g)) g = { ...g, assistText: null };
+  return g;
 }
 
 const patchGoal = (game: Game, goalId: string, patch: Partial<Goal>): Game => ({
@@ -105,14 +114,17 @@ export function setPenalty(game: Game, goalId: string, penalty: boolean): Game {
 export function setAssist(game: Game, goalId: string, playerId: string | null): Game {
   const goal = game.goals.find((g) => g.id === goalId);
   if (!goal) return game;
-  if (playerId === null) return patchGoal(game, goalId, { assist: null });
+  // Spec 027 R-T2: eine Vorlage als Text wird ersetzt bzw. entfernt (Feld nur, wo es schon steht).
+  const text = goal.assistText === undefined ? {} : { assistText: null };
+  if (playerId === null) return patchGoal(game, goalId, { assist: null, ...text });
   if (!canHaveAssist(goal) || scorerPlayerId(goal) === playerId) return game;
-  return patchGoal(game, goalId, { assist: playerId });
+  return patchGoal(game, goalId, { assist: playerId, ...text });
 }
 
 /** Spec 009 FR-V09: Anzeigename des Vorlagengebers ohne Rückennummer, "" ohne Vorlage; gelöschte bleiben lesbar. */
 export function assistLabel(goal: Goal, players: Player[]): string {
   // Auch eingelesene Daten (Sicherung) zeigen nur eine Vorlage, die FR-V05 erfüllt.
+  if (goal.assistText != null) return validAssistText(goal) ? goal.assistText : '';
   if (goal.assist == null || !validAssist(goal)) return '';
   return resolvePlayer(players, goal.assist)?.name ?? '?';
 }

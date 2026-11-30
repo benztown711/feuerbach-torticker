@@ -75,7 +75,7 @@ const notStarted = (game: Game): boolean => game.clockEvents.length === 0;
 import { Confirm } from '../components/confirm';
 import { GoalButton } from '../components/goal-button';
 import { applyKits, KitsSheet } from '../components/kits-sheet';
-import { addGoalStep, PICKER_MS, type EditStep } from '../components/goal-steps';
+import { addGoalStep, PICKER_MS, UNDO_MS, undoAfterClose, type EditStep } from '../components/goal-steps';
 import { loadGoalEditor, useGoalEditor } from '../components/goal-editor-load';
 import { BookmarkIcon, CardGlyph, CardIcon, SubIcon } from '../components/event-icons';
 import { GoalList } from '../components/goal-list';
@@ -119,7 +119,6 @@ async function loadShootout(attempt: number): Promise<ShootoutModule> {
   }
   return import('../components/shootout');
 }
-const UNDO_MS = 10_000;
 const FLASH_MS = 3_000;
 const HINT_MS = 1_500;
 /** Spec 019 FR-A04: so lange steht das Ergebnis der Teilen-Aktion als Hinweis im Meldeband. */
@@ -241,9 +240,10 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   /** Spec 021 R-W3: Tor-Blätter und Auswahl nachgeladen, beim Öffnen vorgeladen, bei Fehler beim nächsten Schritt neu. */
   const editor = useGoalEditor(edit);
 
-  // Spec 024: Eltern erfassen ohne Vorlagen und Wechsel (dafür bräuchte es Kader-Kennungen auf dem Handy).
+  // Spec 024: Eltern erfassen ohne Wechsel (dafür bräuchte es Kader-Kennungen auf dem Handy). Spec 027 FR-T22: die
+  // Vorlage fragt das Eltern-Handy immer ab (als Text, R-T2).
   const adjust = (s: Settings): Settings =>
-    parentPath ? { ...s, features: { ...s.features, assists: false, subs: false } } : s;
+    parentPath ? { ...s, features: { ...s.features, assists: true, subs: false } } : s;
   useEffect(() => {
     void getSettings().then((s) => setSettings(adjust(s)));
   }, []);
@@ -475,6 +475,16 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   useEffect(() => {
     if (pickerExpired) setEdit(null);
   }, [pickerExpired]);
+  // Spec 027 FR-T18, R-T6: Eltern-Handy: nach dem Schließen des Felds gilt "Rückgängig" im Meldeband noch 10 s.
+  const fieldGoal = quickUntil !== undefined && !pickerExpired && edit ? (edit as { goalId: string }).goalId : null;
+  const lastField = useRef<string | null>(null);
+  useEffect(() => {
+    const closed = lastField.current;
+    lastField.current = fieldGoal;
+    if (closed === null || closed === fieldGoal) return;
+    const exists = !!gameRef.current?.goals.find((g) => g.id === closed && g.deletedAt === null);
+    setUndo((u) => undoAfterClose(u, closed, { parent: !!parentPath, exists, now: Date.now() }));
+  }, [fieldGoal]);
 
   if (game === undefined) return <main class="game" aria-busy="true" />;
   if (game === null || !clock) {

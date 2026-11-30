@@ -323,6 +323,17 @@ describe('009 FR-V07 Vorlage im Teilen-Text', () => {
     expect(lines.filter((l) => l.includes('Vorlage'))).toHaveLength(1);
   });
 
+  it('027 R-T2 Eltern-Handy: Torschütze und Vorlage als Text ergeben "Max (Vorlage: Ben)"', () => {
+    const g = withAssist();
+    const text: Game = {
+      ...g,
+      goals: g.goals.map((x, i) =>
+        i === 0 ? { ...x, scorer: { kind: 'text', text: 'Max' }, assist: null, assistText: 'Ben' } : x,
+      ),
+    };
+    expect(table(buildShareText(endSection(text, T0 + min(12)), [], TZ))[0]).toBe("🔴 3'  1:0  Max (Vorlage: Ben)");
+  });
+
   it('Zwischenstand enthält die Vorlage; entfernte Tore samt Vorlage fehlen', () => {
     const g = withAssist();
     expect(table(buildShareText(g, players, TZ, T0 + min(9)))[0]).toBe("🔴 3'  1:0  Max (Vorlage: Ben)");

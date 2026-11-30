@@ -221,6 +221,27 @@ describe('T072 FR-024 Sicherung', () => {
     expect(validate(none)).toBe(true);
   });
 
+  it('027 R-T2 Vorlage als Text: gültig mit 1 bis 30 Zeichen oder null, ohne Feld gültig, sonst abgelehnt', () => {
+    const plain = game(G1);
+    const g: Game = { ...plain, goals: plain.goals.map((x, i) => (i === 0 ? { ...x, assistText: 'Ben' } : x)) };
+    const backup = buildBackup([g, plain], players, T0);
+    const json = JSON.parse(JSON.stringify(backup)) as { games: { goals: { assistText?: unknown }[] }[] };
+    expect(validate(json)).toBe(true);
+    const parsed = parseBackup(JSON.stringify(backup));
+    expect(parsed.ok && parsed.backup.games.map((x) => x.goals[0]?.assistText)).toEqual(['Ben', undefined]);
+    for (const ok of [null, 'x'.repeat(30)]) {
+      const b = JSON.parse(JSON.stringify(backup)) as typeof json;
+      b.games[0]!.goals[0]!.assistText = ok;
+      expect(parseBackup(JSON.stringify(b)).ok).toBe(true);
+    }
+    for (const wrong of ['', 7, 'x'.repeat(31)]) {
+      const b = JSON.parse(JSON.stringify(backup)) as typeof json;
+      b.games[0]!.goals[0]!.assistText = wrong;
+      expect(parseBackup(JSON.stringify(b)).ok).toBe(false);
+      expect(validate(b)).toBe(false);
+    }
+  });
+
   it('ohne App-Version fehlt das Feld', () => {
     expect(buildBackup([], [], T0)).not.toHaveProperty('appVersion');
   });

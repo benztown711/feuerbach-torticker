@@ -273,7 +273,7 @@ describe('024 R-E5 Kinder aus der Kader-Kopie als Freitext', () => {
     { id: 'x', now: 1 },
   );
 
-  it('Torschütze und Karten aus der Kopie werden Freitext, Vorlagen aus der Kopie entfallen', () => {
+  it('Torschütze und Karten aus der Kopie werden Freitext, Vorlage aus der Kopie wird Freitext (027 R-T2)', () => {
     const g: Game = {
       ...base,
       goals: [
@@ -301,13 +301,32 @@ describe('024 R-E5 Kinder aus der Kader-Kopie als Freitext', () => {
       },
     };
     const out = kaderAsText(g, players);
-    expect(out.goals[0]).toMatchObject({ scorer: { kind: 'text', text: 'Max' }, assist: null });
+    expect(out.goals[0]).toMatchObject({ scorer: { kind: 'text', text: 'Max' }, assist: null, assistText: 'Tom' });
     expect(out.goals[1]?.scorer).toBeNull();
     expect(out.goals[2]).toBe(g.goals[2]);
     expect(out.goals[3]).toBe(g.goals[3]);
     expect((out.events?.[0] as { who: unknown }).who).toEqual({ kind: 'text', text: 'Tom' });
     expect(out.events?.[1]).toEqual(g.events?.[1]);
     expect(out.shootout?.shots[0]?.who).toEqual({ kind: 'text', text: 'Max' });
+  });
+
+  it('027 R-T2: Vorlage ohne Kopie-Eintrag bzw. gleich dem Torschützen ergibt null', () => {
+    const out = kaderAsText(
+      {
+        ...base,
+        goals: [
+          goal({ scorer: { kind: 'player', playerId: 'kader:e12:0' }, assist: 'kader:e12:9' }),
+          goal({ id: 'h', scorer: { kind: 'text', text: 'Max' }, assist: 'kader:e12:0' }),
+          goal({ id: 'i', scorer: { kind: 'text', text: 'Tom' }, assist: 'kader:e12:0', assistText: null }),
+        ],
+      },
+      players,
+    );
+    expect(out.goals.map((g) => [g.assist, g.assistText])).toEqual([
+      [null, null],
+      [null, null],
+      [null, 'Max'],
+    ]);
   });
 
   it('ohne Ereignisse und Elfmeterschießen bleibt das Spiel gleich aufgebaut', () => {

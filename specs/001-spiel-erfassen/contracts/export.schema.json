@@ -361,6 +361,15 @@
                   "maxLength": 200,
                   "description": "Spec 009 FR-V10: Kaderspieler-ID des Vorlagengebers (optional, null = keine)"
                 },
+                "assistText": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 30,
+                  "description": "Spec 027 R-T2: Vorlagengeber als Text (Eltern-Handy, optional, null = keine)"
+                },
                 "beforeTicker": {
                   "type": "boolean",
                   "description": "Spec 023 FR-J11: Tor vor Tickerbeginn, Minute unbekannt (optional)"
