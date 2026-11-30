@@ -61,7 +61,7 @@ Der Plan nennt Namen, die erst nach den Plänen und Umsetzungen von 025/026 fest
 | A8 | stimmt; `eltern-tickern`, `wer-tickert`, `spiel-aus-plan` ergänzt (Quellen 027 US1, US2, US5, US6) |
 | A9 | `trainer()`, `tick()` lagen in `eltern-tickern.spec.ts`, `tickAs()` in `stille-tore-helpers.ts`; `latestState`, `settle` jetzt aus `tests/e2e/tickern-helpers.ts`; `zoom200`, `iphoneSe`, `inView` aus `spieltag-helpers.ts` (026) |
 
-Budget zu Beginn: 59,8 KB (61 2xx Byte) von 60 KB; nach PR 1: 59,9 KB (61 296 Byte, 144 Byte Luft), alles Neue nachgeladen (R-T7).
+Budget zu Beginn: 59,8 KB (61 2xx Byte) von 60 KB; nach PR 1: 59,9 KB (61 296 Byte, 144 Byte Luft), nach Merge von PR #116 55,7 KB; alles Neue nachgeladen (R-T7).
 
 ## Constitution Check
 
