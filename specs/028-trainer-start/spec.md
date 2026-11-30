@@ -6,6 +6,8 @@
 
 **Status**: Review A und B durch Freigabe des Programms erlassen (29.11.2026, `docs/redesign-spieltag/orchestrierung.md`). Mockup: https://claude.ai/artifact/Fh5gFkEnc4ktbu4HTHonWg (Version 3)
 
+**Nachtrag durch Spec 027 PR 2 (30.11.2026)**: Festlegung 12, US3-S6, FR-C31: Das eigene laufende Spiel steht jetzt als „Dein Spiel“ ganz oben (gerahmte Tafel, Marke „Du tickerst“, „Weiter tickern“, 027 FR-T30) und nicht zusätzlich unter „Jetzt“ (027 FR-T31).
+
 **Input**: `docs/redesign-spieltag/konzept.md`, Abschnitt „028 Welle 3: Trainer“ und die Entscheidungen „Trainer-Start“, „Übernehmen“, „Trainer-Navigation“, „Kader-Freigabe“, „Fehlerkorrektur“, „QR-Code“, „Bedienung“, „Datenschutz“ und „Begriffe“; Mockup Version 3, Reiter „Trainer“ (Schritte 1 bis 6). Anlass (Hallenturnier 28.11.2026): Trainer erkannten schwer, dass schon ein Spiel läuft, und wie man passiv zuschaut.
 
 ## Ausgangslage

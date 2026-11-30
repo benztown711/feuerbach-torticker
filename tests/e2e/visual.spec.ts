@@ -197,3 +197,27 @@ test.describe('Visueller Vergleich freie Spielseite und Tickern-Blatt (027 US1, 
     });
   }
 });
+
+test.describe('Visueller Vergleich "Dein Spiel" im Spieltag der Eltern (027 US4)', () => {
+  test.use({ serviceWorkers: 'block' });
+  for (const scheme of ['light', 'dark'] as const) {
+    const name = scheme === 'light' ? 'hell' : 'dunkel';
+    /** Paul tickert E1 gegen FV Zuffenhausen (angepfiffen, 1:0) und ist über "‹ Spieltag" zurück auf dem Spieltag. */
+    test(`Dein Spiel, ${name}`, async ({ page, recorded, relay, newDevice }) => {
+      const { v } = await freeGameScene(page, recorded, relay, newDevice, scheme);
+      await v.getByTestId('free-game-tick').click();
+      await v.getByTestId('ticker-go').click();
+      await v.getByTestId('btn-kickoff').click();
+      await v.clock.runFor(3 * MIN);
+      await v.getByTestId('btn-goal-own').click();
+      const picker = v.getByTestId('scorer-picker');
+      if (await picker.isVisible().catch(() => false))
+        await picker.getByRole('button', { name: /^\d*\s*Max$/ }).click();
+      await v.clock.runFor(15 * SEC);
+      await v.getByTestId('parent-back').click();
+      await expect(v.getByTestId('own-games').getByTestId('tafel-stand')).toHaveText('1:0');
+      await ready(v);
+      await expect(v).toHaveScreenshot(`dein-spiel-${name}.png`, shot);
+    });
+  }
+});

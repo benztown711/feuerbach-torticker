@@ -358,3 +358,30 @@ test.describe('027 SC-027-10 freie Spielseite und Tickern-Blatt ohne axe-Verstö
     });
   }
 });
+
+test.describe('027 SC-027-10 US4 Spielbildschirm der Eltern mit "‹ Spieltag", "Dein Spiel" und "Neues Spiel" ohne axe-Verstöße', () => {
+  test.use({ serviceWorkers: 'block' });
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`${scheme === 'light' ? 'hell' : 'dunkel'}: Spiel, Spieltag mit "Dein Spiel", "Neues Spiel"`, async ({
+      page,
+      recorded,
+      relay,
+      newDevice,
+    }) => {
+      const { v } = await freeGameScene(page, recorded, relay, newDevice, scheme);
+      const axe = async () => expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
+      await v.getByTestId('free-game-tick').click();
+      await v.getByTestId('ticker-go').click();
+      await expect(v.getByTestId('parent-back')).toBeVisible();
+      await v.getByTestId('btn-kickoff').click();
+      await v.clock.runFor(6_000);
+      await axe();
+      await v.getByTestId('parent-back').click();
+      await expect(v.getByTestId('own-games')).toBeVisible();
+      await axe();
+      await v.getByTestId('selbst-tickern').click();
+      await expect(v.getByTestId('parent-new-back')).toBeVisible();
+      await axe();
+    });
+  }
+});

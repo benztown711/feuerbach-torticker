@@ -714,10 +714,10 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie verfolge ich die Spiele eines Spieltags?',
     answer:
-      'Auf dem Startbildschirm „Spiele verfolgen“ antippen (dahinter steht, wie viele Spiele laufen, etwa „· 1 läuft“). Du siehst den Spieltag wie die Eltern: „Jetzt“, „Gleich“ und „Vorbei“. „Alle Tore“ öffnet ein Spiel zum Zuschauen; dein eigenes Spiel steht mit „Du tickerst“ und „Weiter tickern“. Ein fehlendes Spiel legst du auf einem Trainer-Handy mit „Spiel nicht dabei? Selbst tickern“ an. Zurück zum Start geht es mit „‹ Start“.',
+      'Auf dem Startbildschirm „Spiele verfolgen“ antippen (dahinter steht, wie viele Spiele laufen, etwa „· 1 läuft“). Du siehst den Spieltag wie die Eltern: „Jetzt“, „Gleich“ und „Vorbei“. „Alle Tore“ öffnet ein Spiel zum Zuschauen; dein eigenes Spiel steht ganz oben unter „Dein Spiel“ mit „Du tickerst“ und „Weiter tickern“. Ein fehlendes Spiel legst du auf einem Trainer-Handy mit „Spiel nicht dabei? Selbst tickern“ an. Zurück zum Start geht es mit „‹ Start“.',
     keywords:
-      'zusehen zuschauen verfolgen ergebnisse dashboard spielstand nicht tickern kollege trainer startbildschirm zuschauer-link spieltag alle tore weiter tickern selbst tickern',
-    sources: ['018 US1', '028 US1', '028 US3', '028 US6'],
+      'zusehen zuschauen verfolgen ergebnisse dashboard spielstand nicht tickern kollege trainer startbildschirm zuschauer-link spieltag alle tore weiter tickern selbst tickern dein spiel',
+    sources: ['018 US1', '028 US1', '028 US3', '028 US6', '027 US4'],
     related: ['spiel-zuschauen', 'spiel-uebernehmen', 'andere-spiele'],
   },
   {
@@ -864,7 +864,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie verfolge ich die Spiele als Elternteil?',
     answer:
-      'Öffne den Link aus der Elterngruppe. Beim ersten Mal erklärt ein Hinweis die Seite; „OK“ blendet ihn aus. Oben steht „Spieltag“, darunter „Jetzt“, „Gleich“ und „Vorbei“. Unter „Jetzt“ zeigt eine Tafel je laufendes Spiel den Stand, „Zuletzt:“ mit dem letzten Tor und „Paul tickert · gerade aktualisiert“. Für alle Torschützen tippe auf „Alle Tore“. Ohne Spiel steht dort „Nächstes Spiel“. Fehlt ein Spiel, gibt es „Spiel nicht dabei? Selbst tickern“. Unten steht der „Spielplan“.',
+      'Öffne den Link aus der Elterngruppe. Beim ersten Mal erklärt ein Hinweis die Seite; „OK“ blendet ihn aus. Oben steht „Spieltag“, darunter „Jetzt“, „Gleich“ und „Vorbei“. Tickerst du selbst, steht dein Spiel ganz oben unter „Dein Spiel“. Unter „Jetzt“ zeigt eine Tafel je laufendes Spiel den Stand, „Zuletzt:“ mit dem letzten Tor und „Paul tickert · gerade aktualisiert“. Für alle Torschützen tippe auf „Alle Tore“. Ohne Spiel steht dort „Nächstes Spiel“. Fehlt ein Spiel, gibt es „Spiel nicht dabei? Selbst tickern“. Unten steht der „Spielplan“.',
     keywords:
       'eltern zuschauen verfolgen spieltag link live jetzt gleich vorbei tafel stand zuletzt alle tore kein spiel nächstes spiel unter der woche anstoß uhrzeit spielplan termine tickert hinweis ok erstes mal',
     sources: [
@@ -878,9 +878,10 @@ export const HELP_ENTRIES: HelpEntry[] = [
       '026 US5',
       '026 US7',
       '025 US2',
+      '027 US4',
     ],
     parents: true,
-    related: ['alle-tore', 'eltern-filter', 'eltern-tickern'],
+    related: ['alle-tore', 'eltern-filter', 'dein-spiel'],
   },
   {
     id: 'alle-tore',
@@ -910,7 +911,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie tickere ich ein Spiel als Elternteil?',
     answer:
-      'Beginnt ein Spiel in den nächsten 30 Minuten und tickert niemand, steht unter der Zeile unter „Gleich“ der Knopf „Ich tickere dieses Spiel“. Er öffnet die Spielseite mit „Noch niemand tickert“; tippe dort unten „Ich tickere dieses Spiel“. Im Blatt steht dein Vorname (sehen alle, nicht den deines Kindes), beim nächsten Mal „gemerkt“. Nach „Los geht’s“ folgen „Anpfiff“ oder „Spiel läuft schon“. Zum Starten braucht die App kurz Netz, danach nicht. Fehlt das Spiel: „Spiel nicht dabei? Selbst tickern“. „Weiter tickern“ führt zurück ins Spiel.',
+      'Beginnt ein Spiel in den nächsten 30 Minuten und tickert niemand, steht unter der Zeile unter „Gleich“ der Knopf „Ich tickere dieses Spiel“. Er öffnet die Spielseite mit „Noch niemand tickert“; tippe dort unten „Ich tickere dieses Spiel“. Im Blatt steht dein Vorname (sehen alle, nicht den deines Kindes), beim nächsten Mal „gemerkt“. Nach „Los geht’s“ folgen „Anpfiff“ oder „Spiel läuft schon“. Zum Starten braucht die App kurz Netz, danach nicht. Fehlt das Spiel: „Spiel nicht dabei? Selbst tickern“. „‹ Spieltag“ oben links führt zum Spieltag, „Weiter tickern“ unter „Dein Spiel“ zurück ins Spiel.',
     steps: [
       'Unter der Zeile „Ich tickere dieses Spiel“ tippen (oder „Spiel nicht dabei? Selbst tickern“).',
       'Auf der Spielseite unten „Ich tickere dieses Spiel“ tippen.',
@@ -918,9 +919,21 @@ export const HELP_ENTRIES: HelpEntry[] = [
     ],
     keywords:
       'eltern tickern selbst einspringen kein trainer nachholspiel turnier spiel fehlt nicht dabei ich tickere dieses spiel noch niemand tickert name vorname gemerkt los gehts kader weiter tickern kein netz',
-    sources: ['024 US1', '024 US3', '026 US3', '025 US2', '025 US4', '027 US1', '027 US2', '027 US5'],
+    sources: ['024 US1', '024 US3', '026 US3', '025 US2', '025 US4', '027 US1', '027 US2', '027 US5', '027 US4'],
     parents: true,
-    related: ['ticker-status', 'wer-tickert', 'eltern-dashboard'],
+    related: ['ticker-status', 'wer-tickert', 'dein-spiel'],
+  },
+  {
+    id: 'dein-spiel',
+    topic: 'live',
+    title: 'Wie komme ich zu meinem Spiel zurück?',
+    answer:
+      'Im Spiel führt „‹ Spieltag“ oben links zum Spieltag. Dort steht ganz oben „Dein Spiel“ mit „Du tickerst“, dem Stand und „Weiter tickern“; ein Tipp darauf bringt dich zurück ins Spiel. Fehlt das Spiel auf deinem Handy (etwa nach dem Schließen des Browsers), fragt „Weiter tickern“ erst „… Übernehmen?“, denn es könnte auch jemand mit deinem Vornamen tickern. Das Spiel läuft und sendet weiter, auch wenn du den Spieltag ansiehst. Ohne Netz steht dort, was im Spieltag noch steht, etwa „Kein Netz. Im Spieltag steht noch 0:0“. Nach dem Schlusspfiff steht das Spiel unter „Vorbei“.',
+    keywords:
+      'zurück spieltag dein spiel weiter tickern du tickerst zurück ins spiel pfeil verlassen spieltag ansehen mein spiel wiederfinden',
+    sources: ['027 US4'],
+    parents: true,
+    related: ['eltern-tickern', 'eltern-dashboard'],
   },
 
   {

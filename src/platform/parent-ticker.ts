@@ -5,7 +5,7 @@ import { liveSwitchGame } from '../domain/live-switch';
 import { takeoverGame } from '../domain/live-takeover';
 import { configOf } from '../domain/live-spieltag';
 import type { Game, PlanEntry, Schema, SignedData, Venue, ViewerLink } from '../domain/types';
-import { getGame, getPlayers, getSettings, listGames, putGame, putSettings } from './db';
+import { getGame, getPlayers, getSettings, listGames, putGame, putSettings, updateSettings } from './db';
 import { liveSettingsChanged } from './live-events';
 import { startLiveSender } from './live-sender';
 
@@ -31,8 +31,8 @@ export async function tickerName(): Promise<string> {
 export async function saveTickerName(raw: string): Promise<string> {
   const check = checkTickerName(raw);
   if (!check.ok) throw new Error(check.error);
-  const s = await getSettings();
-  await putSettings({ ...s, tickerName: check.name });
+  // In einer Transaktion: ein gleichzeitig gemerkter Link des Spieltags (`liveView`) geht nicht verloren.
+  await updateSettings((s) => ({ ...s, tickerName: check.name }));
   return check.name;
 }
 

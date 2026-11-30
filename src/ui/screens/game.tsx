@@ -62,6 +62,7 @@ import { totalSections } from '../../domain/minute';
 import { shareText } from '../../platform/share';
 import { audioReady, playSignal, setKeepAlive, unlockAudio } from '../../platform/signal';
 import { keepAwake } from '../../platform/wake-lock';
+import { BackToDay } from '../components/back-to-day';
 import { ClockDisplay } from '../components/clock-display';
 import type { LateDraft } from '../components/late-start-sheet';
 
@@ -860,20 +861,32 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
   return (
     <main
       ref={mainRef}
-      class={docked ? 'game game--pick' : status === 'finished' && !shootoutActive ? 'game game--done' : 'game'}
+      class={[
+        'game',
+        docked ? 'game--pick' : status === 'finished' && !shootoutActive ? 'game--done' : '',
+        // Spec 027 FR-T36: Kopf 64 pt, keine Navigationsleiste (gibt deren Höhe frei, R-T1).
+        parentPath ? 'game--parent' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       onPointerDown={reArmAudio}
     >
       <h1 class="visually-hidden">
         Spiel {teamName(homeSide)} gegen {teamName(awaySide)}
       </h1>
       <header class="game__header">
-        <img
-          class="game__wappen"
-          src={`${base}brand/wappen.svg`}
-          alt="Wappen der Sportvg Feuerbach"
-          width={22}
-          height={26}
-        />
+        {/* Spec 027 FR-T36: Eltern haben oben links den Zurück-Pfeil "‹ Spieltag" statt des Wappens. */}
+        {parentPath ? (
+          <BackToDay testId="parent-back" onClick={() => navigate(parentPath)} />
+        ) : (
+          <img
+            class="game__wappen"
+            src={`${base}brand/wappen.svg`}
+            alt="Wappen der Sportvg Feuerbach"
+            width={22}
+            height={26}
+          />
+        )}
         <span class={overtime ? 'game__section game__section--overtime' : 'game__section'}>
           <span data-testid="section-label">{headerLabel}</span>
           {overtime && <span> · Nachspielzeit</span>}
@@ -884,19 +897,6 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
           </button>
         )}
         {/* Spec 025 F6: der Live-Zustand steht in der Statuszeile darunter (auch auf Trainer-Handys). */}
-        {parentPath && (
-          <button
-            type="button"
-            class="btn btn--secondary parent-back"
-            data-testid="parent-back"
-            onClick={() => navigate(parentPath)}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" class="icon">
-              <path d="M15 5l-7 7 7 7" />
-            </svg>
-            Zum Spieltag
-          </button>
-        )}
         <button
           type="button"
           class="icon-btn"

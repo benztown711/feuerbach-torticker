@@ -63,6 +63,19 @@ Der Plan nennt Namen, die erst nach den Plänen und Umsetzungen von 025/026 fest
 
 Budget zu Beginn: 59,8 KB (61 2xx Byte) von 60 KB; nach PR 1: 59,9 KB (61 296 Byte, 144 Byte Luft), nach Merge von PR #116 55,7 KB; alles Neue nachgeladen (R-T7).
 
+### Abgleich PR 2 (T101, 30.11.2026, Zweig auf 028 PR 3 `claude/redesign-028-us3-spieltag`)
+
+| Annahme | Ergebnis |
+|---|---|
+| A1 | stimmt; "Dein Spiel" nutzt `Tafel` mit `framed`, `mark` custom "Du tickerst", `foot` primary, `compact`, `line` note für FR-T33 |
+| A5 | stimmt: Statuszeile `ticker-status` unter der Kopfzeile; der Kopf der Eltern ist jetzt 64 pt, die Navigationsleiste nicht reserviert (`body:has(.game--parent)`) |
+| Spieltag | `eltern-spieltag.tsx` ist mit 028 PR 3 der gemeinsame Aufbau für Eltern (`viewer-screen`) und Trainer (`trainer-spieltag.tsx`, Props `kopf`, `retiredText`); "Dein Spiel" steht deshalb in beiden (028 Festlegung 12 sieht das vor). `spieltagView` bekommt `mine` (Kennungen aus "Dein Spiel"), die unter "Jetzt"/"Gleich" fehlen, auch als Planspiel derselben Kennung; mit ihnen ist der Spieltag nicht "leer". Der einmalige Hinweis bleibt an eine Tafel unter "Jetzt" gebunden (er nennt "Alle Tore") |
+| Eigene Spiele | `ownGames(games, sends, board, ctx)`: `sends` liefert das Kürzel der Mannschaft (`sendingTeamFor` mit Trainer-Kopplung bzw. Eltern-Paket desselben Topics), `ctx` mit `me`, `now`, `serverNow`, `plannedAt`; Vortags-Spiele ohne Schlusspfiff zählen als beendet. Vor dem Anpfiff steht "Beginnt 12:30" an der Stelle der Phase, die Marke bleibt "Du tickerst" (US4-S5) |
+| `parent-back`, `Zum Spieltag` | Testkennung `parent-back` bleibt für den Pfeil; "Zum Spieltag" nur noch `parent-back-end` und Bänder (025) |
+| Wackler `ticker-start-saved` | Ursache: der Spieltag schrieb beim Öffnen den Link mit `getSettings`/`putSettings`; ein dazwischen gemerkter Vorname ging verloren. Jetzt `updateSettings` in einer Transaktion |
+
+Budget PR 2: vorher 55,8 KB, nachher 56,0 KB; nach dem Merge von `main` (#118, #119) 56,2 KB.
+
 ## Constitution Check
 
 | Prinzip | Prüfung | Status |

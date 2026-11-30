@@ -801,3 +801,51 @@ describe('026 US4 FR-W25 Spielseite offen: Tor-Hinweise für dieses Spiel trotz 
     expect(ids({ team: 'E1', gameId: 'unbekannt' })).toEqual(['e2']);
   });
 });
+
+describe('027 US4 "Dein Spiel": eigene Spiele nicht zusätzlich unter "Jetzt" und "Gleich" (FR-T31)', () => {
+  const mineView = (b: Board, mine: string[]) => spieltagView(b, NOW, { own: mine, mine, timeZone: TZ });
+
+  it('027 US4-S3 laufendes eigenes Spiel fehlt unter "Jetzt", die anderen bleiben; Tor-Hinweise unberührt', () => {
+    const b = board({
+      games: [
+        entry(snap({ gameId: 'mein', team: 'E1', own: 'Feuerbach E1', clock: running(4), by: 'Paul' })),
+        entry(snap({ gameId: 'fremd', clock: running(6) })),
+      ],
+    });
+    const v = mineView(b, ['mein']);
+    expect(v.now.map((g) => g.tafel.gameId)).toEqual(['fremd']);
+    expect(v.compact).toBe(false);
+    expect(v.alerts.map((a) => a.gameId).sort()).toEqual(['fremd', 'mein']);
+  });
+
+  it('027 US4-S3 angelegtes eigenes Spiel und sein Planspiel fehlen unter "Gleich"', () => {
+    const b = board({
+      plan: [plan({ id: 'p1' }), plan({ id: 'p2', team: 'E2', time: '12:40' })],
+      games: [entry(snap({ gameId: 'g7', team: 'E2', clock: [] }))],
+    });
+    expect(mineView(b, []).soon.map((r) => r.key)).toEqual(['E1/p1', 'E2/p2', 'E2/g7']);
+    // Lokal angelegt, im Dienst noch nicht angekommen (Kennung des Planspiels), und angelegtes Spiel im Dienst.
+    expect(mineView(b, ['p1', 'g7']).soon.map((r) => r.key)).toEqual(['E2/p2']);
+    // Planspiel mit einem verknüpften eigenen Spiel anderer Kennung, das der Dienst noch nicht kennt
+    const linked = board({
+      plan: [plan({ id: 'p1', gameId: 'lokal' }), plan({ id: 'p2', team: 'E2', time: '12:40' })],
+    });
+    expect(mineView(linked, ['lokal']).soon.map((r) => r.key)).toEqual(['E2/p2']);
+  });
+
+  it('027 US4-S3 026 F15 das eigene Planspiel nimmt dem nächsten Spiel derselben Mannschaft den Knopf nicht', () => {
+    const b = board({
+      plan: [plan({ id: 'p1', time: '12:25' }), plan({ id: 'p2', time: '12:40', opponent: 'SV Beispielstadt' })],
+    });
+    expect(mineView(b, []).soon.map((r) => [r.key, r.tickable])).toEqual([
+      ['E1/p1', true],
+      ['E1/p2', false],
+    ]);
+    expect(mineView(b, ['p1']).soon.map((r) => [r.key, r.tickable])).toEqual([['E1/p2', true]]);
+  });
+
+  it('027 US4-S2 nur das eigene Spiel: kein Zustand "leer"', () => {
+    expect(mineView(board(), []).empty).not.toBeNull();
+    expect(mineView(board(), ['mein']).empty).toBeNull();
+  });
+});

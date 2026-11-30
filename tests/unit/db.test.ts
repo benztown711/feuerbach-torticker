@@ -16,6 +16,7 @@ import {
   putPlayers,
   onGameWrite,
   putSettings,
+  updateSettings,
 } from '../../src/platform/db';
 
 const T0 = Date.UTC(2026, 10, 7, 9, 30, 0);
@@ -135,5 +136,22 @@ describe('006 FR-L06 Beobachter für Spieländerungen', () => {
     off2();
     expect(seen).toEqual(['put']);
     expect(await getGame('b')).toBeDefined();
+  });
+});
+
+describe('027 Einstellungen ändern ohne verlorene Schreibvorgänge', () => {
+  it('updateSettings liest und schreibt in einer Transaktion: gleichzeitige Änderungen bleiben beide', async () => {
+    await Promise.all([
+      updateSettings((s) => ({ ...s, tickerName: 'Paul' })),
+      updateSettings((s) => ({ ...s, trainerName: 'Jonas' })),
+    ]);
+    const s = await getSettings();
+    expect([s.tickerName, s.trainerName]).toEqual(['Paul', 'Jonas']);
+  });
+
+  it('ohne Änderung (null) bleibt alles, wie es ist', async () => {
+    await putSettings({ ...(await getSettings()), tickerName: 'Ben' });
+    await updateSettings(() => null);
+    expect((await getSettings()).tickerName).toBe('Ben');
   });
 });

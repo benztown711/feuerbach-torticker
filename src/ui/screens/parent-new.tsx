@@ -5,6 +5,7 @@ import { shortTeamName } from '../../domain/team-name';
 import type { Schema, Venue } from '../../domain/types';
 import { newReceiver, type ReceiverState } from '../../platform/live-receiver';
 import { canTick } from '../../platform/parent-ticker';
+import { BackToDay } from '../components/back-to-day';
 import { navigate } from '../router';
 import { useTickerStart } from './spieltag/use-ticker-start';
 
@@ -64,12 +65,9 @@ export function ParentNewScreen({ data }: { data: string }) {
 
   return (
     <main class="page" data-testid="parent-new">
-      <header class="topbar">
-        <button type="button" class="icon-btn" aria-label="Zum Spieltag" onClick={() => navigate(back)}>
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" class="icon">
-            <path d="M15 5l-7 7 7 7" />
-          </svg>
-        </button>
+      <header class="topbar topbar--back">
+        {/* Spec 027 FR-T37: derselbe Zurück-Pfeil "‹ Spieltag" wie im Spielbildschirm der Eltern. */}
+        <BackToDay testId="parent-new-back" onClick={() => navigate(back)} />
         <h1 class="topbar__title t-zwischentitel">Neues Spiel</h1>
       </header>
       <form

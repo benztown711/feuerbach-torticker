@@ -58,6 +58,7 @@ test('010 US2-S7 FR-H16 026 US1-S16 Eltern-Hilfe nur mit Eltern-Einträgen, Such
     'Wie sehe ich nur die Spiele einer Mannschaft?',
     // Spec 024 US1, US2
     'Wie tickere ich ein Spiel als Elternteil?',
+    'Wie komme ich zu meinem Spiel zurück?',
     'Wie sehe ich, ob schon jemand tickert?',
     // Spec 025 US2 bis US4
     'Was bedeuten „Gesendet“ und „Im Spieltag sichtbar“?',
