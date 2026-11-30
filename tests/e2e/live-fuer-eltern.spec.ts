@@ -583,9 +583,9 @@ test('028 US5-S2 US5-S3 Kader geteilt: "Ticker sehen den Kader (12) · vor 2 Min
   await page.clock.runFor(2 * MIN);
   await expect(status(page, 'E1')).toHaveText(/^Ticker sehen den Kader \(12\) · vor [2-3] Min verteilt$/);
   await expect(status(page, 'E2')).toHaveText(/^Ticker sehen den Kader \(12\) · vor [2-3] Min verteilt$/);
-  // später am selben Tag: Uhrzeit
-  await page.clock.runFor(30 * MIN);
-  await page.clock.runFor(31 * MIN);
+  // später am selben Tag: Uhrzeit. Die Uhr springt (wie bei einem Handy, das in der Tasche lag); jeden Ping der zwei
+  // Verbindungen einzeln durchzuspielen kostet in WebKit rund 130 ms je Runde und sprengt die 30 s des Tests.
+  await page.clock.fastForward(61 * MIN);
   await expect(status(page, 'E1')).toHaveText(/^Ticker sehen den Kader \(12\) · heute \d\d:\d\d Uhr verteilt$/);
 });
 
@@ -702,7 +702,9 @@ test('028 US5-S8 Ausschalten: Meldung, Status "Aus. Ticker sehen den Kader nicht
   await expect(status(page, 'E2')).toContainText('verteilt');
   await page.getByTestId('parent-allow-E2').click();
   await settle(page);
-  expect(writes(relay, 'squad').some((w) => w.gone === true)).toBe(true);
+  // Speichern, Signieren und der Nachlauf für die Kopien sind echte asynchrone Arbeit, die die Testuhr nicht vorspult
+  // (in WebKit dauert sie länger als `settle`): auf den Grabstein warten statt einmal sofort zu prüfen.
+  await expect.poll(() => writes(relay, 'squad').some((w) => w.gone === true)).toBe(true);
 });
 
 test('028 US5-S9 Einschalten: Meldung "Eltern dürfen für E1 tickern." und Status über "wird verteilt …" auf "verteilt"', async ({

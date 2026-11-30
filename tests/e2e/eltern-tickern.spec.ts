@@ -223,6 +223,9 @@ test('024 US2-S6 zweites Handy startet später: "Paul tickert bereits." mit Zusc
   await tick(a, 'Anna');
   await p.getByTestId('ticker-go').click();
   await settle(p);
+  await settle(a);
+  // Die Meldung von Paul muss bei Anna angekommen sein (echtes Netz-Hin und -Her, in WebKit langsamer als `settle`).
+  await expect(a.getByTestId('dash-ticker-E2')).toHaveText('Paul tickert bereits');
   await a.getByTestId('ticker-go').click();
   await expect(a.getByTestId('ticker-busy')).toContainText('Paul tickert bereits.');
   await a.getByTestId('ticker-busy-watch').click();
