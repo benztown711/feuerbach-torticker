@@ -440,13 +440,16 @@ test('026 US1-S16 Hilfe mit "‹ Spieltag": Verbindung bleibt, gleiche Bildschir
   const links = await scene(page, recorded, relay);
   const v = await openViewer(newDevice, relay, links);
   await schmal(v);
+  // Erst scrollen, wenn die Spiele da sind: vorher ist die Seite kürzer als der Bildschirm (WebKit lädt langsamer).
+  await expect(tafel(v, 'E2')).toBeVisible();
+  await expect(abschnitt(v, 'vorbei')).toBeVisible();
   await v.evaluate(() => {
     (window as unknown as { __same: boolean }).__same = true;
   });
   await v.evaluate(() => window.scrollTo(0, 200));
   await v.clock.runFor(SEC);
-  const y = await v.evaluate(() => window.scrollY);
-  expect(y).toBeGreaterThan(0);
+  await expect.poll(() => v.evaluate(() => window.scrollY)).toBe(200);
+  const y = 200;
   // Tipp wie mit dem Finger, ohne dass der Testtreiber vorher zum Knopf scrollt
   await v.getByTestId('kopf-hilfe').dispatchEvent('click');
   await expect(v).toHaveURL(/#\/live\/[A-Za-z0-9_-]+\/hilfe$/);

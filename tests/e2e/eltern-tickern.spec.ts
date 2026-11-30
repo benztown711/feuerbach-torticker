@@ -240,6 +240,9 @@ test('024 US2-S6 zweites Handy startet später: "Paul tickert bereits." mit Zusc
   await tick(a, 'Anna');
   await p.getByTestId('ticker-go').click();
   await settle(p);
+  // Erst wenn A Pauls Spiel kennt ("Paul tickert" in der Zeile unter "Gleich"), fragt "Los geht's" nach (sonst flaky).
+  await settle(a);
+  await expect(zeile(a, 'E2').getByTestId('zeile-detail')).toContainText('Paul tickert');
   await a.getByTestId('ticker-go').click();
   await expect(a.getByTestId('ticker-busy')).toContainText('Paul tickert bereits.');
   await a.getByTestId('ticker-busy-watch').click();
