@@ -173,13 +173,14 @@ test('028 US6-S3 "Spiele verfolgen" bleibt Startknopf, "Live für Eltern" Naviga
   await expect(page.getByTestId('more-live')).not.toContainText(/Dashboard|Zuschauer-Link/);
 });
 
-test('028 US6-S4 US6-S5 FR-C55 Hilfe-Suche nach "Dashboard" und "Zuschauer-Link" findet die Einträge, die Texte nennen sie nicht mehr', async ({
+test('028 US6-S4 US6-S5 US3 FR-C55 Hilfe-Suche nach "Dashboard" und "Zuschauer-Link" findet die Einträge, die Texte nennen sie nicht mehr', async ({
   page,
 }) => {
   await page.goto('./#/hilfe');
   const input = page.getByTestId('help-search');
   await input.fill('Dashboard');
-  await expect(page.getByText('Wie verfolge ich die Spiele, wenn ein anderer Trainer tickert?').first()).toBeVisible();
+  // 028 US3: neuer Titel des Eintrags "spiele-verfolgen" (vorher "…, wenn ein anderer Trainer tickert?").
+  await expect(page.getByText('Wie verfolge ich die Spiele eines Spieltags?').first()).toBeVisible();
   await input.fill('Zuschauer-Link');
   await expect(page.getByText('Wie lasse ich Eltern live zuschauen?').first()).toBeVisible();
 

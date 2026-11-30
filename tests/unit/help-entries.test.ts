@@ -181,4 +181,21 @@ describe('028 US1 US2 Hilfe: Zuschauen und Übernehmen', () => {
     expect(entry('spiele-verfolgen')?.related).toContain('spiel-zuschauen');
     expect(entry('spiele-verfolgen')?.keywords).toContain('dashboard');
   });
+
+  it('028 US3 spiele-verfolgen beschreibt den Spieltag in der App, andere-spiele ohne Tipp auf "Live"', () => {
+    const e = entry('spiele-verfolgen');
+    expect(e?.title).toBe('Wie verfolge ich die Spiele eines Spieltags?');
+    for (const word of ['„Jetzt“', '„Gleich“', '„Vorbei“', '„Alle Tore“', '„Du tickerst“', '„Weiter tickern“']) {
+      expect(e?.answer).toContain(word);
+    }
+    expect(e?.answer).toContain('„Spiel nicht dabei? Selbst tickern“');
+    expect(e?.answer).toContain('„‹ Start“');
+    expect(e?.sources).toContain('028 US3');
+    expect(e?.related).toContain('spiel-zuschauen');
+    expect(e?.answer).not.toMatch(/Dashboard|Zuschauer-Link/);
+    const o = entry('andere-spiele');
+    expect(o?.answer).toContain('Ein Tipp auf die Zeile öffnet den Spieltag');
+    expect(o?.answer).not.toContain('„Live“');
+    expect(o?.sources).toContain('028 US3');
+  });
 });

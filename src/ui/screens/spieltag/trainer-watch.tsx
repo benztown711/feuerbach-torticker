@@ -6,11 +6,11 @@ import { sendsFor } from '../../../domain/live-spieltag';
 import { spielRef } from '../../../domain/spieltag';
 import { tafelOf } from '../../../domain/tafel';
 import { startSentence, watchDescription } from '../../../domain/takeover-text';
-import type { LiveSpieltag } from '../../../domain/types';
+import type { LiveSpieltag, ViewerLink } from '../../../domain/types';
 import { parseWatchSub } from '../../../domain/watch-route';
 import { watchShareText } from '../../../domain/watch-share';
 import { getSettings, listGames } from '../../../platform/db';
-import type { ReceiverState } from '../../../platform/live-receiver';
+import { newReceiver, type ReceiverState } from '../../../platform/live-receiver';
 import { receiverFor } from '../../../platform/live-watch';
 import { trainerTakeOver } from '../../../platform/parent-ticker';
 import { shareText } from '../../../platform/share';
@@ -270,26 +270,75 @@ function Watch({
   );
 }
 
+/**
+ * Spec 028 US3-S8, Festlegung 10: Handy mit nur gemerktem Link für Eltern (nicht gekoppelt). "Alle Tore" im Spieltag der
+ * App öffnet die Eltern-Spielseite aus Spec 026 ohne "…" ("‹ Spieltag", "Tore kommen von selbst.").
+ */
+function ViewOnly({ view, team, id }: { view: ViewerLink; team: string; id: string }) {
+  const receiver = useMemo(() => newReceiver(view, {}), [view.topic, view.viewKey, view.orgPub]);
+  const [state, setState] = useState<ReceiverState>(() => receiver.get());
+  useEffect(() => {
+    setState(receiver.get());
+    const off = receiver.onChange(() => setState(receiver.get()));
+    receiver.start();
+    return () => {
+      off();
+      receiver.stop();
+    };
+  }, [receiver]);
+  const now = useNow(1000);
+  const serverNow = now + state.skew;
+  const ref = state.board.config?.retired ? null : spielRef(state.board, team, id, serverNow);
+  const current = ref?.kind === 'game' ? ref.entry : null;
+  const alerts = current
+    ? [{ gameId: current.snap.gameId, goals: goalLines(current.snap), updatedAt: current.at }]
+    : [];
+  const flash = useGoalFlash(alerts, now, serverNow);
+  const announcement = useGoalAlert(alerts, serverNow, { feedback: false, sound: false, ready: state.loaded });
+  const ticker: SpielTicker = { own: [], resume: () => null, menu: () => [], errorText: null };
+  return (
+    <>
+      <Spielseite
+        key={`${team}/${id}`}
+        team={team}
+        id={id}
+        state={state}
+        serverNow={serverNow}
+        flash={flash}
+        ticker={ticker}
+        onBack={() => navigate('/live-spieltag/dashboard', true)}
+      />
+      <div class="visually-hidden" aria-live="polite" aria-atomic="true" data-testid="dash-goal-announce">
+        {announcement}
+      </div>
+    </>
+  );
+}
+
 /** `#/live-spieltag/tore/<Mannschaft>/<Spiel-ID>/<von>`: Spielseite "Zuschauen" auf einem Trainer-Handy. */
 export function TrainerWatchScreen({ sub }: { sub: string }) {
   const route = parseWatchSub(sub);
-  const [ctx, setCtx] = useState<{ live: LiveSpieltag | null; me: string } | undefined>(undefined);
+  const [ctx, setCtx] = useState<{ live: LiveSpieltag | null; view: ViewerLink | null; me: string } | undefined>(
+    undefined,
+  );
   useEffect(() => {
     getSettings()
       .then((s) =>
         setCtx({
           live: s.live,
+          view: s.liveView,
           // Spec 025 FR-F34: Name dieses Handys in der Beschreibung ("Trainer Jonas" bzw. "Trainer").
           me: tickerWho({ name: s.trainerName || null, trainer: true }) ?? 'Trainer',
         }),
       )
-      .catch(() => setCtx({ live: null, me: 'Trainer' }));
+      .catch(() => setCtx({ live: null, view: null, me: 'Trainer' }));
   }, []);
   useEffect(() => {
     // Unbekannte Adresse: zum Start.
     if (!route) navigate('/', true);
   }, [route === null]);
   if (ctx === undefined || !route) return <main class="page" aria-busy="true" />;
+  if (!ctx.live && ctx.view) return <ViewOnly view={ctx.view} team={route.team} id={route.id} />;
   if (!ctx.live) {
     return (
       <main class="page spieltag spielseite" data-testid="watch-none">

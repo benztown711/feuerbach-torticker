@@ -61,9 +61,9 @@ describe('028 US6-S4 FR-C55 Suchbegriffe behalten die alten Wörter', () => {
 });
 
 describe('028 US6-S5 Hilfe-Suche nach den alten Wörtern', () => {
-  it('"Dashboard" findet "Wie verfolge ich die Spiele, wenn ein anderer Trainer tickert?"', () => {
+  it('028 US3 "Dashboard" findet "Wie verfolge ich die Spiele eines Spieltags?" (Titel seit US3, vorher "…, wenn ein anderer Trainer tickert?")', () => {
     const titles = searchHelp('Dashboard', HELP_ENTRIES)!.entries.map((e) => e.title);
-    expect(titles).toContain('Wie verfolge ich die Spiele, wenn ein anderer Trainer tickert?');
+    expect(titles).toContain('Wie verfolge ich die Spiele eines Spieltags?');
   });
 
   it('"Zuschauer-Link" findet die Einträge zum Link für Eltern', () => {

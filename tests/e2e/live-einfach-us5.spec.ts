@@ -21,7 +21,6 @@ import {
 // Relay-Nachbau braucht blockierte Service Worker (fixtures.ts).
 test.use({ serviceWorkers: 'block' });
 
-const foot = (v: Page) => v.getByTestId('dash-foot').locator('p');
 /** Spec 026 F10: Fußzeile des Eltern-Spieltags. */
 const vfoot = (v: Page) => v.getByTestId('spieltag-fuss').locator('p');
 const stand = (v: Page) => v.locator('[data-testid="tafel"][data-team="E1"]').getByTestId('tafel-stand');
@@ -134,7 +133,7 @@ test('020 US5-S4 FR-E41 "Torticker öffnen" führt zum Startbildschirm, ohne Uml
   await expect.poll(() => manifestOf(v)).toBe('/feuerbach-torticker/manifest.webmanifest');
 });
 
-test('020 US5-S5 Dashboard in der App: Fußzeile unverändert, ohne den Eltern-Satz', async ({
+test('020 US5-S5 028 US3-S1 Spieltag in der App: Fußzeile wie bei den Eltern (ersetzt "Tippe auf ein Spiel …")', async ({
   page,
   recorded,
   relay,
@@ -144,9 +143,10 @@ test('020 US5-S5 Dashboard in der App: Fußzeile unverändert, ohne den Eltern-S
   await page.clock.setSystemTime(MATCHDAY);
   await sendAs(relay, links.trainer, e1At37());
   await page.goto('./#/live-spieltag/dashboard');
-  await expect(page.getByTestId('dash-score-E1')).toHaveText('2:1');
-  await expect(foot(page)).toHaveText(['Tippe auf ein Spiel für Tore und Details.']);
-  await expect(page.getByText('Aktualisiert sich von selbst.')).toHaveCount(0);
+  await expect(stand(page)).toHaveText('2:1');
+  // 028 US3: derselbe Spieltag wie bei den Eltern; der alte Satz "Tippe auf ein Spiel …" entfällt
+  await expect(vfoot(page)).toHaveText(['Aktualisiert sich von selbst.']);
+  await expect(page.getByText('Tippe auf ein Spiel für Tore und Details.')).toHaveCount(0);
 });
 
 test('020 US5-S6 FR-E42 Texte in der App: Hinweis bei neu ausgestelltem Live-Spieltag und ohne Live-Spieltag', async ({
@@ -165,21 +165,21 @@ test('020 US5-S6 FR-E42 Texte in der App: Hinweis bei neu ausgestelltem Live-Spi
   await confirmYes(page);
   await expect(page.getByTestId('live-reissued')).toBeVisible();
 
-  // B (alter Trainer-Link) erfährt es im Dashboard der App
+  // B (alter Trainer-Link) erfährt es im Spieltag der App (028 US3)
   await b.goto('./#/live-spieltag/dashboard');
-  await expect(b.getByTestId('dash-retired')).toHaveText(
+  await expect(b.getByTestId('spieltag-retired')).toHaveText(
     '„Unser Spieltag“ wurde neu ausgestellt. Füge den neuen Trainer-Link aus eurer Trainergruppe ein (Mehr → Live für Eltern → Für Trainer).',
   );
 
   // Ein Handy ohne Live-Spieltag
   const c = await newDevice();
   await c.goto('./#/live-spieltag/dashboard');
-  await expect(c.getByTestId('dashboard-none')).toContainText('Noch kein Live-Spieltag auf diesem Handy.');
+  await expect(c.getByTestId('spieltag-none')).toContainText('Noch kein Live-Spieltag auf diesem Handy.');
   await c.getByRole('button', { name: 'Zu „Live für Eltern“' }).click();
   await expect(c).toHaveURL(/#\/live-spieltag$/);
 });
 
-test('020 US5-S7 FR-E65 026 US1-S10 Kopf- und Fußzeile sagen nicht dasselbe (Eltern-Ansicht und App)', async ({
+test('020 US5-S7 FR-E65 026 US1-S10 028 US3-S7 Kopf- und Fußzeile sagen nicht dasselbe (Eltern-Ansicht und App)', async ({
   page,
   recorded,
   relay,
@@ -195,10 +195,11 @@ test('020 US5-S7 FR-E65 026 US1-S10 Kopf- und Fußzeile sagen nicht dasselbe (El
   await expect(vfoot(v)).toHaveText(['Aktualisiert sich von selbst.']);
   await expect(v.getByText(/Aktualisiert sich/)).toHaveCount(1);
 
-  // In der App ebenso; ohne Karten steht der Satz nur in der Fußzeile der Eltern-Ansicht (S2).
+  // In der App ebenso (028 US3: derselbe Spieltag): verbunden keine Statuszeile, der Satz nur in der Fußzeile.
   await page.clock.setSystemTime(MATCHDAY);
   await page.goto('./#/live-spieltag/dashboard');
-  await expect(page.getByTestId('dash-score-E1')).toHaveText('2:1');
-  await expect(foot(page)).toHaveText(['Tippe auf ein Spiel für Tore und Details.']);
+  await expect(stand(page)).toHaveText('2:1');
+  await expect(page.getByTestId('spieltag-status')).toHaveCount(0);
+  await expect(vfoot(page)).toHaveText(['Aktualisiert sich von selbst.']);
   await expect(page.getByText(/Aktualisiert sich/)).toHaveCount(1);
 });

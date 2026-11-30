@@ -428,7 +428,7 @@ test('006 FR-L16 Startbildschirm: erster Manifest-Verweis ist das Manifest der A
   await expect.poll(() => firstManifest(page)).toBe('/feuerbach-torticker/manifest.webmanifest');
 });
 
-test('006 FR-L17 Lead-Handy: Start "Spiele verfolgen" (025 F6) und "Spieltag ansehen" (028 US6, vorher "Dashboard ansehen") öffnen den Spieltag mit Navigationsleiste', async ({
+test('006 FR-L17 028 US3-S2 US3-S6 Lead-Handy: Start "Spiele verfolgen" (025 F6) und "Spieltag ansehen" (028 US6, vorher "Dashboard ansehen") öffnen den Spieltag mit Navigationsleiste', async ({
   page,
   recorded,
   relay,
@@ -443,10 +443,11 @@ test('006 FR-L17 Lead-Handy: Start "Spiele verfolgen" (025 F6) und "Spieltag ans
   await b.goto('./#/live-spieltag');
   await expect(b.getByTestId('btn-live-dashboard')).toHaveText('Spieltag ansehen');
   await b.getByTestId('btn-live-dashboard').click();
-  await expect(b.getByTestId('dashboard')).toBeVisible();
+  await expect(b.getByTestId('spieltag')).toBeVisible();
   await expect(b.getByTestId('nav')).toBeVisible();
-  await expect(b.getByTestId('nav-more')).toHaveAttribute('aria-current', 'page');
-  await expect(b.getByTestId('dash-empty')).toBeVisible();
+  // 028 US3-S2: der Spieltag gehört zu "Spiel" (vorher "Mehr" markiert)
+  await expect(b.getByTestId('nav-game')).toHaveAttribute('aria-current', 'page');
+  await expect(b.getByTestId('spieltag-leer')).toBeVisible();
 
   await startGame(b, { ownTeam: E1 });
   await b.clock.runFor(6_000);
@@ -454,8 +455,11 @@ test('006 FR-L17 Lead-Handy: Start "Spiele verfolgen" (025 F6) und "Spieltag ans
   await b.getByTestId('nav-game').click();
   await b.getByTestId('start-follow').click();
   await expect(b).toHaveURL(/#\/live-spieltag\/dashboard$/);
-  await expect(b.getByTestId('dash-card-E1')).toBeVisible();
-  await expect(b.getByTestId('dash-phase-E1')).toHaveText("1'");
+  // 028 US3-S6: das eigene Spiel steht als Tafel "Du tickerst"
+  const own = b.locator('[data-testid="tafel"][data-team="E1"]');
+  await expect(own).toBeVisible();
+  await expect(own.getByTestId('tafel-phase')).toContainText("1'");
+  await expect(own.getByTestId('tafel-zeile')).toHaveText('Du tickerst');
   await expect(b.getByTestId('nav')).toBeVisible();
 });
 

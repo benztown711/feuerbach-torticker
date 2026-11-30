@@ -168,7 +168,7 @@ test('022 US1-S8 der Hinweis verdrängt nichts: Reihenfolge der Aktionen bleibt,
   await expect(page.getByTestId('input-opponent')).toBeVisible();
 });
 
-test('022 US1-S9 nicht in der Eltern-Ansicht und nicht im Dashboard der App', async ({
+test('022 US1-S9 028 US3 nicht in der Eltern-Ansicht und nicht im Spieltag der App', async ({
   page,
   recorded,
   relay,
@@ -177,7 +177,7 @@ test('022 US1-S9 nicht in der Eltern-Ansicht und nicht im Dashboard der App', as
   const links = await createLive(page, recorded, { teams: ['E1'] });
   await expect.poll(() => relay.all().length).toBeGreaterThan(0);
   await page.goto('./#/live-spieltag/dashboard');
-  await expect(page.getByTestId('dashboard')).toBeVisible();
+  await expect(page.getByTestId('spieltag')).toBeVisible();
   await expect(hint(page)).toHaveCount(0);
   const viewer = await openViewer(newDevice, relay, links);
   await expect(viewer.getByTestId('spieltag')).toBeVisible();

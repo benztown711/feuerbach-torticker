@@ -13,11 +13,12 @@ import { useGoalAlert } from '../../use-goal-alert';
 import { HelpView } from '../help';
 
 /** Ein Modul für beide Bildschirme des Live-Spieltags (eine Ladeliste im Einstieg, Bundle-Budget R-W8). */
-export { AppDashboardScreen } from '../live-dashboard';
+export { TrainerSpieltagScreen } from './trainer-spieltag';
 import { ElternSpieltag } from './eltern-spieltag';
 import { hinweisBestaetigt, saveHinweis } from './erster-hinweis';
 import { saveFilter, savedFilter } from './filter-leiste';
 import { Spielseite } from './spielseite';
+import { SpieltagKopf } from './spieltag-kopf';
 import { useTon } from './ton-knopf';
 import { useTicker } from './use-ticker';
 import '../../../styles/spieltag.css';
@@ -159,7 +160,15 @@ function Viewer({
         hidden={hidden}
         flash={flash}
         ticker={ticker}
-        ton={{ shown: ton.shown, onToggle: ton.toggle }}
+        kopf={
+          <SpieltagKopf
+            date={v.head.date}
+            title={v.head.title}
+            helpHref={`${path}/hilfe`}
+            ton={{ shown: ton.shown, onToggle: ton.toggle }}
+            onShare={() => void share()}
+          />
+        }
         onFilter={(key) => {
           setFilter(key);
           saveFilter(view.topic, key);
@@ -171,8 +180,6 @@ function Viewer({
             saveHinweis();
           },
         }}
-        helpHref={`${path}/hilfe`}
-        onShare={() => void share()}
         onOpen={open}
         onTouch={ton.unlock}
       />

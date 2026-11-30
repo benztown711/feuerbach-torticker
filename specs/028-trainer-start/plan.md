@@ -147,6 +147,15 @@ Grundlage ist der Plan 026 (PR 1 `claude/redesign-026-us1-tafel`: Baustein Tafel
 | A7 | 026 PR 3: `viewer-screen.tsx` und Spieltag-Komponenten lassen einen Trainer-Modus zu (Props `mode`/`inApp`) | T070 |
 | A8 | 027 (falls gemergt): Variante "Dein Spiel" für die eigene Tafel; sonst normale Tafel mit "Du tickerst" und "Weiter tickern" (Festlegung 12) | T070 |
 
+**Abgleich T070 (30.11.2026, `main` bei #115):**
+
+- A6 erfüllt: Der Spielbildschirm hat kein Kennzeichen "Live" mehr (025 F6); einziger Weg zum Spieltag ist die Zeile "andere Spiele" (`live-others.tsx`, `#/live-spieltag/dashboard`).
+- A7 teilweise: `viewer-screen.tsx` hat keine Props `mode`/`inApp`; `ElternSpieltag` nimmt den Spieltag schon als fertige Ansicht (`spieltagView`). PR 3 gibt `ElternSpieltag` deshalb nur zwei Props (`kopf`, `retiredText`; `ticker` als Ausschnitt `resume`, `tick`, `selfTick`) und legt den Trainer-Modus in die neue Datei `spieltag/trainer-spieltag.tsx` (Empfänger aus `Settings.live` über `receiverFor` bzw. aus `Settings.liveView`, eigene Ticker-Wege). `viewer-screen.tsx` exportiert ihn weiter aus demselben Modul (eine Ladeliste, R-W8). Nach dem Merge von 027 PR 1 (#117) entfallen in `use-ticker.tsx` die Teile für den alten Bildschirm (`line`, `action`, `takeover`, `missing`, Übernehmen der Trainer) und die Regeln `dash-tick`, `dash-takeover`.
+- A8: 027 ist noch nicht gemergt; die eigene Tafel ist die normale Tafel mit "Du tickerst" (Zeile) und "Weiter tickern" (Fuß).
+- `live-dashboard.tsx`: außer `AppDashboardScreen` nutzte nur `ton-knopf.tsx` die Exporte (`savedGoalSound`, `saveGoalSound`); sie wandern dorthin, die Datei entfällt ganz (`GoalSound`, `DashRecent`, `DashPlan` ohne Nutzer). Mit ihr entfallen die `dash-*`-Regeln in `app.css`.
+- Handy mit nur gemerktem Link (US3-S8): "Alle Tore" öffnet `#/live-spieltag/tore/…/spieltag`; `trainer-watch.tsx` zeigt dafür ohne `Settings.live` die Eltern-Spielseite (ohne "…").
+- Basismessung Einstieg: 55,8 KB gzip (nach #116).
+
 ## Teststrategie
 
 ### Neue Tests
