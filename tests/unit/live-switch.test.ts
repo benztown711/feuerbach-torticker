@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, kickoff } from '../../src/domain/game';
-import { addCard } from '../../src/domain/events';
+import { addCard, addMark } from '../../src/domain/events';
 import { addGoal as add, setScorer } from '../../src/domain/goals';
 import { emptyBoard, type Board, type BoardEntry } from '../../src/domain/live-board';
 import { trainerLinkPath, viewerLinkPath } from '../../src/domain/live-link';
@@ -201,7 +201,13 @@ describe('025 US5 linkCheck (data-model.md LinkCheck)', () => {
 
   it('S4 S14 ohne Namenstreffer: Auswahl der erlaubten Mannschaften, ohne Vorauswahl; erst nach der Wahl die Karte', () => {
     const pick = linkCheck(input({ game: game('Sportvg Feuerbach'), board: board(config({ x: ['E2'] })) }));
-    expect(pick).toMatchObject({ state: 'pick', team: null, choices: ['E1'], title: 'Unser Spieltag', teams: ['E1', 'E2'] });
+    expect(pick).toMatchObject({
+      state: 'pick',
+      team: null,
+      choices: ['E1'],
+      title: 'Unser Spieltag',
+      teams: ['E1', 'E2'],
+    });
     const picked = linkCheck(input({ game: game('Sportvg Feuerbach'), pick: 'E1' }));
     expect(picked).toMatchObject({ state: 'ready', team: 'E1' });
     // eine gewählte, inzwischen ausgeschaltete Mannschaft
@@ -236,7 +242,9 @@ describe('025 US5 linkCheck (data-model.md LinkCheck)', () => {
   });
 
   it('Meldungen der Zustände (US5-S9 bis S13, S17, S18)', () => {
-    expect(LINK_MESSAGES.invalid).toBe('Das ist kein Link zum Spieltag. Kopiere den Link aus der Elterngruppe noch einmal.');
+    expect(LINK_MESSAGES.invalid).toBe(
+      'Das ist kein Link zum Spieltag. Kopiere den Link aus der Elterngruppe noch einmal.',
+    );
     expect(LINK_MESSAGES.trainer).toBe(
       'Das ist ein Trainer-Link, kein Link für Eltern. Trainer koppeln auf dem Startbildschirm unter „Eltern live zuschauen lassen“ → „Link einfügen“.',
     );
@@ -248,7 +256,8 @@ describe('025 US5 linkCheck (data-model.md LinkCheck)', () => {
     expect(LINK_MESSAGES.checking).toBe('Prüfe Link …');
     expect(linkMessage(linkCheck(input({ online: false })))).toBe(LINK_MESSAGES.offline);
     // Zustände ohne Meldung
-    for (const c of [linkCheck(input()), linkCheck(input({ game: game('Feuerbach') }))]) expect(linkMessage(c)).toBe('');
+    for (const c of [linkCheck(input()), linkCheck(input({ game: game('Feuerbach') }))])
+      expect(linkMessage(c)).toBe('');
   });
 });
 
@@ -314,9 +323,16 @@ describe('025 US5-S6 FR-F11 liveSwitchGame', () => {
     g = setScorer(g, g.goals[3]!.id, { kind: 'text', text: 'Nr. 10' });
     g = addGoal(g, 'own', T0 - 2 * 60_000);
     g = setScorer(g, g.goals[4]!.id, { kind: 'ownGoal' });
-    g = addCard(g, { side: 'own', card: 'gelb', who: { kind: 'player', playerId: 'max' }, comment: '' }, T0 - 60_000)!.game;
+    g = addCard(
+      g,
+      { side: 'own', card: 'gelb', who: { kind: 'player', playerId: 'max' }, comment: '' },
+      T0 - 60_000,
+    )!.game;
     g = addCard(g, { side: 'opp', card: 'gelb', who: { kind: 'text', text: 'Nr. 4' }, comment: '' }, T0 - 50_000)!.game;
+    g = addMark(g, T0 - 40_000)!.game;
     const next = liveSwitchGame(g, 'Sportvg Feuerbach E1', players);
+    // Lesezeichen bleiben unverändert
+    expect(next.events?.find((e) => e.kind === 'mark')).toEqual(g.events?.find((e) => e.kind === 'mark'));
     expect(next.goals.map((x) => x.scorer)).toEqual([
       { kind: 'text', text: 'Max' },
       { kind: 'text', text: 'Ben' },

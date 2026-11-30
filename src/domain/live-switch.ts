@@ -137,7 +137,7 @@ export function linkCheck(i: CheckInput): LinkCheck {
 
 /** Meldung zum Zustand; leer, wenn das Blatt keine zeigt (Auswahl, Rückfrage, erkannt). */
 export function linkMessage(c: LinkCheck): string {
-  if (c.state === 'teamOff') return `Eltern-Tickern ist für ${c.team ?? ''} aus. Sprich einen Trainer an.`;
+  if (c.state === 'teamOff') return `Eltern-Tickern ist für ${String(c.team)} aus. Sprich einen Trainer an.`;
   return c.state in LINK_MESSAGES ? LINK_MESSAGES[c.state as keyof typeof LINK_MESSAGES] : '';
 }
 
@@ -155,7 +155,8 @@ export const busyTitle = (who: string | null, team: string): Part[] =>
   who === null ? [`${OTHER_PHONE} tickert bereits ${team}.`] : [{ tag: who }, ` tickert bereits ${team}.`];
 
 /** Zeile 4 FR-F35: "Dort steht es 1:0 (12'). Dein Spiel steht 2:0." */
-export const busyText = (b: Busy, own: string): string => `Dort steht es ${b.score} (${b.minute}). Dein Spiel steht ${own}.`;
+export const busyText = (b: Busy, own: string): string =>
+  `Dort steht es ${b.score} (${b.minute}). Dein Spiel steht ${own}.`;
 
 /**
  * FR-F11, research.md R-02: dasselbe Spiel live schalten. Mannschaft aus der Konfiguration, `live: true`, ohne

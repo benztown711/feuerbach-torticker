@@ -20,6 +20,7 @@ vi.mock('../../src/platform/live-sender', () => ({ startLiveSender: vi.fn(async 
 
 const { adoptTickerConfig, switchLive } = await import('../../src/platform/parent-ticker');
 const { getGame, getPlayers, putGame } = await import('../../src/platform/db');
+const { onLiveSettings } = await import('../../src/platform/live-events');
 const { startLiveSender } = await import('../../src/platform/live-sender');
 
 const T0 = Date.UTC(2026, 10, 30, 10, 0, 0);
@@ -107,7 +108,11 @@ describe('025 US5 FR-F10 FR-F11 switchLive', () => {
   });
 
   it('merkt Namen und Spieltag mit der aktuellen Konfiguration und schaltet dasselbe Spiel live', async () => {
-    expect(await switchLive(view, board(), 'g1', 'E1', '  Paul ')).toBe('g1');
+    const listener = vi.fn();
+    const off = onLiveSettings(listener);
+    expect((await switchLive(view, board(), 'g1', 'E1', '  Paul ')).id).toBe('g1');
+    off();
+    expect(listener).toHaveBeenCalledWith(store.settings);
     expect(store.settings.tickerName).toBe('Paul');
     expect(store.settings.liveTicker).toEqual({ ...view, kit: kitSigned, config: cfg(T0) });
     expect(startLiveSender).toHaveBeenCalledWith(store.settings);
