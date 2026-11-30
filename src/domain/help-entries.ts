@@ -648,10 +648,10 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Woran sehe ich, dass mein Spiel live gesendet wird?',
     answer:
-      'Oben im Spiel steht „Live“. Ohne Netz steht dort „Wartet auf Netz“; Tore zählen trotzdem sofort und werden nachgeschickt. Soll ein Spiel nicht gesendet werden, zum Beispiel ein Testspiel, tippst du auf „…“ und „Nicht live senden“. „Nicht live senden“ steht ganz unten im Menü. „Teilen“ und „Live-Link für Eltern“ schaltet ein Spiel, das auf „Nicht live senden“ steht, wieder ein.',
-    keywords: 'live senden netz funkloch wartet nicht live testspiel',
-    sources: ['006 US2', '020 US1', '020 US2'],
-    related: ['live-anlegen', 'trainer-link'],
+      'Unter der Kopfzeile steht die Statuszeile: „Wird gesendet“, „Gesendet“, dann „Im Spieltag sichtbar“ mit dem Stand. Ohne Netz steht dort „Kein Netz. Im Spieltag steht noch …“ mit „1 Tor wartet“; Tore zählen trotzdem sofort und gehen automatisch raus. Steht dort keine Statuszeile, sondern „Nur auf diesem Handy“, sendet dieses Handy das Spiel nicht. Soll ein Spiel nicht gesendet werden, zum Beispiel ein Testspiel, tippst du auf „…“ und „Nicht live senden“ (ganz unten im Menü). „Teilen“ und „Live-Link für Eltern“ schaltet es wieder ein.',
+    keywords: 'live senden netz funkloch kein netz wartet gesendet sichtbar statuszeile nicht live testspiel',
+    sources: ['006 US2', '020 US1', '020 US2', '025 US2', '025 US3'],
+    related: ['ticker-status', 'nur-auf-diesem-handy', 'live-anlegen'],
   },
   {
     id: 'nur-auf-diesem-handy',
@@ -801,10 +801,10 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie verhindere ich, dass Eltern tickern?',
     answer:
-      'Unter „Mehr“ und „Live für Eltern“ steht die Karte „Eltern dürfen tickern“ mit einem Schalter je Mannschaft (Vorgabe an) und dem Kader-Status, z. B. „Ticker sehen den Kader (12) · vor 2 Min verteilt“. Ist der Kader nicht geteilt, verteilst du ihn mit „Kader verteilen“. Schaltest du aus, sehen Eltern keinen Knopf zum Tickern mehr, ein Elternteil, das gerade tickert, erfasst nur noch für sich, und der Spieltag ändert sich durch Eltern nicht mehr. Den Kader sehen Eltern dann auch nicht mehr. Wer gerade tickert, steht auf der Karte; mit „Spiel übernehmen“ holst du ein Spiel zurück.',
+      'Unter „Mehr“ und „Live für Eltern“ steht die Karte „Eltern dürfen tickern“ mit einem Schalter je Mannschaft (Vorgabe an) und dem Kader-Status, z. B. „Ticker sehen den Kader (12) · vor 2 Min verteilt“; „Kader verteilen“ teilt ihn. Schaltest du aus, sehen Eltern keinen Knopf zum Tickern und keinen Kader mehr. Wer gerade tickert, sieht „Deine Tore erscheinen nicht im Spieltag.“ und „Eltern-Tickern für E2 ist aus. Sprich einen Trainer an.“ und erfasst nur noch für sich. Trainer-Tore werden nie verworfen. „Spiel übernehmen“ holt ein Spiel zurück.',
     keywords:
-      'eltern tickern ausschalten verbieten sperren schalter missbrauch eltern dürfen tickern zurückholen dashboard zuschauer-link',
-    sources: ['024 US4', '028 US5', '028 US6'],
+      'eltern tickern ausschalten verbieten sperren schalter missbrauch eltern dürfen tickern zurückholen dashboard zuschauer-link verworfen nicht sichtbar',
+    sources: ['024 US4', '028 US5', '028 US6', '025 US4'],
     open: { label: 'Live für Eltern', path: '/live-spieltag' },
     related: ['spiel-uebernehmen', 'eltern-spiel-uebernehmen', 'links-neu'],
   },
@@ -837,16 +837,16 @@ export const HELP_ENTRIES: HelpEntry[] = [
       'Öffne den Link aus der Elterngruppe. Je Mannschaft siehst du eine Karte: das laufende Spiel mit Stand und Minute, sonst das heutige oder nächste Spiel mit Anstoß bzw. das letzte Ergebnis mit „Nächstes Spiel“ darunter; die Seite aktualisiert sich von selbst. Ein laufendes Spiel zeigt, wann es zuletzt aktualisiert wurde. Tippe auf ein Spiel für Tore und Details. Darunter steht der „Spielplan“ ab morgen, nach Datum zum Aufklappen, und „Vergangene Spiele“ mit Endstand. Ganz unten: „Letzte Spiele“. Steht „heute noch kein Spiel“, hat noch niemand gesendet. Unter dem Stand steht, wer tickert.',
     keywords:
       'eltern zuschauen verfolgen dashboard link spieltag live kein spiel nächstes spiel anstoß uhrzeit spielplan termine vergangene ergebnisse letzte spiele tickert bereits',
-    sources: ['006 US3', '012 US5', '015 US3', '015 US7', '007 US3', '020 US4', '024 US1'],
+    sources: ['006 US3', '012 US5', '015 US3', '015 US7', '007 US3', '020 US4', '024 US1', '025 US2'],
     parents: true,
-    related: ['eltern-tickern', 'letzte-spiele', 'keine-verbindung'],
+    related: ['eltern-tickern', 'ticker-status', 'letzte-spiele'],
   },
   {
     id: 'eltern-tickern',
     topic: 'live',
     title: 'Wie tickere ich ein Spiel als Elternteil?',
     answer:
-      "Ist kein Trainer am Platz, tippe auf der Karte der Mannschaft auf „Ich tickere dieses Spiel“. Beim ersten Mal fragt die App „Wie heißt du?“: nur dein Vorname, kein Kindername. Nach „Los geht's“ tippst du wie gewohnt „Anpfiff“ und die Tore; nach einem Tor wählst du den Torschützen aus dem Kader. Läuft das Spiel schon, tippe „Spiel läuft schon“. Fehlt das Spiel (z. B. ein Nachholspiel), tippe unten auf „Spiel fehlt? Selbst tickern“, wähle die Mannschaft und gib den Gegner ein. „Zum Spieltag“ führt zu den Karten aller Spiele, „Weiter tickern“ wieder ins Spiel.",
+      "Ist kein Trainer am Platz, tippe auf der Karte auf „Ich tickere dieses Spiel“. Beim ersten Mal fragt die App „Wie heißt du?“: nur dein Vorname, kein Kindername. Nach „Los geht's“ tippst du „Anpfiff“ und die Tore, danach den Torschützen. Läuft das Spiel schon, tippe „Spiel läuft schon“. Fehlt das Spiel, tippe „Spiel fehlt? Selbst tickern“. Die Statuszeile zeigt „Gesendet“ und „Im Spieltag sichtbar“; „Eltern-Tickern ist für E2 aus“ heißt, deine Tore erscheinen nicht im Spieltag. „Zum Spieltag“ führt zu allen Spielen, „Weiter tickern“ zurück.",
     steps: [
       'Auf der Karte „Ich tickere dieses Spiel“ tippen (oder unten „Spiel fehlt? Selbst tickern“).',
       'Beim ersten Mal deinen Vornamen eingeben, „Weiter“.',
@@ -854,9 +854,9 @@ export const HELP_ENTRIES: HelpEntry[] = [
     ],
     keywords:
       'eltern tickern selbst einspringen kein trainer nachholspiel spiel fehlt ich tickere dieses spiel name vorname torschütze kader weiter tickern zurück zu live',
-    sources: ['024 US1', '024 US3'],
+    sources: ['024 US1', '024 US3', '025 US2', '025 US4'],
     parents: true,
-    related: ['wer-tickert', 'eltern-dashboard'],
+    related: ['ticker-status', 'wer-tickert', 'eltern-dashboard'],
   },
   {
     id: 'wer-tickert',
@@ -868,6 +868,18 @@ export const HELP_ENTRIES: HelpEntry[] = [
     sources: ['024 US2', '025 US6'],
     parents: true,
     related: ['eltern-tickern', 'eltern-dashboard'],
+  },
+  {
+    id: 'ticker-status',
+    topic: 'live',
+    title: 'Was bedeuten „Gesendet“ und „Im Spieltag sichtbar“?',
+    answer:
+      'Wer tickert, sieht unter der Kopfzeile, was mit den Toren passiert: „Wird gesendet“, dann „Gesendet“ (der Dienst hat den Stand gespeichert), dann „Im Spieltag sichtbar“ (der Spieltag auf deinem Handy zeigt ihn). Das sagt nichts über die Handys der anderen. „Kein Netz“ mit „1 Tor wartet“: weiter tickern ist ok, die Tore gehen automatisch raus. „Senden klappt gerade nicht“ heißt dasselbe bei Netz. „Deine Tore erscheinen nicht im Spieltag.“: Eltern-Tickern ist für die Mannschaft aus, sprich einen Trainer an. Jedes Tor trägt „wartet“, „gesendet“, „sichtbar“, „nicht sichtbar“ oder „nur hier“.',
+    keywords:
+      'gesendet im spieltag sichtbar wird gesendet status statuszeile kein netz wartet tor wartet senden klappt nicht nicht sichtbar eltern tickern aus noch nicht bestätigt halle wlan',
+    sources: ['025 US2', '025 US3', '025 US4'],
+    parents: true,
+    related: ['eltern-tickern', 'wer-tickert', 'eltern-dashboard'],
   },
   {
     id: 'letzte-spiele',
