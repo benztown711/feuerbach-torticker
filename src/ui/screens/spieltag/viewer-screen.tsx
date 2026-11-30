@@ -1,24 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { boardView, dayKey, planSection } from '../../../domain/live-board';
 import { linkUrl, parseLinkPath, viewerShareText } from '../../../domain/live-link';
 import { DEFAULT_LIVE_TITLE } from '../../../domain/live-spieltag';
-import { parseViewerSub, spieltagView } from '../../../domain/spieltag';
+import { parseViewerSub, spielRef, spieltagView } from '../../../domain/spieltag';
 import type { ViewerLink } from '../../../domain/types';
 import { getSettings, putSettings } from '../../../platform/db';
 import { newReceiver, type ReceiverState } from '../../../platform/live-receiver';
 import { shareText } from '../../../platform/share';
-import { audioReady, playGoalSignal, unlockAudio } from '../../../platform/signal';
 import { pointManifestTo } from '../../../platform/web-manifest';
 import { useGoalFlash, useNow } from '../../hooks';
 import { navigate } from '../../router';
 import { useGoalAlert } from '../../use-goal-alert';
 import { HelpView } from '../help';
-import { GoalSound, saveGoalSound, savedGoalSound } from '../live-dashboard';
 
 /** Ein Modul für beide Bildschirme des Live-Spieltags (eine Ladeliste im Einstieg, Bundle-Budget R-W8). */
 export { AppDashboardScreen } from '../live-dashboard';
 import { ElternSpieltag } from './eltern-spieltag';
+import { hinweisBestaetigt, saveHinweis } from './erster-hinweis';
+import { saveFilter, savedFilter } from './filter-leiste';
 import { Spielseite } from './spielseite';
+import { useTon } from './ton-knopf';
 import { useTicker } from './use-ticker';
 import '../../../styles/spieltag.css';
 
@@ -88,28 +88,21 @@ function Viewer({
   const now = Date.now();
   const serverNow = now + state.skew;
   const ticker = useTicker(view, state, serverNow, path);
-  const v = spieltagView(state.board, serverNow, { own: ticker.own });
-  // Übergang F3: "Letzte Spiele" und "Spielplan" wie bisher (nur neu berechnet, wenn eine Meldung kam oder der Tag wechselt).
-  const day = dayKey(serverNow);
-  const old = useMemo(() => boardView(state.board, serverNow), [state.board, day]);
-  const plan = useMemo(() => planSection(state.board, serverNow), [state.board, day]);
+  // US4: gemerkte Wahl der Mannschaft; Tor-Hinweise folgen ihr (F12).
+  const [filter, setFilter] = useState(() => savedFilter(view.topic));
+  // FR-W25: Ist eine Spielseite offen, meldet ihr Spiel Tore auch, wenn der Filter eine andere Mannschaft zeigt.
+  const ref = goals ? spielRef(state.board, goals.team, goals.id, serverNow) : null;
+  const pinned = ref?.kind === 'game' ? { team: ref.entry.snap.team, gameId: ref.entry.snap.gameId } : undefined;
+  const v = spieltagView(state.board, serverNow, { own: ticker.own, filter, pinned });
   const flash = useGoalFlash(v.alerts, now, serverNow);
 
-  // Spec 020 FR-E25, FR-E26 (bis US6): "Ton bei Toren".
-  const [soundOn, setSoundOn] = useState(savedGoalSound);
-  const [, refresh] = useState(0);
-  const announcement = useGoalAlert(v.alerts, serverNow, { feedback: true, sound: soundOn, ready: state.loaded });
-  const toggleSound = (): void => {
-    const next = !soundOn;
-    setSoundOn(next);
-    saveGoalSound(next);
-    if (next) void playGoalSignal().then(() => refresh((n) => n + 1));
-  };
-  const unlock = (): void => {
-    if (soundOn && !audioReady()) void unlockAudio().then(() => refresh((n) => n + 1));
-  };
+  // US6, Spec 020 FR-E25, FR-E26: Knopf "Ton"; Tab-Titel, Ansage und Vibration unabhängig davon (US6-S9).
+  const ton = useTon();
+  const announcement = useGoalAlert(v.alerts, serverNow, { feedback: true, sound: ton.on, ready: state.loaded });
+  // US7: einmaliger Hinweis, gemerkt auf dem Gerät.
+  const [hintDone, setHintDone] = useState(hinweisBestaetigt);
 
-  const title = old.title ?? (view.title || DEFAULT_LIVE_TITLE);
+  const title = state.board.config?.title ?? (view.title || DEFAULT_LIVE_TITLE);
   const [msg, setMsg] = useState('');
   const msgTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(msgTimer.current), []);
@@ -166,13 +159,22 @@ function Viewer({
         hidden={hidden}
         flash={flash}
         ticker={ticker}
-        plan={plan}
-        recent={old.recent}
-        sound={<GoalSound on={soundOn} locked={soundOn && !audioReady()} onToggle={toggleSound} onUnlock={unlock} />}
+        ton={{ shown: ton.shown, onToggle: ton.toggle }}
+        onFilter={(key) => {
+          setFilter(key);
+          saveFilter(view.topic, key);
+        }}
+        hint={{
+          show: !hintDone,
+          onOk: () => {
+            setHintDone(true);
+            saveHinweis();
+          },
+        }}
         helpHref={`${path}/hilfe`}
         onShare={() => void share()}
         onOpen={open}
-        onTouch={unlock}
+        onTouch={ton.unlock}
       />
       {goals && (
         <Spielseite

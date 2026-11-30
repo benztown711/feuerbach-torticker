@@ -74,7 +74,7 @@ test('007 US1-S1 026 US1-S7 am Vorabend angelegt, Trainer seitdem aus: ein neues
   expect(relay.posts).toHaveLength(posts);
 });
 
-test('007 US1-S2 026 F3 Endstand vom Samstag am Montag beim ersten Öffnen: unter "Letzte Spiele" mit "07.11."', async ({
+test('007 US1-S2 026 US5-S5 Endstand vom Samstag am Montag beim ersten Öffnen: unter "Vorbei" mit "07.11."', async ({
   page,
   recorded,
   relay,
@@ -85,13 +85,11 @@ test('007 US1-S2 026 F3 Endstand vom Samstag am Montag beim ersten Öffnen: unte
   await sendAs(relay, links.trainer, e2Won());
   relay.offsetMs += 2 * DAY;
   const v = await openViewer(newDevice, relay, links);
-  // 026 F3: bis US5 zeigt ein Tag ohne Spiel "Heute kein Spiel", frühere Spiele stehen unter "Letzte Spiele"
+  // 026 US5: ein Tag ohne Spiel zeigt "Heute kein Spiel", frühere Spiele stehen mit Datum unter "Vorbei"
   await expect(v.getByTestId('spieltag-leer')).toContainText('Heute kein Spiel');
-  await v
-    .getByTestId('dash-recent')
-    .getByRole('button', { name: /Letzte Spiele/i })
-    .click();
-  await expect(v.getByTestId('dash-recent-row')).toHaveText(/07\.11\.\s*E2\s*2:1\s*gegen TSV Musterstadt/);
+  await expect(v.getByTestId('abschnitt-vorbei').getByTestId('zeile')).toHaveText(
+    /07\.11\.\s*Feuerbach E2\s*gegen TSV Musterstadt\s·\sEnde\s*2:1/,
+  );
 });
 
 test('007 US1-S3 Browser und Symbol auf dem Home-Bildschirm zeigen dieselben Spiele', async ({

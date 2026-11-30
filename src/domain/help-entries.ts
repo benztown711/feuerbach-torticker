@@ -845,12 +845,23 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wie verfolge ich die Spiele als Elternteil?',
     answer:
-      'Öffne den Link aus der Elterngruppe. Oben steht „Spieltag“, darunter „Jetzt“, „Gleich“ und „Vorbei“. Unter „Jetzt“ zeigt eine Tafel je laufendes Spiel den Stand, „Zuletzt:“ mit dem letzten Tor und „Paul tickert · gerade aktualisiert“. Für alle Torschützen tippe auf „Alle Tore“. „Gleich“ nennt die Spiele mit Anstoß, „Vorbei“ die beendeten. Fehlt ein Spiel, gibt es „Spiel nicht dabei? Selbst tickern“. Ganz unten steht der „Spielplan“. Die Seite aktualisiert sich von selbst.',
+      'Öffne den Link aus der Elterngruppe. Beim ersten Mal erklärt ein Hinweis die Seite; „OK“ blendet ihn aus. Oben steht „Spieltag“, darunter „Jetzt“, „Gleich“ und „Vorbei“. Unter „Jetzt“ zeigt eine Tafel je laufendes Spiel den Stand, „Zuletzt:“ mit dem letzten Tor und „Paul tickert · gerade aktualisiert“. Für alle Torschützen tippe auf „Alle Tore“. Ohne Spiel steht dort „Nächstes Spiel“. Fehlt ein Spiel, gibt es „Spiel nicht dabei? Selbst tickern“. Unten steht der „Spielplan“.',
     keywords:
-      'eltern zuschauen verfolgen spieltag link live jetzt gleich vorbei tafel stand zuletzt alle tore kein spiel anstoß uhrzeit spielplan termine tickert',
-    sources: ['006 US3', '012 US5', '015 US3', '015 US7', '020 US4', '024 US1', '026 US1', '025 US2'],
+      'eltern zuschauen verfolgen spieltag link live jetzt gleich vorbei tafel stand zuletzt alle tore kein spiel nächstes spiel unter der woche anstoß uhrzeit spielplan termine tickert hinweis ok erstes mal',
+    sources: [
+      '006 US3',
+      '012 US5',
+      '015 US3',
+      '015 US7',
+      '020 US4',
+      '024 US1',
+      '026 US1',
+      '026 US5',
+      '026 US7',
+      '025 US2',
+    ],
     parents: true,
-    related: ['alle-tore', 'eltern-tickern', 'ticker-status'],
+    related: ['alle-tore', 'eltern-filter', 'eltern-tickern'],
   },
   {
     id: 'alle-tore',
@@ -864,6 +875,17 @@ export const HELP_ENTRIES: HelpEntry[] = [
     related: ['eltern-dashboard', 'wer-tickert'],
   },
 
+  {
+    id: 'eltern-filter',
+    topic: 'live',
+    title: 'Wie sehe ich nur die Spiele einer Mannschaft?',
+    answer:
+      'Oben unter dem Kopf stehen „Alle“, „E1“, „E2“ und so weiter. Tippe auf deine Mannschaft: „Jetzt“, „Gleich“, „Vorbei“, „Nächstes Spiel“ und „Spielplan“ zeigen dann nur ihre Spiele. Dein Handy merkt sich die Wahl. Auch die Hinweise bei Toren gelten dann nur für diese Mannschaft. „Spiel nicht dabei? Selbst tickern“ bleibt. Hat der Spieltag nur eine Mannschaft, gibt es die Leiste nicht.',
+    keywords: 'filter mannschaft nur e1 e2 alle auswählen gemerkt kind team nur meine mannschaft',
+    sources: ['026 US4'],
+    parents: true,
+    related: ['eltern-dashboard', 'tor-hinweis', 'letzte-spiele'],
+  },
   {
     id: 'eltern-tickern',
     topic: 'live',
@@ -912,11 +934,12 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Wo sehe ich frühere Ergebnisse?',
     answer:
-      'Unter „Vorbei“ tippst du auf „Letzte Spiele“. Dort stehen je Mannschaft bis zu 10 frühere Spiele, neuestes zuerst, mit Datum, Ergebnis und Gegner. Mit „Alle“, „E1“, „E2“ oder „E3“ wählst du die Mannschaft; dein Handy merkt sich die Auswahl. Spiele von heute stehen oben unter „Vorbei“, nicht noch einmal unten.',
-    keywords: 'frühere ergebnisse letzte spiele vergangene spiele ergebnis woche saison verpasst filter mannschaft',
-    sources: ['007 US3', '026 US1'],
+      'Einen Block „Letzte Spiele“ gibt es nicht mehr. „Vorbei“ zeigt die Spiele von heute und füllt mit früheren Spielen auf bis zu 10 Zeilen auf, neuestes zuerst, mit Datum, Ergebnis und Gegner. Tippe oben auf „E1“, „E2“ und so weiter, dann steht dort „Vorbei · E2 · letzte 10“ mit den letzten 10 Spielen dieser Mannschaft. Ein Tipp auf eine Zeile öffnet „Alle Tore“.',
+    keywords:
+      'frühere ergebnisse letzte spiele vergangene spiele ergebnis woche saison verpasst filter mannschaft vorbei letzte 10',
+    sources: ['007 US3', '026 US1', '026 US5'],
     parents: true,
-    related: ['eltern-dashboard'],
+    related: ['eltern-dashboard', 'eltern-filter', 'alle-tore'],
   },
   {
     id: 'eltern-home',
@@ -960,12 +983,12 @@ export const HELP_ENTRIES: HelpEntry[] = [
     topic: 'live',
     title: 'Merke ich, wenn ein Tor fällt?',
     answer:
-      'Ja, solange die Seite offen ist: Im Tab steht kurz „Tor! …“ mit dem Stand, ein Screenreader sagt das Tor an, und Android-Handys vibrieren kurz (das iPhone nicht). Mit dem Schalter „Ton bei Toren“ spielt zusätzlich der Signalton; er ist aus, bis du ihn einschaltest, dann leuchtet er rot. Steht darunter „Ton aus · tippen“, tippe darauf, auf den Schalter oder irgendwo auf die Seite; der Schalter bleibt an. Ist die Seite zu oder verdeckt (anderer Tab, Handy gesperrt), gibt es keine Benachrichtigung.',
+      'Ja, solange die Seite offen ist: Im Tab steht kurz „Tor! …“ mit dem Stand, ein Screenreader sagt das Tor an, und Android-Handys vibrieren kurz (das iPhone nicht). Oben im Kopf steht „Ton aus“ oder „Ton an“: Ein Tipp darauf schaltet um und spielt den Signalton zur Probe. Zeigt er nach dem Neuladen „Ton aus“, tippe irgendwo auf die Seite, dann steht dort wieder „Ton an“. Alle Hinweise gelten für die gewählte Mannschaft. Ist die Seite zu oder verdeckt (anderer Tab, Handy gesperrt), gibt es keine Benachrichtigung.',
     keywords:
-      'tor ton vibrieren benachrichtigung push hinweis tab titel schalter ton bei toren voiceover screenreader pfiff',
-    sources: ['020 US3', '022 US4'],
+      'tor ton an aus vibrieren benachrichtigung push hinweis tab titel ton bei toren schalter probeton voiceover screenreader pfiff lautsprecher',
+    sources: ['020 US3', '022 US4', '026 US4', '026 US6'],
     parents: true,
-    related: ['eltern-dashboard', 'keine-meldung'],
+    related: ['eltern-dashboard', 'eltern-filter', 'keine-meldung'],
   },
   {
     id: 'keine-meldung',

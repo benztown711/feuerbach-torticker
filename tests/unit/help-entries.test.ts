@@ -60,11 +60,12 @@ describe('010 FR-H08 FR-H09 Inhalte', () => {
     for (const e of withOpen) expect(paths.has(e.open?.path ?? ''), e.id).toBe(true);
   });
 
-  it('026 US2 Einträge für Eltern: Spieltag, Alle Tore (026), Tickern (024), Wer tickert (024), Ticker-Status (025), Letzte Spiele, Home-Bildschirm, Teilen, Verbindung, Tor-Hinweis, Meldung, Selbst trainieren, Datenschutz (FR-H16, 007 US3, 020 US3 bis US5)', () => {
+  it('026 US2 US4 Einträge für Eltern: Spieltag, Alle Tore (026), Filter (026 US4), Tickern (024), Wer tickert (024), Ticker-Status (025), Letzte Spiele, Home-Bildschirm, Teilen, Verbindung, Tor-Hinweis, Meldung, Selbst trainieren, Datenschutz (FR-H16, 007 US3, 020 US3 bis US5)', () => {
     const parents = HELP_ENTRIES.filter((e) => e.parents).map((e) => e.title);
     expect(parents).toEqual([
       'Wie verfolge ich die Spiele als Elternteil?',
       'Wo sehe ich Torschützen und Torverlauf?',
+      'Wie sehe ich nur die Spiele einer Mannschaft?',
       'Wie tickere ich ein Spiel als Elternteil?',
       'Wie sehe ich, ob schon jemand tickert?',
       'Was bedeuten „Gesendet“ und „Im Spieltag sichtbar“?',

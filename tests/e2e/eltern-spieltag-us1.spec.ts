@@ -229,6 +229,7 @@ test('026 US1-S6 US1-S20 SC-026-03 zwei laufende Spiele kompakt, "Gleich" auf de
   await sendAs(relay, links.trainer, e2Running(T + 70 * SEC));
   await sendPlan(relay, links.trainer, [planGame({ id: 'p2', team: 'E2', time: '12:15', opp: 'SKV Rutesheim' })]);
   const v = await openViewer(newDevice, relay, links);
+  // beim ersten Öffnen mit dem einmaligen Hinweis (026 US7): er liegt über dem Inhalt und schiebt nichts
   await iphoneSe(v);
   for (const team of ['E1', 'E2']) {
     await expect(tafel(v, team)).toHaveAttribute('data-compact', '1');
@@ -255,6 +256,7 @@ test('026 US1-S6 SC-026-03 ein laufendes Spiel normal, "Gleich" und erste Zeile 
 }) => {
   const links = await scene(page, recorded, relay);
   const v = await openViewer(newDevice, relay, links);
+  // beim ersten Öffnen mit dem einmaligen Hinweis (026 US7): er liegt über dem Inhalt und schiebt nichts
   await iphoneSe(v);
   await expect(tafel(v, 'E2')).not.toHaveAttribute('data-compact', '1');
   await expect(tafel(v, 'E2').getByTestId('tafel-zuletzt')).toBeVisible();
@@ -510,9 +512,22 @@ test('026 US1-S5 FR-W03 Kopf bei 200 % (195 px Breite): "Spieltag" ganz sichtbar
   expect(m.left).toBeGreaterThanOrEqual(0);
   expect(m.right).toBeLessThanOrEqual(195);
   await noHorizontalScroll(v);
-  for (const id of ['kopf-teilen', 'kopf-hilfe']) {
+  // alle drei Knöpfe (026 US6: Ton, Teilen, Hilfe) vollständig im Kopf, ≥ 64 pt, ohne Überlappung mit Titel und Wappen
+  const boxes: Record<string, { x: number; y: number; width: number; height: number }> = {};
+  for (const id of ['ton', 'kopf-teilen', 'kopf-hilfe']) {
     const box = await v.getByTestId(id).boundingBox();
-    expect(box?.width ?? 0).toBeGreaterThanOrEqual(64);
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(64);
+    expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(64);
+    expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(64);
+    expect((box?.x ?? -1) + (box?.width ?? 0), id).toBeLessThanOrEqual(195);
+    expect(box?.x ?? -1, id).toBeGreaterThanOrEqual(0);
+    boxes[id] = box!;
   }
+  const title = (await kopf.locator('h1').boundingBox())!;
+  const wappen = (await kopf.getByRole('img').boundingBox())!;
+  const overlap = (a: typeof title, b: typeof title): boolean =>
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  const all: typeof boxes = { ...boxes, titel: title, wappen };
+  const ids = Object.keys(all);
+  for (const [i, a] of ids.entries())
+    for (const b of ids.slice(i + 1)) expect(overlap(all[a]!, all[b]!), `${a} / ${b}`).toBe(false);
 });

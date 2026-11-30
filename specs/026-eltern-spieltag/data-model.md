@@ -163,5 +163,5 @@ export function formatShortDay(ms: number, timeZone?: string): string;  // "Sa, 
 | Schlüssel | Werte | Story | Ohne Speicher |
 |---|---|---|---|
 | `torticker-goal-sound` (vorhanden) | `'1'` an, `'0'` aus | US6 (F21: bisheriges "Ton bei Toren" gilt weiter) | "Ton aus" nach Neuladen |
-| `torticker-spieltag-filter` (neu) | `'all'` oder Kürzel | US4 | Wahl bis zum Neuladen; unbekanntes Kürzel → `'all'` |
+| `torticker-spieltag-filter:<Thema des Links>` (neu, je Link getrennt) | `'all'` oder Kürzel | US4 | Wahl bis zum Neuladen; unbekanntes Kürzel → `'all'` |
 | `torticker-spieltag-hinweis` (neu) | `'1'` bestätigt | US7 | Hinweis erscheint nach Neuladen wieder |

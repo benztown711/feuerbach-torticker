@@ -54,7 +54,7 @@ test('026 US3-S1 US3-S7 US3-S9 US3-S12 Knopf unter der Zeile, fester Platz vor "
   expect(await height(btn)).toBeGreaterThanOrEqual(64);
   const card = v.getByTestId('tick-karte-p1');
   expect((await btn.boundingBox())?.width).toBeCloseTo((await card.boundingBox())?.width ?? 0, -1);
-  await expect(detail(v, 'E1')).toHaveText(/^gegen FV Zuffenhausen · in \d+ Min · niemand tickert$/);
+  await expect(detail(v, 'E1')).toHaveText(/^gegen FV Zuffenhausen\s·\sin \d+ Min\s·\sniemand tickert$/);
   await expect(card.getByTestId('zeile').getByRole('button')).toHaveCount(0);
   await expect(card.getByTestId('zeile')).not.toHaveRole('button');
   await expect(card.locator('button button')).toHaveCount(0);
@@ -73,7 +73,8 @@ test('026 US3-S1 US3-S7 US3-S9 US3-S12 Knopf unter der Zeile, fester Platz vor "
     .evaluateAll((l) => l.map((e) => e.getAttribute('data-testid')));
   expect(order).toEqual(['abschnitt-gleich', 'selbst-tickern', 'abschnitt-vorbei']);
 
-  // S12: iPhone SE: Zeile, Knopf und Überschrift "Gleich" ohne Scrollen; bei 200 % und 320 pt kein waagrechtes Scrollen
+  // S12: iPhone SE: Zeile, Knopf und Überschrift "Gleich" ohne Scrollen (auch beim ersten Öffnen mit dem
+  // einmaligen Hinweis, 026 US7); bei 200 % und 320 pt kein waagrechtes Scrollen
   await iphoneSe(v);
   await v.evaluate(() => window.scrollTo(0, 0));
   for (const l of [abschnitt(v, 'gleich').getByRole('heading'), card.getByTestId('zeile'), btn])
@@ -120,7 +121,7 @@ test('026 US3-S2 US3-S3 US3-S4 US3-S5 US3-S6 30 Minuten vorher, überfällig, oh
 
   // S3: überfällig: Knopf mit "Anstoß vor … Min"; S5: nur das früheste der Mannschaft
   await expect(v.getByTestId('tick-p2')).toBeVisible();
-  await expect(detail(v, 'E2').first()).toHaveText(/^gegen SKV Rutesheim · Anstoß vor \d+ Min · niemand tickert$/);
+  await expect(detail(v, 'E2').first()).toHaveText(/^gegen SKV Rutesheim\s·\sAnstoß vor \d+ Min\s·\sniemand tickert$/);
   await expect(v.getByTestId('tick-p3')).toHaveCount(0);
 
   // S2: genau 30 Minuten vorher steht er
