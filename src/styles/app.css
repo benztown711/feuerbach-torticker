@@ -3836,6 +3836,180 @@ button.plan__row {
   border-color: transparent;
 }
 
+/* ---------- Spec 027 US3: Torschütze und Vorlage auf Eltern-Handys (R-T1, R-T3, R-T4) ---------- */
+
+/* FR-T24: Bei offenem Feld sind die Tor-Knöpfe eine flache Leiste, 64 pt hoch, "TOR" und Name in einer Zeile. */
+.game.game--pick .goal-zone.goal-zone--flat {
+  flex: none;
+  min-height: 0;
+}
+
+.goal-zone--flat .goal-buttons {
+  height: auto;
+  padding: var(--space-1) var(--space-4) var(--space-2);
+}
+
+.goal-zone--flat .goal-button {
+  flex-direction: row;
+  gap: var(--space-2);
+  min-height: 64px;
+  padding: var(--space-1) var(--space-2);
+}
+
+.goal-zone--flat .goal-button__tor {
+  font-size: 24px;
+  line-height: 28px;
+}
+
+/* Name höchstens zwei Zeilen, Umbruch nur zwischen Wörtern. */
+.goal-zone--flat .goal-button__team {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 18px;
+  overflow-wrap: normal;
+  text-align: left;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Feld: Kopfzeile, Frage, Raster (scrollt allein), Fußzeile. */
+.pp {
+  gap: var(--space-1);
+}
+
+.pp--dock {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+  padding: var(--space-2);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-md);
+}
+
+.pp__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 64px;
+}
+
+.pp__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 21px;
+}
+
+.pp__minute {
+  flex: none;
+  color: var(--color-ink-muted);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* FR-T18: "Rückgängig" 64 × 64 pt rechts in der Kopfzeile. */
+.pp__undo {
+  flex: none;
+  min-width: 64px;
+  min-height: 64px;
+  padding: 0 var(--space-2);
+}
+
+.pp__question {
+  flex: none;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+/* FR-T19, FR-T26: drei Spalten, bei großer Schrift zwei bzw. eine (die Komponente misst). */
+.pp__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pp__grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pp__grid--1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pp__option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 64px;
+  padding: var(--space-1);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 21px;
+  text-align: center;
+  overflow-wrap: normal;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Block, damit die Komponente einen zu langen Namen erkennt (scrollWidth). */
+.pp__name {
+  display: block;
+  max-width: 100%;
+}
+
+.pp__number {
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  line-height: 14px;
+}
+
+/* FR-T20: "Weiß nicht" und "Eigentor Gegner" gleich groß, gleiche Fläche, mindestens 64 pt. */
+.pp__foot {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.pp__foot--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pp--dock > .pp__foot {
+  margin-top: auto;
+}
+
+.pp__option--quiet {
+  background: var(--color-surface-alt);
+  font-size: 15px;
+  line-height: 19px;
+}
+
+.pp__more {
+  flex: none;
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: 14px;
+  line-height: 18px;
+  text-align: center;
+}
+
 /* Spec 024 US5: Frage "In deine Spiele übernehmen?" auf dem Startbildschirm. */
 .start__parent {
   display: grid;

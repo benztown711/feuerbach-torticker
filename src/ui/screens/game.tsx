@@ -651,6 +651,8 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
    * dort erscheint sie als Blatt.
    */
   const docked = !!editor && pickerOpen && quickUntil !== undefined && !shootoutActive;
+  /** Spec 027 FR-T24: Auf Eltern-Handys werden die Tor-Knöpfe während des Felds eine flache Leiste (64 pt). */
+  const flat = docked && !!parentPath;
   const roster = players ?? [];
   const flashing = now < flashUntil;
   /** Spec 017 R-C1: Tor-Blätter und Auswahl (nachgeladen, Spec 021 R-W3). */
@@ -668,6 +670,7 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
         now={now}
         undoGoalId={undoGoalObj?.id}
         onUndo={doUndo}
+        parent={!!parentPath}
       />
     );
 
@@ -1137,7 +1140,9 @@ export function GameScreen({ id, join = false, parent }: { id: string; join?: bo
         )}
       </div>
       {!shootoutActive && (
-        <div class={status === 'finished' ? 'goal-zone goal-zone--done' : 'goal-zone'}>
+        <div
+          class={status === 'finished' ? 'goal-zone goal-zone--done' : flat ? 'goal-zone goal-zone--flat' : 'goal-zone'}
+        >
           {!docked && band}
           {status === 'finished' ? (
             // Spec 021 FR-W01: nach dem Schlusspfiff "Nächstes Spiel" statt ausgegrauter Tor-Knöpfe.
